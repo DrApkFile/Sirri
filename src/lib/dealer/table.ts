@@ -6,11 +6,13 @@ import {
   AddressLookupTableAccount,
   AddressLookupTableProgram,
   PublicKey,
+  SYSVAR_SLOT_HASHES_PUBKEY,
   TransactionMessage,
   VersionedTransaction,
 } from "@solana/web3.js";
 import type { Dealer } from "./server";
 import { signAsDealer } from "./settleServer";
+import { SLOT_HASHES_READ_BYTES, chooseRecentSlot, parseSlotHashes, withRecentSlotRetry } from "./recentSlot";
 
 /** Where a table's authority sits in its account data (after type, deactivation slot, last extended slot and its start index, and the option tag). */
 const AUTHORITY_OFFSET = 22;
@@ -48,9 +50,15 @@ async function waitUntilUsable(dealer: Dealer, key: PublicKey, contents: readonl
   throw new Error(`the club's lookup table ${key.toBase58()} wasn't usable within ${USABLE_WAIT_MS / 1000} s`);
 }
 
-async function create(dealer: Dealer, contents: readonly string[]): Promise<AddressLookupTableAccount> {
+/** A finalized slot, stepped back inside SlotHashes as the cluster sees it now (see recentSlot.ts). */
+async function readRecentSlot(dealer: Dealer): Promise<bigint> {
+  const finalized = BigInt(await dealer.connection.getSlot("finalized"));
+  const sysvar = await dealer.connection.getAccountInfo(SYSVAR_SLOT_HASHES_PUBKEY, { commitment: "confirmed", dataSlice: { offset: 0, length: SLOT_HASHES_READ_BYTES } });
+  return chooseRecentSlot(finalized, sysvar === null ? [] : parseSlotHashes(sysvar.data));
+}
+
+async function createWithSlot(dealer: Dealer, contents: readonly string[], recentSlot: bigint): Promise<PublicKey> {
   const authority = new PublicKey(dealer.address);
-  const recentSlot = await dealer.connection.getSlot("finalized");
   const [createIx, key] = AddressLookupTableProgram.createLookupTable({ authority, payer: authority, recentSlot });
   const extendIx = AddressLookupTableProgram.extendLookupTable({ authority, payer: authority, lookupTable: key, addresses: contents.map((a) => new PublicKey(a)) });
   const { blockhash, lastValidBlockHeight } = await dealer.connection.getLatestBlockhash("confirmed");
@@ -59,6 +67,14 @@ async function create(dealer: Dealer, contents: readonly string[]): Promise<Addr
   const signature = await dealer.connection.sendTransaction(tx);
   const confirmed = await dealer.connection.confirmTransaction({ signature, blockhash, lastValidBlockHeight }, "confirmed");
   if (confirmed.value.err !== null) throw new Error(`creating the club's lookup table failed: ${JSON.stringify(confirmed.value.err)}`);
+  return key;
+}
+
+async function create(dealer: Dealer, contents: readonly string[]): Promise<AddressLookupTableAccount> {
+  const key = await withRecentSlotRetry(
+    () => readRecentSlot(dealer),
+    (slot) => createWithSlot(dealer, contents, slot),
+  );
   return waitUntilUsable(dealer, key, contents);
 }
 

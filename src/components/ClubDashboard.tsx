@@ -1,7 +1,7 @@
 "use client";
 // The club, as a member sees it: the private balance (decrypted in this browser with the
 // club key), valued with CoinGecko prices, each member's share, adding money, and buys.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { findClub, type StoredClub } from "@/lib/club/store";
 import { base64UrlToBytes, formatAmount, labelFor, loadSnapshot, type ClubSnapshot } from "@/lib/club/snapshot";
 import { formatUsd } from "@/core/money";
@@ -13,37 +13,62 @@ import { AddMoney } from "@/components/contribute/AddMoney";
 import { BuyPanel } from "@/components/buy/BuyPanel";
 import { OpenBuys } from "@/components/buy/OpenBuys";
 
+/** How often an open club page re-reads the club, so one member sees another's money arrive. */
+const POLL_MS = 15_000;
+
 type Load =
   | { kind: "loading"; step: string }
   | { kind: "not_member" }
-  | { kind: "ready"; club: StoredClub; seed: Uint8Array; snap: ClubSnapshot }
+  | { kind: "ready"; club: StoredClub; seed: Uint8Array; snap: ClubSnapshot; readAt: number; refreshError?: string }
   | { kind: "error"; club: StoredClub | undefined; message: string };
 
 export function ClubDashboard({ multisig }: { multisig: string }) {
   const [load, setLoad] = useState<Load>({ kind: "loading", step: "Opening club…" });
   const [version, setVersion] = useState(0);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
+  const inFlight = useRef(false);
 
   useEffect(() => {
-    const club = findClub(multisig);
-    if (club === undefined) return setLoad({ kind: "not_member" });
+    const found = findClub(multisig);
+    if (found === undefined) return setLoad({ kind: "not_member" });
     let cancelled = false;
+    inFlight.current = true;
     void (async () => {
       try {
-        const seed = base64UrlToBytes(club.seedB64u);
+        const freshSeed = base64UrlToBytes(found.seedB64u);
         // A refresh keeps showing the last view (and the cards' results) until the new read is in.
-        const snap = await loadSnapshot(club, seed, (step) => {
+        const snap = await loadSnapshot(found, freshSeed, (step) => {
           if (!cancelled) setLoad((prev) => (prev.kind === "ready" ? prev : { kind: "loading", step }));
         });
-        if (!cancelled) setLoad({ kind: "ready", club, seed, snap });
+        if (cancelled) return;
+        // Keep the same club and key objects across reads so the cards keyed on them don't restart.
+        setLoad((prev) =>
+          prev.kind === "ready" && prev.club.seedB64u === found.seedB64u
+            ? { kind: "ready", club: prev.club, seed: prev.seed, snap, readAt: Date.now() }
+            : { kind: "ready", club: found, seed: freshSeed, snap, readAt: Date.now() },
+        );
       } catch (e) {
-        if (!cancelled) setLoad({ kind: "error", club, message: e instanceof Error ? e.message : String(e) });
+        if (cancelled) return;
+        // A failed re-read keeps the last view on screen, saying when it was read; a first load shows the error.
+        const message = e instanceof Error ? e.message : String(e);
+        setLoad((prev) => (prev.kind === "ready" ? { ...prev, refreshError: message } : { kind: "error", club: found, message }));
+      } finally {
+        if (!cancelled) inFlight.current = false;
       }
     })();
     return () => {
       cancelled = true;
+      inFlight.current = false;
     };
   }, [multisig, version]);
+
+  // Gentle on the indexer: one read at a time, none while the tab is hidden.
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (!inFlight.current && document.visibilityState === "visible") reload();
+    }, POLL_MS);
+    return () => clearInterval(timer);
+  }, [reload]);
 
   if (load.kind === "not_member") {
     return <p className="notice">This browser isn&apos;t in this club. Open the club&apos;s invite link to see inside.</p>;
@@ -64,6 +89,11 @@ export function ClubDashboard({ multisig }: { multisig: string }) {
   return (
     <>
       <h1>{club.name}</h1>
+      {load.refreshError === undefined ? null : (
+        <p className="notice">
+          Couldn&apos;t refresh the club ({load.refreshError}). Showing what we read at {new Date(load.readAt).toLocaleTimeString()}; trying again shortly.
+        </p>
+      )}
       <VaultSetup club={club} seed={seed} />
       <section className="card">
         <h2>Club value</h2>

@@ -67,10 +67,14 @@ export function QuoteReferee({ offer, ownPrice }: { offer: RefereeTerms; ownPric
           </tr>
         </tbody>
       </table>
-      <p className="muted">
-        Sources: {terms.asset.source}, {terms.pay.source}. {mirror === undefined ? null : `${mirror.symbol} is a devnet test mirror priced with the real ${mirror.symbol.replace(/^t/, "")}.`}
-      </p>
+      {mirror === undefined ? null : <p className="muted">{`${mirror.symbol} is a devnet test mirror priced with the real ${mirror.symbol.replace(/^t/, "")}.`}</p>}
       <CoinGeckoAttribution pricedAtSec={Math.min(terms.asset.pricedAtSec, terms.pay.pricedAtSec)} />
+      <details>
+        <summary className="muted">Details</summary>
+        <p className="muted mono">
+          Sources: {terms.asset.source}, {terms.pay.source}
+        </p>
+      </details>
     </div>
   );
 }

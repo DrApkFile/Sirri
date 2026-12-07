@@ -44,6 +44,7 @@ export function AddMoney({ club, seed, snap, onDone }: { club: StoredClub; seed:
       });
       if (paid.kind === "unknown") return setPhase({ kind: "unknown", signature: paid.signature });
       if (paid.kind === "failed") return setPhase({ kind: "form", error: `It didn't go through: ${paid.error}.` });
+      onDone(); // the money is in: re-read the club now, not after the share is recorded
       const payment = { multisig: club.multisig, member, signature: paid.signature, lamports: lamports.value.toString() };
       rememberUnrecorded(payment);
       const recorded = await recordPayment(club, seed, payment, (step) => setPhase({ kind: "working", step }), paid.slot);
