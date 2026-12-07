@@ -37,23 +37,28 @@ export type TestVersion = 0 | 1;
  * "payer": the wallet pays the fee and signs alone.
  * "cosigner": like T9's settlement, another key (the dealer) pays and signs first.
  * "payer-cosigned": like T9b's settlement, the wallet pays but another key has already signed.
+ * "payer-first": the wallet pays and signs FIRST on an unsigned transaction; the server checks
+ *   the message is the one it built, then the other key (the dealer) signs after. v0 only.
  */
-export type TestRole = "payer" | "cosigner" | "payer-cosigned";
+export type TestRole = "payer" | "cosigner" | "payer-cosigned" | "payer-first";
 export interface Lifetime {
   readonly blockhash: Blockhash;
   readonly lastValidBlockHeight: bigint;
 }
 
-function memo(signers: readonly Address[]): Instruction {
+const MEMO_NEVER_SENT = "sirri wallet signing check (never sent)";
+const MEMO_SENT_ON_REQUEST = "sirri wallet signing check (sent on request)";
+
+function memo(signers: readonly Address[], text: string): Instruction {
   return {
     programAddress: MEMO_PROGRAM,
     // The memo program checks every listed account signed, so each listed key's signature is required.
     accounts: signers.map((a) => ({ address: a, role: AccountRole.READONLY_SIGNER })),
-    data: new TextEncoder().encode("sirri wallet signing check (never sent)"),
+    data: new TextEncoder().encode(text),
   };
 }
 
-/** The transaction to hand to the wallet: unsigned for "payer", already signed by the other key otherwise. */
+/** The transaction to hand to the wallet: unsigned for "payer" and "payer-first", already signed by the other key otherwise. */
 export async function buildSigningTest(
   version: TestVersion,
   role: TestRole,
@@ -62,10 +67,12 @@ export async function buildSigningTest(
   otherKeys?: CryptoKeyPair,
 ): Promise<Transaction> {
   if (role !== "payer" && otherKeys === undefined) throw new Error(`${role} test needs the other signer's keys`);
+  if (role === "payer-first" && version !== 0) throw new Error("payer-first is a v0 test");
   const other = role === "payer" ? undefined : await getAddressFromPublicKey(otherKeys!.publicKey);
   const feePayer = role === "cosigner" ? other! : wallet;
-  // "payer-cosigned": the other key signs the memo, so it is a required signer without paying.
-  const memoSigners = role === "payer-cosigned" ? [wallet, other!] : [wallet];
+  // "payer-cosigned"/"payer-first": the other key signs the memo, so it is a required signer without paying.
+  const memoSigners = role === "payer-cosigned" || role === "payer-first" ? [wallet, other!] : [wallet];
+  const text = role === "payer-first" ? MEMO_SENT_ON_REQUEST : MEMO_NEVER_SENT;
   const tx =
     version === 1
       ? compileTransaction(
@@ -74,7 +81,7 @@ export async function buildSigningTest(
             (m) => setTransactionMessageFeePayer(feePayer, m),
             (m) => setTransactionMessageLifetimeUsingBlockhash(lifetime, m),
             (m) => setTransactionMessageConfig({ computeUnitLimit: SETTLE_CU_LIMIT, loadedAccountsDataSizeLimit: SETTLE_LOADED_DATA_LIMIT }, m),
-            (m) => appendTransactionMessageInstruction(memo(memoSigners), m),
+            (m) => appendTransactionMessageInstruction(memo(memoSigners, text), m),
           ),
         )
       : compileTransaction(
@@ -83,10 +90,11 @@ export async function buildSigningTest(
             (m) => setTransactionMessageFeePayer(feePayer, m),
             (m) => setTransactionMessageLifetimeUsingBlockhash(lifetime, m),
             (m) => setTransactionMessageComputeUnitLimit(SETTLE_CU_LIMIT, m),
-            (m) => appendTransactionMessageInstruction(memo(memoSigners), m),
+            (m) => appendTransactionMessageInstruction(memo(memoSigners, text), m),
           ),
         );
-  return role === "payer" ? (tx as Transaction) : ((await partiallySignTransaction([otherKeys!], tx as Transaction)) as Transaction);
+  if (role === "payer" || role === "payer-first") return tx as Transaction;
+  return (await partiallySignTransaction([otherKeys!], tx as Transaction)) as Transaction;
 }
 
 export function encodeWire(tx: Transaction): Uint8Array {
@@ -148,4 +156,26 @@ export async function inspectSigned(sent: Transaction, returned: Uint8Array, wal
   });
   const ok = messageUnchanged && walletSigned && walletSignatureValid !== false && earlierSignaturesKept;
   return { decoded: true, returnedVersion, messageUnchanged, walletSigned, walletSignatureValid, earlierSignaturesKept, ok };
+}
+
+export type CosignOutcome = { readonly ok: true; readonly tx: Transaction } | { readonly ok: false; readonly reason: string };
+
+/**
+ * "payer-first", server side: the wallet signed first; the other key signs after, but only
+ * the message the server built. The result is the server's own message bytes with the
+ * wallet's signature (checked) and the other key's signature; nothing else from the browser.
+ */
+export async function cosignAfterWallet(built: Transaction, returned: Uint8Array, wallet: Address, otherKeys: CryptoKeyPair): Promise<CosignOutcome> {
+  let back: Transaction;
+  try {
+    back = getTransactionDecoder().decode(returned) as Transaction;
+  } catch (e) {
+    return { ok: false, reason: `the signed transaction doesn't decode: ${e instanceof Error ? e.message : String(e)}` };
+  }
+  if (!sameBytes(built.messageBytes, back.messageBytes)) return { ok: false, reason: "the wallet changed the message; refusing to co-sign" };
+  const sig = back.signatures[wallet];
+  if (sig === undefined || sig === null || sig.every((b) => b === 0)) return { ok: false, reason: "the wallet's signature is missing" };
+  if (!(await verifySignature(await getPublicKeyFromAddress(wallet), sig, built.messageBytes))) return { ok: false, reason: "the wallet's signature doesn't verify" };
+  const withWallet = { ...built, signatures: { ...built.signatures, [wallet]: sig } } as Transaction;
+  return { ok: true, tx: (await partiallySignTransaction([otherKeys], withWallet)) as Transaction };
 }

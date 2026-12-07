@@ -1,0 +1,371 @@
+{
+  "test": "t9b-member-pays-fee",
+  "question": "Does the combined settlement work as a v0 transaction with the member as fee payer (dealer signs first, then the member)?",
+  "verdict": {
+    "landedAtomically": true,
+    "memberPaidTheFee": true,
+    "proofVerifiedWithMemberAsFeePayer": true,
+    "dealerSignatureValidOnCombined": true,
+    "noMintNamed": true,
+    "attackA2Failed": true,
+    "attackA1DealerSigNotReusable": true
+  },
+  "finding": "Settled in one v0 transaction with the member as fee payer (1085/1232 B, with a lookup table, no mint in it, 308325 CU): the dealer's proof verified with the member paying, vault +1000 tSPYx, dealer +500000 lamports, privately. A2 refused; A1 leaves no dealer signature to reuse.",
+  "started": "2026-12-07T13:51:28.245Z",
+  "finished": "2026-12-07T13:52:16.327Z",
+  "sdk": {
+    "spr": "0.9.0-alpha",
+    "gloam": "0.11.1",
+    "squads": "2.1.4"
+  },
+  "combined": "https://solscan.io/tx/2RgS4asyXzUyYiZnSpNdMsARcjp9dbxHVNfzeJ1EodB5RkYbJnwpz87nXUuT8YwBoHEVTRAgSsMvgNvJSLzsZZ7p?cluster=devnet",
+  "index": "9",
+  "newProposal": true,
+  "paid": "500000",
+  "delivered": "1000",
+  "sizes": [
+    {
+      "variant": "v0, member pays, no lookup table",
+      "tableAddresses": 0,
+      "bytes": 1237,
+      "limit": 1232,
+      "fits": false
+    },
+    {
+      "variant": "v0 + table: app plan (no per-buy proposal PDAs)",
+      "tableAddresses": 6,
+      "bytes": 1085,
+      "limit": 1232,
+      "fits": true
+    },
+    {
+      "variant": "v0 + table: every non-signer account",
+      "tableAddresses": 8,
+      "bytes": 1023,
+      "limit": 1232,
+      "fits": true
+    },
+    {
+      "variant": "v0 + table: Squads execute accounts only",
+      "tableAddresses": 7,
+      "bytes": 1054,
+      "limit": 1232,
+      "fits": true
+    }
+  ],
+  "tableInfo": {
+    "created": true,
+    "variant": "v0 + table: app plan (no per-buy proposal PDAs)",
+    "table": "Aiw4h1gQQZMfnu9KJYuPUwooJF6LRrzWYqe4DzsKy91L",
+    "addresses": [
+      "2kaxMg3FUTmWvALnwRqQf6p9LpiqX23rAfXBD1cx7XfW",
+      "B23Z9QuS2YRnx8wikQT52R8XSAkUx4H56ZMxzLXwN5oW",
+      "777pvSGe5LaBd9nCczvE2FXEauiwtfGJ5XRpjKyniGor",
+      "2KhaZFRAn2SDWRh5YrC7fAQSrZZQrAfkkkHHv1NsefCW",
+      "11111111111111111111111111111111",
+      "EjCivp4bqMQfafn5tA4RsNjKt3ZEHdpvXXMbVMSC8TY"
+    ],
+    "holdsMint": false,
+    "create": "https://solscan.io/tx/5GL9FGgfd7LndVExVHQfqZSMbviRHYK8B6WrkhHPN2d71ekSPUT4V2SSuUSU5jeFvobd6sbSvpquWgcphAZn7wVK?cluster=devnet"
+  },
+  "combinedBytes": 1085,
+  "compute": {
+    "unsigned": 308325,
+    "signedPreflight": 308325,
+    "landed": 308325,
+    "limit": 1400000
+  },
+  "landed": {
+    "computeUnitsConsumed": 308325,
+    "feeLamports": 10000,
+    "feePayerOnChain": "Gnck4QmYYz9gKG442MP5KbcdGniwmUKiS7dYKsC3g9BE",
+    "mintInAccounts": false,
+    "tokenBalanceChanges": 0,
+    "memberLamportsSpent": "15000"
+  },
+  "deltas": {
+    "vaultTSPYx": "1000",
+    "vaultLamports": "-500000",
+    "dealerTSPYx": "-1000",
+    "dealerLamports": "500000"
+  },
+  "attackA1": {
+    "dealerIsRequiredSigner": false,
+    "dealerSigValidOnStrippedMessage": false,
+    "simulationUnsigned": {
+      "err": null,
+      "unitsConsumed": 167002,
+      "logTail": []
+    },
+    "sent": false,
+    "note": "member-only execute of an approved proposal: possible in every shape, harms only the club, needs no dealer signature"
+  },
+  "attackA2": {
+    "dealerSigValidOnStrippedMessage": false,
+    "refused": true,
+    "rpcRefusal": "Error: sendTransaction: {\"code\":-32002,\"message\":\"Transaction simulation failed: Transaction did not pass signature verification\",\"data\":{\"accounts\":null,\"err\":\"SignatureFailure\",\"fee\":null,\"innerInstructions\":null,\"loadedAccountsDataSize\":0,\"loadedAddresses\":null,\"logs\":[],\"postBalances\":null,\"postTokenBalances\":null,\"preBalances\":null,\"preTokenBalances\":null,\"replacementBlockhash\":null,\"returnData\":null,\"unitsConsumed\":0}}"
+  },
+  "steps": [
+    {
+      "at": "2026-12-07T13:51:41.620Z",
+      "step": "private balances before",
+      "vaultLamports": "2100000",
+      "vaultTSPYx": "3857",
+      "dealerLamports": "15900000",
+      "dealerTSPYx": "99996143",
+      "delivering": "1000",
+      "memberLamports": "49317900"
+    },
+    {
+      "at": "2026-12-07T13:51:49.896Z",
+      "step": "looked for an approved, unexecuted payment to reuse",
+      "tried": [
+        {
+          "index": "8",
+          "status": "Executed",
+          "seen": "0",
+          "secondsToExpiry": 18446744071912900000,
+          "usable": false
+        },
+        {
+          "index": "7",
+          "status": "Approved",
+          "seen": "500000",
+          "secondsToExpiry": 18446744071912900000,
+          "executeSimulation": {
+            "err": {
+              "InstructionError": [
+                1,
+                {
+                  "Custom": 7043
+                }
+              ]
+            },
+            "unitsConsumed": 32114,
+            "logTail": [
+              "Program ComputeBudget111111111111111111111111111111 invoke [1]",
+              "Program ComputeBudget111111111111111111111111111111 success",
+              "Program SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf invoke [1]",
+              "Program log: Instruction: VaultTransactionExecute",
+              "Program ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW invoke [2]",
+              "Program 11111111111111111111111111111111 invoke [3]",
+              "Program 11111111111111111111111111111111 success",
+              "Program ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW consumed 8917 of 1376803 compute units",
+              "Program ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW failed: custom program error: 0x1b83",
+              "Program SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf consumed 31964 of 1399850 compute units",
+              "Program SQDS4ep65T869zMMBKyuUq6aD6EgTu8psMjkvj52pCf failed: custom program error: 0x1b83"
+            ]
+          },
+          "usable": false
+        },
+        {
+          "index": "6",
+          "status": "Executed",
+          "seen": "0",
+          "secondsToExpiry": 18446744071912900000,
+          "usable": false
+        },
+        {
+          "index": "5",
+          "status": "Executed",
+          "seen": "0",
+          "secondsToExpiry": 18446744071912900000,
+          "usable": false
+        },
+        {
+          "index": "4",
+          "status": "Executed",
+          "seen": "0",
+          "secondsToExpiry": 18446744071912900000,
+          "usable": false
+        },
+        {
+          "index": "3",
+          "status": "Executed",
+          "seen": "0",
+          "secondsToExpiry": 18446744071912900000,
+          "usable": false
+        },
+        {
+          "index": "2",
+          "status": "Executed",
+          "seen": "0",
+          "secondsToExpiry": 18446744071912900000,
+          "usable": false
+        },
+        {
+          "index": "1",
+          "usable": false,
+          "why": "Error: expected exactly 1 Rings instruction, found 0"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-07T13:52:03.523Z",
+      "step": "none reusable: one new proposal, approved by both members, not executed",
+      "index": "9",
+      "createPath": "direct",
+      "approvals": [
+        "https://solscan.io/tx/67EUzKx8cvptr4ct5S9JYNAGwHB8JhwzfftSRypkFUtQDusMfaGhe6YFwNdCJ3wYt5ZXwXJGCe6ynemHneK1GfFi?cluster=devnet",
+        "https://solscan.io/tx/LJ3hVFWY5NKySGCt9s47d2cB69k37uCauD2gVNbSNeyznruQ733mCNCs2jKbo8n52c1ZssC98ThMAWDwUU2mNGb?cluster=devnet"
+      ]
+    },
+    {
+      "at": "2026-12-07T13:52:04.606Z",
+      "step": "dealer read the approved payment (T7)",
+      "proposalStatus": "Approved",
+      "innerPrograms": [
+        "ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW"
+      ],
+      "seen": "500000",
+      "nullifiers": [
+        "0fdc37429199a00336494230a1b6f2b59f9b3fcb904c5f69a7a9adfd3d9c0655"
+      ],
+      "secondsToExpiry": 18446744071912900000
+    },
+    {
+      "at": "2026-12-07T13:52:05.483Z",
+      "step": "dealer built its delivery with the SDK (feePayer: the dealer), used unchanged",
+      "deliveryShape": [
+        {
+          "program": "ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW",
+          "accounts": 7,
+          "dataBytes": 614,
+          "dealerRole": [
+            "WRITABLE_SIGNER",
+            "WRITABLE_SIGNER"
+          ]
+        }
+      ],
+      "dealerSignsDelivery": true,
+      "sdkTransactionBytes": 899
+    },
+    {
+      "at": "2026-12-07T13:52:05.901Z",
+      "step": "serialized sizes (member as fee payer)",
+      "sizes": [
+        {
+          "variant": "v0, member pays, no lookup table",
+          "tableAddresses": 0,
+          "bytes": 1237,
+          "limit": 1232,
+          "fits": false
+        },
+        {
+          "variant": "v0 + table: app plan (no per-buy proposal PDAs)",
+          "tableAddresses": 6,
+          "bytes": 1085,
+          "limit": 1232,
+          "fits": true
+        },
+        {
+          "variant": "v0 + table: every non-signer account",
+          "tableAddresses": 8,
+          "bytes": 1023,
+          "limit": 1232,
+          "fits": true
+        },
+        {
+          "variant": "v0 + table: Squads execute accounts only",
+          "tableAddresses": 7,
+          "bytes": 1054,
+          "limit": 1232,
+          "fits": true
+        }
+      ],
+      "deliveryAloneAsBuiltBySdk": 899,
+      "executeAccounts": 9
+    },
+    {
+      "at": "2026-12-07T13:52:07.785Z",
+      "step": "lookup table created and active (payer is authority; no mint)",
+      "created": true,
+      "variant": "v0 + table: app plan (no per-buy proposal PDAs)",
+      "table": "Aiw4h1gQQZMfnu9KJYuPUwooJF6LRrzWYqe4DzsKy91L",
+      "addresses": [
+        "2kaxMg3FUTmWvALnwRqQf6p9LpiqX23rAfXBD1cx7XfW",
+        "B23Z9QuS2YRnx8wikQT52R8XSAkUx4H56ZMxzLXwN5oW",
+        "777pvSGe5LaBd9nCczvE2FXEauiwtfGJ5XRpjKyniGor",
+        "2KhaZFRAn2SDWRh5YrC7fAQSrZZQrAfkkkHHv1NsefCW",
+        "11111111111111111111111111111111",
+        "EjCivp4bqMQfafn5tA4RsNjKt3ZEHdpvXXMbVMSC8TY"
+      ],
+      "holdsMint": false,
+      "create": "https://solscan.io/tx/5GL9FGgfd7LndVExVHQfqZSMbviRHYK8B6WrkhHPN2d71ekSPUT4V2SSuUSU5jeFvobd6sbSvpquWgcphAZn7wVK?cluster=devnet"
+    },
+    {
+      "at": "2026-12-07T13:52:07.978Z",
+      "step": "combined message",
+      "bytes": 1085,
+      "limit": 1232,
+      "signerOrder": [
+        "Gnck4QmYYz9gKG442MP5KbcdGniwmUKiS7dYKsC3g9BE",
+        "H1GBciCKUpcA2qM92wHDaFLvtAqU2Fov3EuXNeCJqyLz"
+      ],
+      "feePayer": "Gnck4QmYYz9gKG442MP5KbcdGniwmUKiS7dYKsC3g9BE"
+    },
+    {
+      "at": "2026-12-07T13:52:08.258Z",
+      "step": "simulated compute (unsigned, sigVerify off)",
+      "err": null,
+      "unitsConsumed": 308325,
+      "logTail": [],
+      "limit": 1400000
+    },
+    {
+      "at": "2026-12-07T13:52:08.537Z",
+      "step": "simulated, both signatures, sigVerify on (before sending)",
+      "err": null,
+      "unitsConsumed": 308325,
+      "logTail": []
+    },
+    {
+      "at": "2026-12-07T13:52:08.809Z",
+      "step": "attack A2: execute removed, dealer's signature reused, member pays",
+      "dealerSigValidOnStrippedMessage": false,
+      "refused": true,
+      "rpcRefusal": "Error: sendTransaction: {\"code\":-32002,\"message\":\"Transaction simulation failed: Transaction did not pass signature verification\",\"data\":{\"accounts\":null,\"err\":\"SignatureFailure\",\"fee\":null,\"innerInstructions\":null,\"loadedAccountsDataSize\":0,\"loadedAddresses\":null,\"logs\":[],\"postBalances\":null,\"postTokenBalances\":null,\"preBalances\":null,\"preTokenBalances\":null,\"replacementBlockhash\":null,\"returnData\":null,\"unitsConsumed\":0}}"
+    },
+    {
+      "at": "2026-12-07T13:52:09.084Z",
+      "step": "attack A1: delivery removed (checked, not sent)",
+      "dealerIsRequiredSigner": false,
+      "dealerSigValidOnStrippedMessage": false,
+      "simulationUnsigned": {
+        "err": null,
+        "unitsConsumed": 167002,
+        "logTail": []
+      },
+      "sent": false,
+      "note": "member-only execute of an approved proposal: possible in every shape, harms only the club, needs no dealer signature"
+    },
+    {
+      "at": "2026-12-07T13:52:11.728Z",
+      "step": "combined transaction landed (member paid the fee)",
+      "tx": "https://solscan.io/tx/2RgS4asyXzUyYiZnSpNdMsARcjp9dbxHVNfzeJ1EodB5RkYbJnwpz87nXUuT8YwBoHEVTRAgSsMvgNvJSLzsZZ7p?cluster=devnet",
+      "bytes": 1085
+    },
+    {
+      "at": "2026-12-07T13:52:16.326Z",
+      "step": "private balances after (synced at the landing slot)",
+      "vaultLamports": "1600000",
+      "vaultTSPYx": "4857",
+      "dealerLamports": "16400000",
+      "dealerTSPYx": "99995143",
+      "deltas": {
+        "vaultTSPYx": "1000",
+        "vaultLamports": "-500000",
+        "dealerTSPYx": "-1000",
+        "dealerLamports": "500000"
+      },
+      "landed": {
+        "computeUnitsConsumed": 308325,
+        "feeLamports": 10000,
+        "feePayerOnChain": "Gnck4QmYYz9gKG442MP5KbcdGniwmUKiS7dYKsC3g9BE",
+        "mintInAccounts": false,
+        "tokenBalanceChanges": 0,
+        "memberLamportsSpent": "15000"
+      }
+    }
+  ]
+}
