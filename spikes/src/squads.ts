@@ -1,5 +1,5 @@
 // Squads v4 helpers: create a club multisig and run any instructions as the vault,
-// through propose → approve (by each member) → execute. Uses the transaction-buffer
+// through propose → approve (by each member) → execute (or stop after approval, for T9). Uses the transaction-buffer
 // path automatically when the wrapped message is too big for one create transaction.
 import * as multisig from "@sqds/multisig";
 import { createHash } from "node:crypto";
@@ -45,16 +45,17 @@ export async function createClub(connection: Connection, creator: Keypair, membe
   return { multisigPda, vaultPda, signature };
 }
 
-export interface VaultRun { index: bigint; createPath: "direct" | "buffer"; createSigs: string[]; proposalSig: string;
-  approveSigs: string[]; executeSig: string; executeSize: number; messageBytes: number; secondsBetweenBuildAndExecute: number; }
+export interface ApprovedProposal { index: bigint; createPath: "direct" | "buffer"; createSigs: string[]; proposalSig: string;
+  approveSigs: string[]; messageBytes: number; }
+export interface VaultRun extends ApprovedProposal { executeSig: string; executeSize: number; secondsBetweenBuildAndExecute: number; }
 
 /**
- * Runs `ixs` as the vault. `approvers` are member keypairs (the first also creates and executes).
+ * Wraps `ixs` in a vault transaction + proposal and has every approver approve it. Does NOT execute
+ * (T9 executes inside the dealer's combined transaction). The first approver creates the proposal.
  * `delayBeforeLastApproveMs` simulates a friend approving later (proof-staleness test).
  */
-export async function runAsVault(connection: Connection, multisigPda: PublicKey, vaultPda: PublicKey,
-  ixs: TransactionInstruction[], approvers: Keypair[], builtAt: number, delayBeforeLastApproveMs = 0,
-  beforeExecute?: (index: bigint) => Promise<void>): Promise<VaultRun> {
+export async function proposeAndApprove(connection: Connection, multisigPda: PublicKey, vaultPda: PublicKey,
+  ixs: TransactionInstruction[], approvers: Keypair[], delayBeforeLastApproveMs = 0): Promise<ApprovedProposal> {
   const creator = approvers[0]!;
   const ms = await multisig.accounts.Multisig.fromAccountAddress(connection, multisigPda);
   const index = BigInt(ms.transactionIndex.toString()) + 1n;
@@ -100,10 +101,21 @@ export async function runAsVault(connection: Connection, multisigPda: PublicKey,
     if (i === approvers.length - 1 && delayBeforeLastApproveMs > 0) await new Promise((r) => setTimeout(r, delayBeforeLastApproveMs));
     approveSigs.push((await sendWeb3(connection, [multisig.instructions.proposalApprove({ multisigPda, transactionIndex: index, member: member.publicKey })], [member])).signature);
   }
-  // T7: the dealer inspects the approved-but-unexecuted proposal here.
-  if (beforeExecute) await beforeExecute(index);
-  const { instruction, lookupTableAccounts } = await multisig.instructions.vaultTransactionExecute({ connection, multisigPda, transactionIndex: index, member: creator.publicKey });
+  return { index, createPath, createSigs, proposalSig, approveSigs, messageBytes: messageBytes.length };
+}
+
+/**
+ * Runs `ixs` as the vault: propose, approve (by each member), execute. The first approver also
+ * creates and executes. `beforeExecute` sees the approved, unexecuted proposal (T7's dealer read).
+ */
+export async function runAsVault(connection: Connection, multisigPda: PublicKey, vaultPda: PublicKey,
+  ixs: TransactionInstruction[], approvers: Keypair[], builtAt: number, delayBeforeLastApproveMs = 0,
+  beforeExecute?: (index: bigint) => Promise<void>): Promise<VaultRun> {
+  const creator = approvers[0]!;
+  const approved = await proposeAndApprove(connection, multisigPda, vaultPda, ixs, approvers, delayBeforeLastApproveMs);
+  if (beforeExecute) await beforeExecute(approved.index);
+  const { instruction, lookupTableAccounts } = await multisig.instructions.vaultTransactionExecute({ connection, multisigPda, transactionIndex: approved.index, member: creator.publicKey });
   const exec = await sendWeb3(connection, [ComputeBudgetProgram.setComputeUnitLimit({ units: 1_400_000 }), instruction], [creator], lookupTableAccounts);
-  return { index, createPath, createSigs, proposalSig, approveSigs, executeSig: exec.signature, executeSize: exec.size,
-    messageBytes: messageBytes.length, secondsBetweenBuildAndExecute: Math.round((Date.now() - builtAt) / 1000) };
+  return { ...approved, executeSig: exec.signature, executeSize: exec.size,
+    secondsBetweenBuildAndExecute: Math.round((Date.now() - builtAt) / 1000) };
 }

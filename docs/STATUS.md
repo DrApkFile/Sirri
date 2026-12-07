@@ -1,6 +1,6 @@
 # STATUS
 
-Updated: 7 Dec 2026. Deadline: 15 Dec 2026 23:59 UTC.
+Updated: 7 Dec 2026 (T9 script ready, not run). Deadline: 15 Dec 2026 23:59 UTC.
 Every session: read `CLAUDE.md` + this file, do the first unchecked task in the queue, then update this file, commit and push.
 
 ## Done
@@ -15,6 +15,7 @@ In code, `npm run gate` passing (typecheck, tests, `next build`).
 - Dealer: signed single-use quotes; delivery reads the payment from the approved, unexecuted proposal (T7 port: `transactDecode.ts`, `preview.ts`, `server.ts`), guard incl. `PAYMENT_EXPIRING` and `VAULT_NOT_REGISTERED`, delivers privately, 200/202/502 (A05, A06 tests).
 - Evidence tooling: `verify:privacy` (A09), `record:run` (G1 record, checks every signature on chain), `dealer:check` (read-only dealer pre-flight).
 - Live-run checklist: `docs/LIVE_RUN.md`.
+- Spike T9 script (atomic settlement), typechecked, offline-smoke-tested; **not yet run on devnet**. Spike kit: `proposeAndApprove` split out of `runAsVault`, T7's dealer read shared as `spikes/src/dealer-read.ts`.
 
 ## Proven live (with tx links)
 Nothing has run live **through the Sirri app** yet.
@@ -48,8 +49,8 @@ Devnet unless stated; details in `docs/REALITY_SPIKES.md`.
 
 ## Open problems
 1. **SECRETS LEAKED (7 Dec):** `.env.local.` (trailing dot, which the old `.gitignore` missed) was committed in `debe3df` and pushed to the public repo. It holds `HELIUS_API_KEY`, `GLOAM_SOLANA_RELAYER_SECRET`, `COINGECKO_API_KEY`, `DEALER_SECRET`, `DEALER_QUOTE_SECRET`. Untracked and `.gitignore` fixed locally; **history still contains it, and every one of these must be rotated.** Rotating the dealer means a new dealer that must be registered, funded and given tSPYx inventory.
-2. The live run (task 2) can only do step 1 until the contribute and buy screens exist.
-3. F9 residual risk: the club can fail to execute after delivery (e.g. spends the same notes first). Only atomic settlement (T9) removes it.
+2. The live run (task 4) can only do step 1 until the contribute and buy screens (task 3) exist.
+3. F9 residual risk: the club can fail to execute after delivery (e.g. spends the same notes first). Only atomic settlement (T9, task 2) removes it; the T9 script is written but not yet run.
 4. Setup is stuck if proposal #1 is rejected or cancelled; the UI says it needs a human.
 5. A `failed` delivery keeps the quote and proposal used; the club must cancel and re-propose.
 6. Single-use sets are in memory: one `next start` process only (F7) until task 6.
@@ -60,10 +61,10 @@ Devnet unless stated; details in `docs/REALITY_SPIKES.md`.
 
 ## Task queue
 - [x] 1. Write `docs/LIVE_RUN.md` and `scripts/record-run.ts` (plus `dealer:check`).
-- [ ] 2. **Live devnet run (owner in the browser)** following `docs/LIVE_RUN.md`: create a club with vault registration; private SOL into the vault; quote, propose, approve; deliver, then execute. Record with `npm run record:run`; A09 on the buy legs. *Only step 1 is possible until tasks 5 and the buy screen exist.*
-- [ ] 3. **Spike T9: atomic private settlement** (`spikes/`, T7 style). After approval and the dealer's read, ONE tx: ComputeBudget + Squads `vaultTransactionExecute` (member) + dealer's Rings delivery of tSPYx to the vault; dealer partially signs, member co-signs. Measure size (v0 and v1, with/without ALT) and CU. Adversarial: dropping the delivery ix invalidates the dealer's signature; spending the club's notes first fails the whole tx. PASS = lands atomically with both balance changes and both attacks fail. PASS → plan the app change; FAIL → record why, keep dealer-first with a per-buy size cap.
-- [ ] 4. **CoinGecko P0s.** Fair-price referee (quote shows CoinGecko source, price time, spread % next to the live CoinGecko price before members approve). Pre-vote check with `src/core/vetting.ts` using onchain info, top_holders and token pools liquidity (missing = "unknown", never "safe"); dealer refuses quotes over a set share of pool liquidity. Theme discovery from the xStocks/RWA endpoints and `/coins/categories`. Verify each endpoint's path and response shape against CoinGecko's docs first, allowlist the new paths, add tests.
-- [ ] 5. **"Add money with Gloam"** as the main contribute action (`@gloamtrade/sdk` against our `/api/solana/*`, see `spikes/src/t4-gloam-pays-vault.ts`), plus member shares (units) via `src/core/units.ts`.
+- [ ] 2. **Spike T9: atomic private settlement.** Script written and typechecked: `spikes/src/t9-atomic-settlement.ts` (`npm run t9` in `spikes/`). **Waiting for the owner's devnet run** (needs the T1 club, T6 dealer and keypairs). Then: copy the evidence to `evidence/spikes/`, record the result in `REALITY_SPIKES.md`, and pick the PASS or FAIL plan written there.
+- [ ] 3. **"Add money with Gloam", member shares, and the buy screen.** Contribute with `@gloamtrade/sdk` against our `/api/solana/*` (see `spikes/src/t4-gloam-pays-vault.ts`), shares (units) via `src/core/units.ts`. Buy screen: propose a buy with the CoinGecko quote shown, approve, dealer delivers, execute. Build it for whichever way T9 lands (atomic: one "settle" step that the dealer builds and a member co-signs; dealer-first: deliver then execute, with the per-buy cap).
+- [ ] 4. **Full live devnet run (owner in the browser)**, all steps of `docs/LIVE_RUN.md`: create a club with vault registration; private SOL into the vault; quote, propose, approve; settle (or deliver then execute). Record with `npm run record:run`; A09 on the buy legs.
+- [ ] 5. **CoinGecko P0s.** Fair-price referee (quote shows CoinGecko source, price time, spread % next to the live CoinGecko price before members approve). Pre-vote check with `src/core/vetting.ts` using onchain info, top_holders and token pools liquidity (missing = "unknown", never "safe"); dealer refuses quotes over a set share of pool liquidity. Theme discovery from the xStocks/RWA endpoints and `/coins/categories`. Verify each endpoint's path and response shape against CoinGecko's docs first, allowlist the new paths, add tests.
 - [ ] 6. **Neon Postgres** (Vercel integration, `DATABASE_URL` server-only): used-quote and filled-proposal sets with unique constraints; only bookkeeping and opt-in public data, never keys or holdings. Update DECISIONS, THREAT_MODEL, FAILURE_MODES F7.
 - [ ] 7. **`/community` page**: exposed top holders of a normal token (CoinGecko, shortened addresses, attribution); opt-in listed clubs (signed message from a member wallet; store only multisig, name, theme; show name, theme, member count, age, number of private txs; holdings always "Private"; no performance); live activity feed without assets or amounts; trending themes and new clubs. Tests: never renders a holdings figure; unsigned or non-member listing refused; data errors show "—".
 - [ ] 8. **Cash-out** (redeem units at NAV) and the **mainnet proof payment** from gloam.trade into a club vault.

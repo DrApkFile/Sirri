@@ -17,61 +17,26 @@
 // Spends a little of the vault's private SOL (default 0.001). Run T1/T4 first if empty.
 import { Connection, PublicKey } from "@solana/web3.js";
 import * as multisig from "@sqds/multisig";
-import { address, getAddressEncoder, type Address, type Signature } from "@solana/kit";
+import { address } from "@solana/kit";
 import { SOL_MINT, Wallet, syncWallet, initializePoseidon } from "@heliuslabs/spr";
 import { LocalKeys, atSlot } from "@heliuslabs/spr/client";
 import { ProgramOwner, ShieldedPda } from "@heliuslabs/spr/program";
-import { ShieldedKeypair, SigningKey, X25519PublicKey, bytes32 } from "@heliuslabs/spr/keypair";
+import { ShieldedKeypair, SigningKey, bytes32 } from "@heliuslabs/spr/keypair";
 import { buildTransferTransaction } from "@heliuslabs/spr/wallet";
-import { decryptTransactions, deserializeWallet, serializeWallet } from "@heliuslabs/spr/transaction";
 import { existsSync } from "node:fs";
 import { env, rpcUrl, ringsClient, loadSecret, actor, memberActor, instructionsOf, explorer,
   Evidence, loadState, errText, PATIENT_POLL } from "./common.js";
 import { runAsVault } from "./squads.js";
-import { decodeTransact, type DecodedTransact } from "./transact-decode.js";
+import { decodeTransact } from "./transact-decode.js";
+import { SHIELDED_POOL, balanceOf, hex, previewOf, amountSeen, type Preview } from "./dealer-read.js";
 
 const NET = "devnet" as const;
-const SHIELDED_POOL = "ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW";
 const PAY_LAMPORTS = BigInt(process.env.T7_PAY_LAMPORTS || "1000000");
-const PLACEHOLDER_TREE = "11111111111111111111111111111111" as Address; // unknown before execution; storage metadata only
 
 const ev = new Evidence("t7-dealer-reads-payment", "Can the dealer read its incoming amount from an approved, unexecuted club proposal before delivering?");
 const state = loadState();
 if (!state.multisig || !state.vault || !state.clubViewingSeedHex) ev.finish("BLOCKED", "Run T1 first (needs its club, vault and viewing key).");
 if (!existsSync("evidence/dealer-keypair.json")) ev.finish("BLOCKED", "Run T6 first (needs the registered dealer).");
-
-function balanceOf(wallet: Wallet, mint: Address): bigint {
-  try { return wallet.balance(mint).amount; }
-  catch (e) { if ((e as { code?: string }).code === "TRANSACTION_UNKNOWN_MINT") return 0n; throw e; }
-}
-const hex = (b: Uint8Array | undefined) => (b === undefined ? "∅" : Buffer.from(b).toString("hex"));
-const addrBytes = (a: string) => Uint8Array.from(getAddressEncoder().encode(address(a)));
-
-/** The decoded instruction, shaped like the SDK's IndexedShieldedTransaction (decrypt side). */
-function previewOf(d: DecodedTransact, ixAccounts: readonly string[], slot: bigint) {
-  return {
-    slot,
-    txSignature: "1111111111111111111111111111111111111111111111111111111111111111" as Signature, // not on chain yet
-    txViewingPublicKey: X25519PublicKey.fromBytes(d.txViewingPk),
-    salt: d.salt,
-    outputSlots: d.outputs.map((o) => ({
-      viewTag: o.ownerTag.kind === "inline" ? o.ownerTag.value : addrBytes(ixAccounts[o.ownerTag.index] ?? PLACEHOLDER_TREE),
-      outputContext: { hash: o.utxoHash, tree: PLACEHOLDER_TREE, leafIndex: 0n },
-      payload: o.data ?? new Uint8Array(0),
-    })),
-    messages: d.messages,
-    nullifiers: d.nullifiers,
-    proofless: false,
-  };
-}
-type Preview = ReturnType<typeof previewOf>;
-
-async function amountSeen(base: Wallet, keys: LocalKeys, preview: Preview): Promise<{ seen: bigint; report: unknown }> {
-  const copy = deserializeWallet(serializeWallet(base)); // never touch the real wallet
-  const before = balanceOf(copy, SOL_MINT);
-  const report = await decryptTransactions({ wallet: copy, keys: keys as never, transactions: [preview as never] });
-  return { seen: balanceOf(copy, SOL_MINT) - before, report };
-}
 
 /** Tampered input may make the SDK throw instead of skipping: both mean "the dealer can't see a payment". */
 async function seenOrRefused(base: Wallet, keys: LocalKeys, preview: Preview): Promise<bigint | string> {
