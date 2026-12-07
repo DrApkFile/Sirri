@@ -11,11 +11,18 @@
 | A5 | Abuse of the CoinGecko proxy | Calls arbitrary paths, burns the key | Path allowlist, per-IP rate limit | `src/app/api/cg/[...path]/route.ts`, A07 |
 | A6 | Abuse of the fee relay | Gets the relayer to pay for arbitrary transactions | Gloam's relay policy (only Rings transactions of known shapes), OFAC screen, rate limits | `src/lib/solanaRings/relayPolicy.ts` (vendored) |
 | A7 | Stale or poisoned prices | Wrong NAV / unfair units | Prices carry `pricedAt`; stale or missing → `incomplete`, contributions refused | `src/core/nav.ts`, `src/core/units.ts` |
+| A8 | A member lifts the dealer's delivery | Receives the dealer-signed settlement and tries to send the delivery without the club's payment | The delivery's proof binds the dealer as payer and the dealer's signature covers the whole message: alone it is refused in both forms (T9 check C); with the execute stripped the dealer's signature doesn't verify (T9/T9b A2) | T9, T9b evidence |
+| A9 | The dealer composes a hostile settlement | Returns a transaction that charges the member, runs another program, executes another proposal or under-delivers | The member's browser checks it before the wallet sees it: v0, member pays the fee, only a ComputeBudget limit (no price), this proposal's execute and the Rings pool; the member appears in no other instruction; no known mint in the table; the dealer's signature is valid; the delivery decrypts with the club key to exactly the quoted units (A11) | `src/lib/dealer/settleCheck.ts`, `src/components/buy/*` |
+| A10 | The member's wallet edits the message | Adds priority fees or compute settings (Solflare does this when it is the only signer, W1) | The dealer signs first, so an edited message voids its signature and can't land; the browser compares the returned message byte for byte and refuses to send a changed one | `src/lib/solana/browser.ts` (`signPresigned`) |
+| A11 | The ledger server | Stores the encrypted shares ledger | It holds ciphertext under an id derived from the club key: no multisig, amounts or members. Forging or reordering entries breaks the readers' checks (A12). It **can** withhold the newest entries | `src/app/api/ledger/[id]/route.ts`, `src/core/shares.ts` |
+| A12 | A member writes a false ledger entry | Claims a payment that isn't theirs, or units that don't follow | Readers decrypt each claimed payment with the club key (amount must match), check the arithmetic chain and refuse a payment claimed twice. A member **can** claim another member's payment first; every entry names its wallet, so the club sees it |  `src/core/shares.ts`, `src/lib/club/ledger.ts` |
 
 ## Not defended against
 - Linking members to clubs: Squads membership and member→vault payments are public.
 - Timing correlation between a club's buys and the dealer's public restocking when few clubs trade.
 - The dealer learning every trade it fills.
+- The dealer's lookup table: it lists the club's multisig and vault next to the dealer as authority, so it links that club to the dealer (already public through the settlement itself). It never holds a mint.
+- The ledger server withholding the newest entries, and a member claiming another member's payment first (A11, A12).
 - A member leaking the invite link (it grants read access).
 - Helius's prover seeing transaction inputs while proving (default remote proving).
 - Losing all copies of the club key (funds stay safe; read access is lost until re-shared).

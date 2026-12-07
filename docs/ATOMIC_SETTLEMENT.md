@@ -1,8 +1,17 @@
-# Atomic settlement: plan for switching the app
+# Atomic settlement: how the app buys
 
-Status: **plan only.** Spike T9 is a full PASS (7 Dec, `REALITY_SPIKES.md`). It starts once the owner has changed the PRD (below) and picked option (a) or (b) with the wallet check.
+Status: **decided (D7, 7 Dec 2026): option (c)**, being built into the app. Chain evidence: T9, T9 check C, T9b (`REALITY_SPIKES.md`). Wallet evidence: the owner's Solflare run of `/dev/wallet-signing` (W1). Dealer-first (`/api/dealer/deliver`) stays as the documented fallback.
 
-**Owner decision first.** `PRD.md` ("Never in this build: atomic RFQ") and `BUILD_CONTRACT.md` ("No atomic RFQ in v1") rule this out today. This is not an RFQ swap: the dealer builds one transaction that holds the club's already-approved Squads execute plus its own Rings delivery, and a member co-signs. The PRD and BUILD_CONTRACT lines must be changed by the owner before any app code changes.
+This is not an RFQ swap: the dealer builds one transaction that holds the club's already-approved Squads execute plus its own Rings delivery, signs it first, and a member's wallet signs it last and sends it.
+
+## The decision (D7)
+- **Shape:** version 0, compressed with **the club's own lookup table** (never a mint, never anything asset-specific), **the member is the fee payer**, a ComputeBudget `SetComputeUnitLimit`, then Squads `vaultTransactionExecute` (the member executes), then the dealer's Rings delivery exactly as the SDK built it.
+- **Order:** the dealer signs **first**, on the server. The member's wallet signs **last**, through the wallet adapter (`signTransaction`, web3.js `VersionedTransaction`, the club-creation path), and the browser sends it.
+- **Why not the flipped order** (wallet first, dealer after): Solflare changes a message when it is the only signer (W1), so the bytes the dealer would co-sign are not the bytes it agreed to.
+- **The dealer's pre-signature locks the message.** Any wallet edit after the dealer signed voids the dealer's signature, so an edited transaction cannot land. The browser also compares the wallet's returned message with the one it sent, byte for byte, and refuses to send a changed one.
+- **Why not (a):** v1 can't pass through web3.js 1.99 or the wallet adapter (W1).
+- **Why not (b)** (dealer pays the fee): it also passed in the wallet, but (c) leaves the dealer paying nothing for a buy that never gets sent, and T9b proved it on chain.
+- **The table:** one per club, created by the dealer (dealer pays rent, dealer is the authority) lazily on the club's first buy. It holds only accounts that are the same for every buy of that club: the multisig, the vault, the Rings pool accounts the transaction already names and the System program. Never the two per-buy proposal PDAs, never a mint. T9b measured this shape at 1,085 of 1,232 B.
 
 ## What T9 showed (devnet, 7 Dec 2026)
 - One version 1 transaction: compute limit in the message config, Squads `vaultTransactionExecute` (a member executes), then the dealer's Rings delivery. Fee payer: the dealer. **1,208 B of 4,096. 304,460 CU used. Fee 10,000 lamports (two signatures).** No mint in the account list; 0 token-balance changes. Private balance deltas correct on both sides. [Combined tx](https://solscan.io/tx/5NPnuM9xBTpQB7BkboBAnG3nX7oXVjutbADdGTVmvWMes4iwNHAGvvRdypiSZSQ8uki76oakVdN2YYTkNs1kWJLP?cluster=devnet)
@@ -10,7 +19,8 @@ Status: **plan only.** Spike T9 is a full PASS (7 Dec, `REALITY_SPIKES.md`). It 
 - If the club spends the payment's notes first, the whole transaction fails on chain (Rings `Custom 7043` inside the Squads execute) and the dealer keeps its tSPYx (B). [Failed tx](https://solscan.io/tx/2BgfxtCLm5eNpc75UossVPHzFjDFHQrcgiVwm2euimtkXJ5gnn96RpiULXdyYiyr1HjyUosY4UeqWq6mLyKa26nn?cluster=devnet)
 - **C passed (`T9_ONLY=C`):** the member receives the dealer-signed transaction and can read the dealer's delivery (with its proof) out of it, but can't send it alone. With the dealer left in as a non-signer the Rings program refuses it (`Custom 20009`); with the member put in the dealer's place the proof fails (`Custom 7008`, the proof binds the payer). The dealer-signed control simulated cleanly, and the dealer kept its tSPYx. `evidence/spikes/t9c-delivery-without-dealer.json`
 
-## Shared by both options
+## Build plan (all options shared this)
+For (c), read "the dealer is the fee payer" in steps 1 and 4 as "the member is the fee payer, and the dealer signs only through its delivery".
 1. **Pure composition, `src/lib/dealer/settle.ts` (+ tests).** Input: the quote, the T7 payment read, the delivery instructions, the execute instruction, a lifetime. Output: the compiled message. Tests: the execute targets exactly the quoted `(multisig, transactionIndex)` and names the member as executor; the only other instructions are the dealer's Rings delivery (and, for (b), one ComputeBudget instruction); the dealer is the fee payer; the delivery goes to the quoted vault for the quoted units; the dealer signs only a message this function composed.
 2. **`src/lib/squads/instructions.ts`:** add the `vaultTransactionExecute` builder (the T9 spike's call, `member` = the signing member).
 3. **Dealer route `POST /api/dealer/settle`** (replaces "deliver" for atomic clubs). Same guard and T7 read as today (`server.ts`), plus: the member's address must be a club member with execute permission. It returns the dealer-signed transaction (base64) and its `lastValidBlockHeight`. It sends nothing and moves nothing, so a refusal or a timeout costs nobody anything.
@@ -48,7 +58,7 @@ Status: **plan only.** Spike T9 is a full PASS (7 Dec, `REALITY_SPIKES.md`). It 
 - Step 4's browser check changes: the member is the fee payer, and the dealer's only role is inside its delivery.
 - Not usable until T9b has passed **and** the fixed wallet page shows ✓ for that row. The app's buy flow does not change before both.
 
-## How to choose
+## How it was chosen (kept for the record)
 **Note (7 Dec):** option (a) is v1, and v1 can't go through the wallet adapter the app uses today: web3.js 1.99 can't serialize a v1 message, so the adapter fails before the wallet sees it. (a) would need the raw Wallet Standard call, which is the path that hung in Solflare. (b) and (c) are v0 and use the club-creation path unchanged.
 1. Run the dev page `/dev/wallet-signing` (dev server only) with Phantom, then Solflare. The deciding row is "v1, co-signer after a fee payer": it must show ✓ (`messageUnchanged`, `walletSigned`, `walletSignatureValid`, `earlierSignaturesKept`). Also note what each wallet declares for `supportedTransactionVersions`.
 2. Both ✓ → (a). Either ✗ → (b), and record which wallet failed and how in `REALITY_SPIKES.md`. Co-signer rows ✗ (or timed out) but "v0, wallet is fee payer, another key already signed" ✓ in both → (c), if T9b passed.

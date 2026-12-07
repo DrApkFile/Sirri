@@ -1,6 +1,6 @@
 # Sirri: PRD
 
-Status: draft 1, 3 Dec 2026. Single source of truth. When evidence contradicts it, record the change in `DECISIONS.md`, update this file, and withdraw dead claims in `CLAIMS.md`.
+Status: draft 2, 7 Dec 2026 (D7: atomic settlement; D8: shares ledger). Single source of truth. When evidence contradicts it, record the change in `DECISIONS.md`, update this file, and withdraw dead claims in `CLAIMS.md`.
 
 Event: Long Tail (CoinGecko API × Superteam), **Consumer Apps** track. Deadline **15 Dec 2026 23:59 UTC**. See `briefing/EVENT.md`.
 
@@ -14,7 +14,7 @@ Event: Long Tail (CoinGecko API × Superteam), **Consumer Apps** track. Deadline
 
 **Non-goals (v1)**
 - Mainnet launch with real users' money. Devnet only, plus one small mainnet proof run.
-- Atomic co-signed private swaps (RFQ). Stretch only; see `ROADMAP.md`.
+- An RFQ swap inside one Rings transaction (several owners in one proof). Buys settle atomically another way (D7, §3.3).
 - Hiding who is in a club or that a club exists (Squads membership is public).
 - Custody, KYC, brokerage, real securities. Devnet stock tokens are **test mirrors** priced by CoinGecko.
 - Yield, leverage, lending.
@@ -23,11 +23,11 @@ Event: Long Tail (CoinGecko API × Superteam), **Consumer Apps** track. Deadline
 ## 2. Hook, loop, boundary
 
 - **Hook (one sentence):** "An investment club for friends where only the members can see what you own."
-- **Loop:** create club → invite friends (link) → each contributes privately → propose a buy → club approves → dealer delivers privately → everyone sees their share, priced by CoinGecko → repeat or cash out.
+- **Loop:** create club → invite friends (link) → each contributes privately → propose a buy → club approves → one transaction pays the dealer and delivers privately → everyone sees their share, priced by CoinGecko → repeat or cash out.
 - **Hard core:**
   1. A Squads multisig vault that **owns a Privacy Rings private balance** (proven T1).
   2. Private contributions from members' Gloam accounts (T4).
-  3. Private basket buys through a CoinGecko-priced dealer (T6).
+  3. Private basket buys through a CoinGecko-priced dealer, settled atomically (T6, T9, T9b).
   4. Fund-unit accounting so shares stay fair across contributions at different prices.
 - **Boundary statement:** Sirri hides *what* and *how much*. It does not hide *who*: that a vault exists, its members, and that the vault transacted with a member or the dealer are public. The dealer sees every trade it fills.
 
@@ -45,16 +45,19 @@ Event: Long Tail (CoinGecko API × Superteam), **Consumer Apps** track. Deadline
 1. Member opens the link and connects a wallet. The app stores the club in the member's browser (localStorage; per-viewer convenience, re-derivable from the link).
 2. Member opens a Gloam private account (`openSolanaAccount`, `baseUrl` = Sirri's own `/api/solana/*`, network devnet).
 3. Member adds SOL/USDC to Gloam (public deposit leg), then `paySolanaPrivately({ to: vault, asset, amount })` (private).
-4. The contribution mints **club units** at the current NAV per unit (§6).
+4. The contribution mints **club units** at the club's value just before it (§6). The browser writes one ledger entry, encrypted with the club key (D8): the payment's signature, the member's wallet, the amount, its USD value with the CoinGecko price, source and time, the club value and units before, and the units minted. Every member's browser checks every entry against the chain before showing shares.
 
-### 3.3 Private buy
+### 3.3 Private buy (atomic settlement, D7)
 1. Member picks an asset (CoinGecko-vetted, §6.3) and an amount in USD.
-2. `POST /api/dealer/quote` `{ club, asset, usd }` → signed quote `{ id, asset, units, payAsset, payAmount, spyUsd, payUsd, spreadBps, source, pricedAt, expiresAt, sig }`.
-3. Member creates a Squads proposal containing the vault's **private transfer of `payAmount` to the dealer** (built client-side with the vault's shared keys). The quote binds to `(multisig, transactionIndex)` when delivery is requested; both are single-use (Squads stores no memo on chain, so a memo can't be checked).
-4. Members approve until the threshold.
-5. `POST /api/dealer/deliver` `{ quoteId, sig, multisig, transactionIndex }`. The dealer verifies the proposal is **Approved**, runs only the Rings pool (plus compute budget), its inner transfer pays the dealer exactly `payAmount` of `payAsset`, and the quote and proposal are unexpired and unused. It also refuses a payment proof with under 120 s left (`PAYMENT_EXPIRING`) and an unregistered vault (`VAULT_NOT_REGISTERED`). Then it delivers the asset privately to the vault. The dealer reads the amount by decrypting the unexecuted transfer with its own keys (spike T7 PASS, 7 Dec). Responses: 200 landed, 202 unknown (check Solscan, never resend), 502 failed.
-6. A member executes the proposal → the dealer is paid.
-7. Holdings update from the vault's decrypted balance.
+2. `POST /api/dealer/quote` `{ club, assetMint, usd }` → signed quote `{ id, assetMint, assetUnits, payMint, payUnits, expiresAtSec, sig }` plus `terms` (CoinGecko prices with source and time, spread) and the dealer's address. The screen shows it as the referee: the CoinGecko price, its time, the spread, what the club pays and gets.
+3. Member creates a Squads proposal containing the vault's **private transfer of `payUnits` to the dealer** (built in the browser with the club key) and approves it, then attaches the quote: `POST /api/dealer/bind` `{ quoteId, sig, multisig, transactionIndex }`. Binding is single-use on both sides and must happen before the quote expires. Other members read the attached terms with `GET /api/dealer/bind?multisig=&index=`.
+4. Members approve until the threshold. The buy must settle within `SETTLE_WINDOW_SEC` of binding (the dealer's price risk).
+5. Any member: `POST /api/dealer/settle` `{ multisig, transactionIndex, member }`. The dealer runs the delivery guard (approved proposal, only the Rings pool, pays the dealer exactly `payUnits` of `payMint` read with its own keys (T7), proof not expiring, vault registered, the member may execute). It builds one **version 0** transaction: fee payer the member, ComputeBudget limit, Squads `vaultTransactionExecute` (the member executes), its Rings delivery to the vault; compressed with the club's lookup table (created by the dealer on the first buy; never a mint). It simulates it, **signs first**, and returns it. It sends nothing.
+6. The browser checks the transaction before the wallet sees it: v0, the member pays, only ComputeBudget limit + this proposal's execute + the Rings pool, the member appears nowhere else, the dealer's signature is valid, the table holds no known mint, and the delivery decrypts with the club key to exactly the quoted units of the quoted asset. Any mismatch: nothing is signed.
+7. The member's wallet signs through the adapter; the browser refuses a changed message, sends through `/api/solana/rpc` and polls: landed, failed (nothing moved on either side) or unknown (check Solscan; never resent blindly).
+8. Holdings update from the vault's decrypted balance.
+
+**Fallback (dealer-first, D4):** `POST /api/dealer/deliver` delivers against the approved proposal and the club executes after. Kept in the code and documented; the app's buy screen uses settlement.
 
 ### 3.4 Cash out (P1)
 A member's units are redeemed at NAV. The vault pays the member privately (Squads proposal). Units burn.
@@ -108,7 +111,9 @@ Output is plain-language reasons with the endpoint each came from.
 
 ## 7. State machines (`core/states.ts`)
 
-- **Trade**: `quoted → proposal_created → approved → delivered → paid` | `expired` | `refused(code)` | `unknown`.
+- **Settlement (atomic buys, D7)**: `quoted → bound → approved → signed → settled | failed | unknown` | `expired` | `refused(code)`.
+  - `failed` moved nothing on either side. `unknown` has **no resubmit edge**: only a chain observation (settled, or blockhash expired and absent) moves it.
+- **Trade (dealer-first fallback)**: `quoted → proposal_created → approved → delivered → paid` | `expired` | `refused(code)` | `unknown`.
   - `unknown` has **no resubmit edge**: it needs a human to check Solscan.
   - `delivered` without `paid` after `PAYMENT_GRACE_SEC` → `unpaid` (dealer loss, recorded).
 - **Contribution**: `building → sent → landed | failed | unknown`.
@@ -117,11 +122,11 @@ Output is plain-language reasons with the endpoint each came from.
 ## 8. Security model
 
 See `THREAT_MODEL.md`. Key guards:
-- The dealer delivers only against an **approved** proposal whose decoded transfer exactly matches the quote.
+- The dealer signs a settlement only for an **approved** proposal whose decoded transfer exactly matches the quote, and signs only messages it composed. The member's browser checks the dealer's transaction before signing.
 - Quote ids are single-use.
 - The CoinGecko proxy only allows listed paths.
 - The relay enforces Gloam's own relay policy.
-- No server ever sees a club key.
+- No server ever sees a club key. The shares ledger reaches the server only as ciphertext (D8).
 
 ## 9. Demo script (≤ 3 min)
 
@@ -131,7 +136,7 @@ See `THREAT_MODEL.md`. Key guards:
 | 0:20 | Ada creates "Tech Ten" (theme from CoinGecko categories), invites Tunde by link | Create, invite |
 | 0:45 | Tunde contributes $5 privately from Gloam; dashboard shows units and share | Private contribution, units |
 | 1:10 | Propose "buy $2 of SPYx": CoinGecko-priced quote with source and time | CoinGecko as price source |
-| 1:30 | Both approve; the dealer delivers; Tunde executes | Squads vote, private buy |
+| 1:30 | Both approve; Tunde completes the buy: one transaction pays the dealer and delivers | Squads vote, atomic private buy |
 | 1:55 | Dashboard: holdings, NAV, each member's share, all CoinGecko-priced and attributed | Consumer clarity |
 | 2:15 | "What outsiders see" panel and Solscan side by side: no token, no amounts | Privacy proof |
 | 2:40 | Honest limits; mainnet proof run link | Trust |
@@ -150,12 +155,14 @@ See `THREAT_MODEL.md`. Key guards:
 | A08 | Trade state `unknown` has no resubmit edge | `core/states.test.ts` |
 | A09 | The private legs name no token and change no token balances (live, devnet) | `scripts/verify-privacy.ts` → `evidence/` |
 | A10 | Club key never leaves the browser (no request body or URL contains it) | `tests/adversarial/club-key.test.ts` |
+| A11 | The member's browser refuses a settlement transaction that differs from the buy (other proposal, extra program or price instruction, the member charged elsewhere, a mint in the table, a bad dealer signature, a delivery that isn't the quoted units) | `tests/adversarial/settle-check.test.ts` |
+| A12 | Shares refuse a ledger that doesn't chain, claims a payment twice, or holds an entry the chain doesn't confirm | `src/core/shares.test.ts` |
 
 ## 11. Priorities
 
 - **P0:** create club; invite link; Gloam contribution; dashboard with CoinGecko NAV and units; private buy via dealer; privacy panel; attribution; A01–A10.
 - **P1:** theme discovery (categories, xStocks); vetting; cash-out; price charts; mobile polish at 390 px.
-- **Never in this build:** atomic RFQ, mainnet for users, AI chat, notifications, yield.
+- **Never in this build:** an RFQ swap inside one Rings proof, mainnet for users, AI chat, notifications, yield.
 
 ## 12. Build order
 
@@ -167,7 +174,7 @@ Record each demo act the moment it works.
 5. Gloam contribution.
 6. Dashboard.
 7. Dealer quote/deliver (A05, A06).
-8. Private buy end to end.
+8. Private buy end to end (atomic settlement, D7).
 9. Privacy panel + `verify-privacy` (A09).
 10. P1 items.
 11. Mainnet proof run.
@@ -202,6 +209,6 @@ Record each demo act the moment it works.
 
 - *"Isn't this just a multisig?"* The multisig only votes. The money sits in a Rings private balance **owned by the multisig's vault**, a combination we proved on devnet (T1), and buys settle privately (T6).
 - *"Who can see holdings?"* Anyone with the club key (members). Not Sirri's server, not the public. Spending still needs the vote.
-- *"Is the dealer a trust point?"* Yes. It sees trades and delivers first, so the club never risks funds. Stated in the app.
+- *"Is the dealer a trust point?"* For prices and privacy, yes: it sees every trade it fills. Not for settlement: the club's payment and the dealer's delivery land in one transaction or not at all (T9, T9b). Stated in the app.
 - *"Why devnet?"* Tokenized stocks don't exist on devnet. We use labelled test mirrors priced by the real asset's CoinGecko price, plus one real mainnet proof run.
 - *"Is Gloam endorsing this?"* No. We run Gloam's MIT-licensed relay code ourselves.
