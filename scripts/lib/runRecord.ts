@@ -1,22 +1,37 @@
 // Pure part of scripts/record-run.ts: which signatures a devnet club run needs, parsing
-// `step=signature` arguments, and the verdict. No network, so it is unit-tested.
+// `step=signature` arguments, the lookup-table check and the verdict. No network, so it is unit-tested.
+
+interface StepSpec {
+  readonly step: string;
+  /** How many the run needs at least (0 = optional). */
+  readonly min: number;
+  readonly repeatable: boolean;
+  /** A private leg: A09 (verify:privacy) must pass on it. */
+  readonly private: boolean;
+  /** Which way the buy settled: atomic (D7) or the dealer-first fallback. Exactly one path. */
+  readonly path?: "atomic" | "fallback";
+  readonly what: string;
+}
 
 export const RUN_STEPS = [
-  { step: "create", required: true, repeatable: false, what: "club created + vault funded for setup rent" },
-  { step: "setup-propose", required: true, repeatable: false, what: "proposal #1 (vault registration) created + creator approval" },
-  { step: "setup-approve", required: false, repeatable: true, what: "another member approves setup" },
-  { step: "setup-execute", required: true, repeatable: false, what: "vault registration executed" },
-  { step: "contribute", required: true, repeatable: false, what: "private SOL into the vault" },
-  { step: "pay-propose", required: true, repeatable: false, what: "payment proposal created (vault pays dealer privately)" },
-  { step: "pay-approve", required: false, repeatable: true, what: "a member approves the payment" },
-  { step: "deliver", required: true, repeatable: false, what: "dealer delivers tSPYx privately (from /api/dealer/deliver)" },
-  { step: "pay-execute", required: true, repeatable: false, what: "payment proposal executed" },
-] as const;
+  { step: "create", min: 1, repeatable: false, private: false, what: "club created + vault funded for setup rent" },
+  { step: "setup-propose", min: 1, repeatable: false, private: false, what: "setup vote created + creator's approval" },
+  { step: "setup-approve", min: 0, repeatable: true, private: false, what: "another member approves setup" },
+  { step: "setup-execute", min: 1, repeatable: false, private: false, what: "setup run: the vault's private account registered" },
+  { step: "topup", min: 0, repeatable: true, private: false, what: "public top-up of a member's Gloam account (only if it was short)" },
+  { step: "contribute", min: 2, repeatable: true, private: true, what: "a member's private payment into the vault (one per member)" },
+  { step: "buy-propose", min: 1, repeatable: true, private: false, what: "buy vote created + proposer's approval (one or two wallet prompts)" },
+  { step: "buy-approve", min: 0, repeatable: true, private: false, what: "another member approves the buy" },
+  { step: "table-create", min: 0, repeatable: false, private: false, what: "the dealer creates the club's lookup table (first buy only)" },
+  { step: "settle", min: 0, repeatable: false, private: true, path: "atomic", what: "the club's payment and the dealer's delivery in one transaction" },
+  { step: "deliver", min: 0, repeatable: false, private: true, path: "fallback", what: "dealer-first fallback: dealer delivers privately" },
+  { step: "pay-execute", min: 0, repeatable: false, private: true, path: "fallback", what: "dealer-first fallback: the club's payment executed" },
+] as const satisfies readonly StepSpec[];
 
 export type RunStep = (typeof RUN_STEPS)[number]["step"];
 
-/** The private buy legs that A09 (verify:privacy) must pass. */
-export const PRIVATE_LEGS: readonly RunStep[] = ["deliver", "pay-execute"];
+/** The private legs that A09 (verify:privacy) must pass. */
+export const PRIVATE_LEGS: readonly RunStep[] = RUN_STEPS.filter((s) => s.private).map((s) => s.step);
 
 export interface RunEntry {
   readonly step: RunStep;
@@ -39,11 +54,17 @@ export function parseRunArgs(args: readonly string[]): Parsed {
     else if (!SIGNATURE.test(signature)) problems.push(`${step}: "${signature}" is not a transaction signature`);
     else entries.push({ step: step as RunStep, signature });
   }
+  const count = (step: string) => entries.filter((e) => e.step === step).length;
   for (const s of RUN_STEPS) {
-    const n = entries.filter((e) => e.step === s.step).length;
-    if (s.required && n === 0) problems.push(`missing ${s.step} (${s.what})`);
+    const n = count(s.step);
+    if (n < s.min) problems.push(s.min === 1 ? `missing ${s.step} (${s.what})` : `${s.step} needs ${s.min}, got ${n} (${s.what})`);
     if (!s.repeatable && n > 1) problems.push(`${s.step} given ${n} times`);
   }
+  const atomic = count("settle") > 0;
+  const fallback = count("deliver") + count("pay-execute") > 0;
+  if (atomic && fallback) problems.push("give settle (atomic) or deliver + pay-execute (dealer-first fallback), not both");
+  else if (fallback && (count("deliver") === 0 || count("pay-execute") === 0)) problems.push("the dealer-first fallback needs both deliver and pay-execute");
+  else if (!atomic && !fallback) problems.push("missing settle (the club's payment and the dealer's delivery in one transaction)");
   const seen = new Set<string>();
   for (const e of entries) {
     if (seen.has(e.signature)) problems.push(`signature ${e.signature.slice(0, 12)}… given twice`);
@@ -59,9 +80,30 @@ export type OnChain =
 
 export type PrivacyVerdict = "PASS" | "FAIL" | "UNKNOWN";
 
-/** PASS only if every signature landed without error and every private leg passed A09. Unknown is never PASS. */
-export function runVerdict(chain: readonly OnChain[], privacy: readonly PrivacyVerdict[]): "PASS" | "FAIL" | "INCONCLUSIVE" {
-  if (chain.some((c) => c.kind === "failed") || privacy.includes("FAIL")) return "FAIL";
-  if (chain.some((c) => c.kind === "not_found") || privacy.includes("UNKNOWN")) return "INCONCLUSIVE";
+export interface TableRead {
+  readonly address: string;
+  readonly authority: string | null;
+  readonly addresses: readonly string[];
+}
+
+/**
+ * D7: the settlement uses the club's lookup table, which only the dealer can change and which
+ * never lists a mint. `null` tables = couldn't read them (UNKNOWN, never PASS).
+ */
+export function tableCheck(tables: readonly TableRead[] | null, dealer: string, neverListed: readonly string[]): { readonly verdict: PrivacyVerdict; readonly problems: readonly string[] } {
+  if (tables === null) return { verdict: "UNKNOWN", problems: ["couldn't read the settlement's lookup tables"] };
+  if (tables.length === 0) return { verdict: "FAIL", problems: ["the settlement uses no lookup table"] };
+  const problems: string[] = [];
+  for (const t of tables) {
+    if (t.authority !== dealer) problems.push(`table ${t.address}: authority ${t.authority ?? "none (frozen)"}, not the dealer ${dealer}`);
+    for (const a of t.addresses.filter((x) => neverListed.includes(x))) problems.push(`table ${t.address} lists ${a}, which must never be in it`);
+  }
+  return { verdict: problems.length === 0 ? "PASS" : "FAIL", problems };
+}
+
+/** PASS only if every signature landed without error and every check passed. Unknown is never PASS. */
+export function runVerdict(chain: readonly OnChain[], checks: readonly PrivacyVerdict[]): "PASS" | "FAIL" | "INCONCLUSIVE" {
+  if (chain.some((c) => c.kind === "failed") || checks.includes("FAIL")) return "FAIL";
+  if (chain.some((c) => c.kind === "not_found") || checks.includes("UNKNOWN")) return "INCONCLUSIVE";
   return "PASS";
 }

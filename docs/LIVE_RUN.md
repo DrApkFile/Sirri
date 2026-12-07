@@ -1,73 +1,138 @@
 # LIVE_RUN: devnet club run (evidence G1)
 
-A person follows this in the browser. Each step says what you should see and which signature to save. At the end, `npm run record:run` checks every signature on chain, runs A09 on the two private buy legs, and writes `evidence/g1-devnet-club-run.json`. Never write that file by hand.
+You follow this in two browser profiles. Each step says what to click, what you should see, which signature to save, and what to do if it fails. At the end, `npm run record:run` checks every signature on chain, runs A09 on both contributions and on the settlement, reads the settlement's size and lookup table, and writes `evidence/g1-devnet-club-run.json`. Never write that file by hand.
 
-**Status of the app for this run (7 Dec):** step 1 works in the UI. Steps 2–4 need screens that aren't built yet (marked **NO UI YET**); the task queue in `STATUS.md` says which task adds each. Do step 1 now; it proves setup (C1 in the app) on its own.
+**Status (7 Dec):** every step has a screen. None has run in a wallet yet; this run is the first.
 
-Save signatures in a scratch note as `step=signature`, using the step names in bold below.
+Save signatures in a scratch note as `step=signature`, using the step names in **bold** (`contribute` twice, once per member). A signature is the long string at the end of a Solscan `/tx/` link.
+
+**Don't restart the server during the run.** Share records, attached prices and issued settlements are kept in the server's memory until the Neon task (F7, F16, F18). A restart wipes the shares while the money stays in the vault; if that happens, start again from step 1 with a new club.
 
 ## 0. Before you start
 
-- [ ] `.env.local` has `HELIUS_API_KEY`, `DEALER_SECRET`, `DEALER_QUOTE_SECRET`, `COINGECKO_*`, `NEXT_PUBLIC_SOLANA_RINGS_NETWORK=devnet`, `NEXT_PUBLIC_SOLANA_RINGS_ENABLED=1`.
-- [ ] `npm run dealer:check` shows `registered yes`, some public SOL for fees (≥ 0.01 SOL), and private tSPYx > 0.
-- [ ] Run **one** server process: `npm run build && npm start` (the single-use sets are in memory, F7). Open http://localhost:3000.
-- [ ] Two browser wallets (e.g. Phantom, set to devnet), A (creator) and B (member), each with ≥ 0.1 devnet SOL (faucet.solana.com, choose Devnet).
-- [ ] The relay is funded: `GET http://localhost:3000/api/solana/relay` shows `funded: true`.
+- [ ] `.env.local` has `HELIUS_API_KEY`, `DEALER_SECRET`, `DEALER_QUOTE_SECRET`, `COINGECKO_*`, `NEXT_PUBLIC_SOLANA_RINGS_NETWORK=devnet`, `NEXT_PUBLIC_SOLANA_RINGS_ENABLED=1`, the relay key, and **`QUOTE_TTL_SEC=300`** (60 is too short: the price must last while the browser builds the payment and you approve in the wallet).
+- [ ] `npm run dealer:check` shows `registered yes`, ≥ 0.02 public SOL (it pays fees and, on the club's first buy, about 0.005 SOL rent for the club's lookup table), and private tSPYx > 0.
+- [ ] One server process: `npm run build && npm start`. Open http://localhost:3000.
+- [ ] The relay is funded: http://localhost:3000/api/solana/relay shows `"funded": true` (it pays for each member's Gloam account setup).
 
-## 1. Create a club (with vault registration) — works now
+### The two wallets
 
-1. Wallet A: **Create club**. Name it, paste B's address in members. Threshold is a majority, so 2-of-2.
-2. Approve in the wallet (one transaction: create the multisig and send the vault 0.005 SOL for setup rent).
-   - You see: "Setting up the club's private account: approve in your wallet…". Approve again (proposal #1 + A's approval).
-   - Then: "Your club is ready", the invite link, and "One more step: 1 more member must approve the club's setup".
-   - Save: **create** = the "Creation on Solscan" link's signature. **setup-propose** = the second transaction (wallet history or Solscan on A's address).
-3. Copy the invite link. In wallet B's browser profile, open it (join the club), then open the club page.
-   - You see a "Finish setting up the club" card: "1 of 2 approvals" and **Approve setup**. Click it, approve in wallet B.
-   - Save: **setup-approve**.
-4. The card now shows "2 of 2 approvals" and **Finish setup**. Click it (either wallet), approve.
-   - You see the card disappear after a refresh (the vault is registered). If it says "Setup ran. The registry can take a minute", wait and press **Check again**.
-   - Save: **setup-execute**.
-   - Check: Solscan for setup-execute shows the Squads program and the Rings user registry program (`regy3W…`), no token transfers.
+- **A (creator):** your Solflare, network set to Devnet (Settings → Network → Devnet).
+- **B (second member):** the spike member key in a second browser profile.
+  1. Create a new browser profile (Chrome: profile icon → Add). Install Solflare there and choose **I already have a wallet → Private key**.
+  2. The key is `~/Downloads/sirri-spikes/evidence/member-keypair.json` (address `Gnck4QmYYz9gKG442MP5KbcdGniwmUKiS7dYKsC3g9BE`, the member from T9b). Paste the file's contents (the `[12,34,…]` list). If Solflare wants a base58 key instead, print one with
+     `node -e "const b=require('bs58');console.log((b.default??b).encode(Uint8Array.from(require(process.argv[1]))))" ~/Downloads/sirri-spikes/evidence/member-keypair.json`
+     and paste that. It is a devnet throwaway: don't paste it anywhere else, don't save the output in a file.
+  3. Set B's Solflare to Devnet. Check the address matches the one above.
+- Each wallet needs ≥ 0.2 devnet SOL (faucet.solana.com, choose Devnet): 0.05 SOL to add, plus fees and the Gloam account top-up.
 
-If the card says "Proposal #1 doesn't register this club's private address. Don't approve it.", stop: something other than Sirri created proposal #1.
+## 1. Create the club (with vault registration)
 
-## 2. Put private SOL into the vault — NO UI YET (task "Add money with Gloam")
+1. **A**: open http://localhost:3000, connect Solflare, **Create club**. Name it, pick a theme, paste B's address (`Gnck4Q…3g9BE`) under "Members' wallet addresses". Two members, majority, so 2-of-2.
+2. Approve in the wallet (creates the club and sends the vault 0.005 SOL of setup rent, which is public).
+   - You see "Setting up the club's private account: approve in your wallet…". Approve again (the setup vote + A's approval).
+   - Then "Your club is ready", the invite link, and a "Finish setting up the club" card with "1 of 2 approvals".
+   - Save **create** = the signature in the "Creation on Solscan" link. **setup-propose** = the second transaction (Solflare activity, or Solscan on A's address).
+3. Copy the invite link. **B**: open it in B's profile. You see "This browser can now see inside the club." Open the club page and connect B's Solflare.
+   - The "Finish setting up the club" card shows **Approve setup**. Click it, approve in the wallet. Save **setup-approve** (B's Solflare activity).
+4. The card shows "2 of 2 approvals" and **Finish setup**. Click it (A or B), approve.
+   - The card disappears on refresh. If it says "Setup ran. The registry can take a minute to show it", wait and press **Check again**.
+   - Save **setup-execute**. On Solscan it shows the Squads program and the Rings user registry (`regy3W…`), no token transfers.
 
-What it will be: a member clicks **Add money**, Gloam opens a private account through Sirri's `/api/solana/*`, the member adds devnet SOL, then pays the vault privately (as spike T4).
-- You should see: the club value on the dashboard rise by the amount (after the indexer catches up, up to a minute), priced by CoinGecko.
-- Save: **contribute** = the private payment's signature (not the public top-up of the Gloam account).
-- Check: Solscan shows no token mint and no amount to the vault.
+If it fails:
+- "This wallet has no SOL on devnet": use the faucet, try again.
+- "The setup vote isn't the one Sirri builds, so it wasn't run": stop. Something other than Sirri made the first vote.
+- "We couldn't confirm it. Check Solscan before trying again": look the transaction up on Solscan first; press again only if it isn't there.
 
-Put in at least $3 of SOL so a $2 buy plus the spread fits.
+## 2. Add money with Gloam (both members)
 
-## 3. Get a quote, propose and approve the payment — NO UI YET (task "Private buy panel", PRD build step 8)
+The club page now shows **Club value** ("Nothing yet"), **Shares** ("No one has added money yet") and **Add money**.
 
-The API exists; the screen doesn't. What it will be:
-1. A member picks tSPYx (test mirror) and $2. The app calls `POST /api/dealer/quote` `{ club, assetMint, usd: "2" }`.
-   - You should see: units of tSPYx, the SOL price, spread, "Source: CoinGecko" and the price time.
-2. **Propose buy**: the browser builds the vault's private transfer of exactly `payUnits` lamports to the dealer (with the club key) and makes it a Squads proposal, with the proposer's approval.
-   - Save: **pay-propose**.
-3. The other member approves. Save: **pay-approve** (one per approval after the proposer's).
-   - The proposal must reach **Approved**. Do **not** execute yet.
+1. **A**: under **Add money**, type `0.05`. Below it: "About $… at CoinGecko's SOL price". Click **Add money**. The button shows each step:
+   - "Opening your private Gloam account: sign the message in your wallet…": Solflare asks to **sign a message** (not a transaction). Approve.
+   - "Setting up your private account (the relay pays)…": first time only, no wallet prompt.
+   - "Moving SOL into your private account: approve in your wallet…": only if A's Gloam account has less than 0.05 SOL. Approve the transaction. This top-up is public. Save it as **topup** (Solflare activity).
+   - "Paying the club privately…", then the share is recorded.
+2. You see "Paid privately. Your share is recorded." and a **Solscan** link. Save **contribute** = that signature.
+   - On Solscan: a private transaction to the Rings program; no token named, no amount to the vault.
+3. After the page refreshes, **Club value** shows SOL ≈ 0.05 and about $3, priced by CoinGecko, with the attribution line. The indexer can take up to a minute; reload if it still says "Nothing yet".
+4. **B**: same steps in B's profile, also `0.05`. Save B's **contribute** (and **topup** if there was one).
 
-## 4. Dealer delivers, then the club pays — NO UI YET (same task)
+If it fails:
+- "You cancelled in your wallet. Nothing was sent.": try again.
+- "It didn't go through: the top-up into your private account didn't land, so nothing was paid to the club": nothing reached the club. Try again.
+- "We couldn't confirm the payment yet. Check Solscan before paying again.": open the link. If it landed, reload the club page: **Shares** offers **Record my share**. Don't pay again.
+- "The money arrived, but your share isn't recorded yet…": click **Record my share** under Shares (only shown in the browser that paid). If it keeps failing with "We couldn't confirm that payment on Solana", wait a minute (the club's private history lags) and press it again.
+- "Some holdings have no fresh price, so adding money is paused until they do.": wait a minute and reload.
 
-1. The app calls `POST /api/dealer/deliver` `{ quoteId, sig, multisig, transactionIndex }`.
-   - You should see HTTP 200 `{ outcome: "landed", signature, solscan }`. Save: **deliver** = that signature.
-   - HTTP 202 `outcome: "unknown"`: open the Solscan link and wait. Do **not** call deliver again; it will refuse with `QUOTE_USED`.
-   - HTTP 409: a refusal code (e.g. `PROPOSAL_NOT_APPROVED`, `PAYMENT_MISMATCH`, `PAYMENT_EXPIRING`, `VAULT_NOT_REGISTERED`). Nothing was delivered.
-2. A member executes the payment proposal. Save: **pay-execute**.
-3. Dashboard: the club holds tSPYx (test mirror) and less SOL, both priced by CoinGecko.
+## 3. Check shares
 
-## 5. Record the evidence
+In **both** profiles, under **Shares**:
+- Two rows: A's address and B's address (yours says "(you)"). Each about **50.00%**, worth about $3. They differ slightly if SOL's price moved between the two payments: B's share is counted at the club's value just before B paid.
+- The line "Every payment behind these shares was checked against the club's private balance in this browser." and the note that records are kept in server memory for now.
+- Both profiles must show the same numbers. Note them.
+
+If it shows "Shares: —" with "The club's share records don't add up", open **Details** and note the text; that is a bug, stop and report it.
+
+## 4. Get a price, propose and approve the buy
+
+1. **A**: under **Buy for the club**, pick "S&P 500 (test mirror of SPYx)", amount `2`, **Get a price** ("Asking the dealer…").
+2. You see what the club gets (≈ 0.0027 tSPYx at SPYx ≈ $724) and pays (SOL), the dealer's fee, **CoinGecko price the dealer used** with its time, **CoinGecko price this browser read** with the gap, and "Start the vote within … s. Then the price holds for 30 minutes while members approve." Check the gap is small (under 1%).
+3. Click **Propose this buy**. "Preparing the club's private payment (this can take a minute)…", then "Approve in your wallet (1 of N)…" one or two times, then "Attaching the price to the buy…".
+   - You see "Buy #N is up for a vote, with your approval." Save each wallet transaction as **buy-propose** (one or two; Solflare activity).
+4. **B**: reload the club page. **Buys waiting** shows "Buy #N" with the same price card, "1 of 2 approvals" and **Approve this buy**. Check the price matches what A saw. Click it, approve. Save **buy-approve**. You see "Approved." and the card shows "2 of 2 approvals" and **Complete the buy**.
+
+Steps 3 and 4 must happen within 30 minutes of step 3.
+
+If it fails:
+- "The price expired. Get a new one.": you waited past the price's time. Get a new price.
+- A wallet prompt failed partway ("It didn't go through…" with a Solscan link): if it was the second of two prompts, the vote exists but has no price attached. Start a new buy; don't approve the old one.
+- "Buy #N was proposed, but its price couldn't be attached… Don't approve it; start a new buy.": do that.
+- B sees "No dealer price is attached to this vote. Don't approve it unless you know what it is.": the server lost the attachment (restart). Don't approve it; start a new buy.
+
+## 5. Complete the buy (atomic)
+
+1. **B** (either member works; whoever clicks pays the ~0.00001 SOL fee): click **Complete the buy**.
+   - "The dealer is preparing the transaction (this can take a minute)…". On the club's first buy the dealer also creates the club's lookup table here, up to 30 s more.
+   - "Checked: it pays exactly the agreed price and delivers exactly what was agreed. Approve in your wallet…": the browser checked the dealer's transaction and decrypted the delivery with the club key before asking. Approve in Solflare.
+   - "Sending…".
+2. You see "Bought. 0.00… tSPYx (test mirror) is now in the club. The club's payment and the dealer's delivery landed in one transaction." with a **Solscan** link, and "What outsiders see on Solscan: your club and the dealer took part in one private transaction. They don't see which token was bought or how much."
+   - Save **settle** = that signature.
+   - On Solscan: one transaction, version 0, two signers (B, the dealer), an address lookup table, no token transfers.
+   - Optional: on Solscan open the lookup table the transaction used; its first transaction is the dealer creating it. Save it as **table-create**.
+
+If it fails (each says nothing moved unless stated):
+- "The buy would fail on Solana right now, so nothing was signed.": note the time, press again once. If it repeats, keep the server log (`npm start` output) and stop.
+- "Your wallet changed the transaction, so we didn't send it.": Solflare edited it, which W1 says it doesn't do when the dealer has signed first. Note it under **Details**, and stop: that is a finding for `REALITY_SPIKES.md`.
+- "The dealer's transaction doesn't match this buy, so we didn't ask your wallet to sign it.": note **Details** and stop; that is a bug or a hostile dealer.
+- "A transaction for this buy is already out there. Wait a minute…": another member pressed first. Wait 1–2 minutes and reload.
+- "This buy waited too long for approval, so its price no longer holds.": more than 30 minutes passed. Start a new buy (the old vote stays approved but nothing can run it; task 6b).
+- "The buy didn't go through on Solana (…). Nothing moved on either side…": press **Complete the buy** again; a failed settlement can be signed again.
+- "We couldn't confirm the buy yet. Check Solscan before trying again; it can only land once.": by now the transaction's time to land has passed. If Solscan has it, it landed: save **settle** and reload. If Solscan doesn't, nothing moved: press again.
+- "The dealer couldn't reach Solana or fill this right now. Nothing was delivered." (under **Details**: the lookup table wasn't usable within 30 s, or an RPC error): wait a minute and press again; the dealer finds the table it already made.
+
+## 6. Check holdings, shares and the privacy panel
+
+Reload the club page in both profiles.
+- **Club value**: SOL lower by what the club paid, a new line "tSPYx (test mirror)" with its amount and value, both priced by CoinGecko. The total is about the same as before minus the dealer's fee (and SOL/SPYx price moves).
+- **Shares**: the same percentages as in step 3 (a buy doesn't change who owns what); the worth follows the club's value.
+- **Buys waiting**: gone (or only other open buys).
+- **What outsiders see** (privacy panel): members see the tokens, amounts and shares; everyone else sees that the club exists, who its members are, and that members sent it private payments. Open "the club vault on Solscan": no tSPYx account, no token balance.
+- Optional while you're here: narrow the window to 390 px and note anything that breaks (STATUS open problem 9).
+
+## 7. Record the evidence
 
 ```
 npm run record:run -- create=… setup-propose=… setup-approve=… setup-execute=… \
-  contribute=… pay-propose=… pay-approve=… deliver=… pay-execute=…
+  contribute=… contribute=… buy-propose=… buy-approve=… settle=… \
+  [topup=… …] [table-create=…]
 ```
 
-- It prints each step as `landed` / `failed` / `not_found`, and `A09 PASS/FAIL` for **deliver** and **pay-execute** (no token mint named, no token balance changed).
-- `PASS` only if every transaction landed and both A09 checks passed. `INCONCLUSIVE` means something couldn't be read: rerun later, don't edit the file.
-- Then update `docs/CLAIMS.md` (C1, C3, C8 in the app) and `docs/STATUS.md` "Proven live" with the Solscan links.
+- Each step prints `landed` / `failed` / `not_found`. Each **contribute** and the **settle** print `A09 PASS/FAIL` (no token mint named, wSOL or tSPYx, and no token balance changed).
+- For **settle** it also prints the version, size (of 1,232 B), compute units, fee payer and dealer, and checks the lookup table: it must belong to the dealer and list no mint (not tSPYx, not wSOL, not the System program that Rings uses for SOL).
+- `PASS` only if every transaction landed and every check passed. `INCONCLUSIVE` means something couldn't be read: rerun later, don't edit the file. It refuses a run with fewer than two contributions or no settlement, and names what's missing.
+- Then: `docs/CLAIMS.md` (C1, C3, C8 and C9 in the app), `docs/STATUS.md` "Proven live" with the Solscan links, the settlement's size against the ≈1,116 B estimate in `ATOMIC_SETTLEMENT.md`, and W1 in `REALITY_SPIKES.md` (Solflare signed a real settlement unchanged).
 
-Until steps 2–4 have screens, `record:run` refuses a partial run (it names the missing steps). Step 1's signatures can still be checked on Solscan and listed in STATUS.md.
+## Fallback: dealer-first
+
+Only if atomic settlement is blocked by something outside the app (D7 keeps it as the documented fallback). There is no screen for it: `POST /api/dealer/deliver` with the quote and the approved buy, then a member runs the approved vote. Record with `deliver=… pay-execute=…` in place of `settle=…`; both go through A09.
