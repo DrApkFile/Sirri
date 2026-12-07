@@ -1,0 +1,147 @@
+{
+  "test": "t9c-delivery-without-dealer",
+  "question": "Can a member send the dealer's delivery, lifted out of the combined transaction, without the dealer's signature?",
+  "verdict": "PASS",
+  "finding": "Without the dealer's signature the network refused the dealer's delivery in both forms (dealer kept as a non-signer, dealer replaced by the member), while the same delivery signed by the dealer simulated cleanly. The dealer kept its tSPYx.",
+  "started": "2026-12-07T11:19:48.489Z",
+  "finished": "2026-12-07T11:20:03.680Z",
+  "sdk": {
+    "spr": "0.9.0-alpha",
+    "gloam": "0.11.1",
+    "squads": "2.1.4"
+  },
+  "runs": [
+    {
+      "from": "https://solscan.io/tx/2BgfxtCLm5eNpc75UossVPHzFjDFHQrcgiVwm2euimtkXJ5gnn96RpiULXdyYiyr1HjyUosY4UeqWq6mLyKa26nn?cluster=devnet",
+      "version": 1,
+      "deliveryInstructions": 1,
+      "dealerInDeliveryAccounts": true,
+      "control": {
+        "err": null,
+        "unitsConsumed": 139591,
+        "logTail": [],
+        "notesAndProofStillGood": true
+      },
+      "attempts": {
+        "dealerKeptNotSigner": {
+          "simulation": {
+            "err": {
+              "InstructionError": [
+                0,
+                {
+                  "Custom": 20009
+                }
+              ]
+            },
+            "unitsConsumed": 1963,
+            "logTail": [
+              "Program ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW invoke [1]",
+              "Program ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW consumed 1963 of 1400000 compute units",
+              "Program ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW failed: custom program error: 0x4e29"
+            ]
+          },
+          "refused": true,
+          "rpcRefusal": "Error: sendTransaction: {\"code\":-32002,\"message\":\"Transaction simulation failed: Error processing Instruction 0: custom program error: 0x4e29\",\"data\":{\"accounts\":null,\"err\":{\"InstructionError\":[0,{\"Custom\":20009}]},\"fee\":5000,\"innerInstructions\":null,\"loadedAccountsDataSize\":682463,\"loadedAddresses\":null,\"logs\":[\"Program ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW invoke [1]\",\"Program ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW consumed 1963 of 1400000 compute units\",\"Program ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW failed: custom program error: 0x4e29\"],\"postBalances\":null,\"postTokenBalances\":null,\"preBalances\":null,\"preTokenBalances\":null,\"replacementBlockhash\":null,\"returnData\":null,\"unitsConsumed\":1963}}"
+        },
+        "dealerReplacedByMember": {
+          "simulation": {
+            "err": {
+              "InstructionError": [
+                0,
+                {
+                  "Custom": 7008
+                }
+              ]
+            },
+            "unitsConsumed": 139131,
+            "logTail": [
+              "Program ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW invoke [1]",
+              "Program 11111111111111111111111111111111 invoke [2]",
+              "Program 11111111111111111111111111111111 success",
+              "Program 11111111111111111111111111111111 invoke [2]",
+              "Program 11111111111111111111111111111111 success",
+              "Program log: ERROR: TransactProofVerificationFailed caused by ProofVerificationFailed programs/shielded-pool/src/instructions/verifier.rs:61:39",
+              "Program ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW consumed 139131 of 1400000 compute units",
+              "Program ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW failed: custom program error: 0x1b60"
+            ]
+          },
+          "refused": true,
+          "rpcRefusal": "Error: sendTransaction: {\"code\":-32002,\"message\":\"Transaction simulation failed: Error processing Instruction 0: custom program error: 0x1b60\",\"data\":{\"accounts\":null,\"err\":{\"InstructionError\":[0,{\"Custom\":7008}]},\"fee\":5000,\"innerInstructions\":null,\"loadedAccountsDataSize\":682399,\"loadedAddresses\":null,\"logs\":[\"Program ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW invoke [1]\",\"Program 11111111111111111111111111111111 invoke [2]\",\"Program 11111111111111111111111111111111 success\",\"Program 11111111111111111111111111111111 invoke [2]\",\"Program 11111111111111111111111111111111 success\",\"Program log: ERROR: TransactProofVerificationFailed caused by ProofVerificationFailed programs/shielded-pool/src/instructions/verifier.rs:61:39\",\"Program ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW consumed 139131 of 1400000 compute units\",\"Program ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW failed: custom program error: 0x1b60\"],\"postBalances\":null,\"postTokenBalances\":null,\"preBalances\":null,\"preTokenBalances\":null,\"replacementBlockhash\":null,\"returnData\":null,\"unitsConsumed\":139131}}"
+        }
+      },
+      "dealerTSPYxBefore": "99996143",
+      "dealerTSPYxAfter": "99996143",
+      "dealerKeptTSPYx": true,
+      "conclusive": true,
+      "refused": true
+    }
+  ],
+  "steps": [
+    {
+      "at": "2026-12-07T11:20:03.614Z",
+      "step": "check C on the delivery inside the combined transaction on chain",
+      "from": "https://solscan.io/tx/2BgfxtCLm5eNpc75UossVPHzFjDFHQrcgiVwm2euimtkXJ5gnn96RpiULXdyYiyr1HjyUosY4UeqWq6mLyKa26nn?cluster=devnet",
+      "version": 1,
+      "deliveryInstructions": 1,
+      "dealerInDeliveryAccounts": true,
+      "control": {
+        "err": null,
+        "unitsConsumed": 139591,
+        "logTail": [],
+        "notesAndProofStillGood": true
+      },
+      "attempts": {
+        "dealerKeptNotSigner": {
+          "simulation": {
+            "err": {
+              "InstructionError": [
+                0,
+                {
+                  "Custom": 20009
+                }
+              ]
+            },
+            "unitsConsumed": 1963,
+            "logTail": [
+              "Program ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW invoke [1]",
+              "Program ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW consumed 1963 of 1400000 compute units",
+              "Program ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW failed: custom program error: 0x4e29"
+            ]
+          },
+          "refused": true,
+          "rpcRefusal": "Error: sendTransaction: {\"code\":-32002,\"message\":\"Transaction simulation failed: Error processing Instruction 0: custom program error: 0x4e29\",\"data\":{\"accounts\":null,\"err\":{\"InstructionError\":[0,{\"Custom\":20009}]},\"fee\":5000,\"innerInstructions\":null,\"loadedAccountsDataSize\":682463,\"loadedAddresses\":null,\"logs\":[\"Program ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW invoke [1]\",\"Program ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW consumed 1963 of 1400000 compute units\",\"Program ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW failed: custom program error: 0x4e29\"],\"postBalances\":null,\"postTokenBalances\":null,\"preBalances\":null,\"preTokenBalances\":null,\"replacementBlockhash\":null,\"returnData\":null,\"unitsConsumed\":1963}}"
+        },
+        "dealerReplacedByMember": {
+          "simulation": {
+            "err": {
+              "InstructionError": [
+                0,
+                {
+                  "Custom": 7008
+                }
+              ]
+            },
+            "unitsConsumed": 139131,
+            "logTail": [
+              "Program ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW invoke [1]",
+              "Program 11111111111111111111111111111111 invoke [2]",
+              "Program 11111111111111111111111111111111 success",
+              "Program 11111111111111111111111111111111 invoke [2]",
+              "Program 11111111111111111111111111111111 success",
+              "Program log: ERROR: TransactProofVerificationFailed caused by ProofVerificationFailed programs/shielded-pool/src/instructions/verifier.rs:61:39",
+              "Program ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW consumed 139131 of 1400000 compute units",
+              "Program ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW failed: custom program error: 0x1b60"
+            ]
+          },
+          "refused": true,
+          "rpcRefusal": "Error: sendTransaction: {\"code\":-32002,\"message\":\"Transaction simulation failed: Error processing Instruction 0: custom program error: 0x1b60\",\"data\":{\"accounts\":null,\"err\":{\"InstructionError\":[0,{\"Custom\":7008}]},\"fee\":5000,\"innerInstructions\":null,\"loadedAccountsDataSize\":682399,\"loadedAddresses\":null,\"logs\":[\"Program ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW invoke [1]\",\"Program 11111111111111111111111111111111 invoke [2]\",\"Program 11111111111111111111111111111111 success\",\"Program 11111111111111111111111111111111 invoke [2]\",\"Program 11111111111111111111111111111111 success\",\"Program log: ERROR: TransactProofVerificationFailed caused by ProofVerificationFailed programs/shielded-pool/src/instructions/verifier.rs:61:39\",\"Program ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW consumed 139131 of 1400000 compute units\",\"Program ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW failed: custom program error: 0x1b60\"],\"postBalances\":null,\"postTokenBalances\":null,\"preBalances\":null,\"preTokenBalances\":null,\"replacementBlockhash\":null,\"returnData\":null,\"unitsConsumed\":139131}}"
+        }
+      },
+      "dealerTSPYxBefore": "99996143",
+      "dealerTSPYxAfter": "99996143",
+      "dealerKeptTSPYx": true,
+      "conclusive": true,
+      "refused": true
+    }
+  ]
+}

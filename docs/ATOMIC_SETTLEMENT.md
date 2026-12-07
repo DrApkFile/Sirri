@@ -1,6 +1,6 @@
 # Atomic settlement: plan for switching the app
 
-Status: **plan only.** It starts once spike T9 is a full PASS (check C still to run, see `REALITY_SPIKES.md`) and the owner has picked option (a) or (b) with the wallet check below.
+Status: **plan only.** Spike T9 is a full PASS (7 Dec, `REALITY_SPIKES.md`). It starts once the owner has changed the PRD (below) and picked option (a) or (b) with the wallet check.
 
 **Owner decision first.** `PRD.md` ("Never in this build: atomic RFQ") and `BUILD_CONTRACT.md` ("No atomic RFQ in v1") rule this out today. This is not an RFQ swap: the dealer builds one transaction that holds the club's already-approved Squads execute plus its own Rings delivery, and a member co-signs. The PRD and BUILD_CONTRACT lines must be changed by the owner before any app code changes.
 
@@ -8,7 +8,7 @@ Status: **plan only.** It starts once spike T9 is a full PASS (check C still to 
 - One version 1 transaction: compute limit in the message config, Squads `vaultTransactionExecute` (a member executes), then the dealer's Rings delivery. Fee payer: the dealer. **1,208 B of 4,096. 304,460 CU used. Fee 10,000 lamports (two signatures).** No mint in the account list; 0 token-balance changes. Private balance deltas correct on both sides. [Combined tx](https://solscan.io/tx/5NPnuM9xBTpQB7BkboBAnG3nX7oXVjutbADdGTVmvWMes4iwNHAGvvRdypiSZSQ8uki76oakVdN2YYTkNs1kWJLP?cluster=devnet)
 - Stripping either half voids the dealer's signature (A1, A2 refused).
 - If the club spends the payment's notes first, the whole transaction fails on chain (Rings `Custom 7043` inside the Squads execute) and the dealer keeps its tSPYx (B). [Failed tx](https://solscan.io/tx/2BgfxtCLm5eNpc75UossVPHzFjDFHQrcgiVwm2euimtkXJ5gnn96RpiULXdyYiyr1HjyUosY4UeqWq6mLyKa26nn?cluster=devnet)
-- **Still open: check C.** The member receives the dealer-signed transaction, so the member can read the dealer's delivery instruction (with its proof) out of it. C asks whether the member can send that delivery alone, without paying and without the dealer's signature. **Atomic settlement is only safe if C is refused.** A send-nothing simulation of C on attack B's delivery (7 Dec, not the record) was refused in both forms, while the dealer-signed control simulated cleanly; the recorded run is `T9_ONLY=C`.
+- **C passed (`T9_ONLY=C`):** the member receives the dealer-signed transaction and can read the dealer's delivery (with its proof) out of it, but can't send it alone. With the dealer left in as a non-signer the Rings program refuses it (`Custom 20009`); with the member put in the dealer's place the proof fails (`Custom 7008`, the proof binds the payer). The dealer-signed control simulated cleanly, and the dealer kept its tSPYx. `evidence/spikes/t9c-delivery-without-dealer.json`
 
 ## Shared by both options
 1. **Pure composition, `src/lib/dealer/settle.ts` (+ tests).** Input: the quote, the T7 payment read, the delivery instructions, the execute instruction, a lifetime. Output: the compiled message. Tests: the execute targets exactly the quoted `(multisig, transactionIndex)` and names the member as executor; the only other instructions are the dealer's Rings delivery (and, for (b), one ComputeBudget instruction); the dealer is the fee payer; the delivery goes to the quoted vault for the quoted units; the dealer signs only a message this function composed.
