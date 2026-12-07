@@ -1,6 +1,6 @@
 # STATUS
 
-Updated: 7 Dec 2026 (T9 script ready, not run). Deadline: 15 Dec 2026 23:59 UTC.
+Updated: 7 Dec 2026 (T9 ran on devnet: PASS pending check C; C fixed, rerun pending). Deadline: 15 Dec 2026 23:59 UTC.
 Every session: read `CLAUDE.md` + this file, do the first unchecked task in the queue, then update this file, commit and push.
 
 ## Done
@@ -15,7 +15,9 @@ In code, `npm run gate` passing (typecheck, tests, `next build`).
 - Dealer: signed single-use quotes; delivery reads the payment from the approved, unexecuted proposal (T7 port: `transactDecode.ts`, `preview.ts`, `server.ts`), guard incl. `PAYMENT_EXPIRING` and `VAULT_NOT_REGISTERED`, delivers privately, 200/202/502 (A05, A06 tests).
 - Evidence tooling: `verify:privacy` (A09), `record:run` (G1 record, checks every signature on chain), `dealer:check` (read-only dealer pre-flight).
 - Live-run checklist: `docs/LIVE_RUN.md`.
-- Spike T9 script (atomic settlement), typechecked, offline-smoke-tested; **not yet run on devnet**. Spike kit: `proposeAndApprove` split out of `runAsVault`, T7's dealer read shared as `spikes/src/dealer-read.ts`.
+- Spike T9 (atomic settlement) ran on devnet: PASS pending check C (see below). Check C rewritten: it lifts the delivery out of the already-built combined message (no new builds from a stale wallet), with a dealer-signed control that is only simulated; `T9_ONLY=C` reruns only C, with no proposals and no spending. Spike kit: `proposeAndApprove` split out of `runAsVault`, T7's dealer read shared as `spikes/src/dealer-read.ts`.
+- Plan for switching the app to atomic settlement, with signing options (a) v1 as built and (b) v0 + lookup table + ComputeBudget: `docs/ATOMIC_SETTLEMENT.md`.
+- Dev-only wallet signing check, `/dev/wallet-signing` (404 in production builds): asks the connected wallet to sign v1 and v0 memo transactions, as fee payer and as co-signer after a fee payer, and reports whether the message came back unchanged and correctly signed. Nothing is sent. Logic in `src/lib/solana/walletSigningCheck.ts` (tests); not yet tried with a real wallet.
 
 ## Proven live (with tx links)
 Nothing has run live **through the Sirri app** yet.
@@ -35,6 +37,7 @@ Devnet unless stated; details in `docs/REALITY_SPIKES.md`.
 | T4 | Gloam pays a club vault privately via Sirri's relay | [pay](https://solscan.io/tx/Z9vzZSpAmzTFMPWaTUv4Rnuj8EHyXBJ2U174Kxfv5moT3Ff43vk87fhCwSxyjRkTRuiNHSmZ8NPTfv9LCttUvgt?cluster=devnet) |
 | T5 | Jupiter-size buy fits a Squads vault tx (mainnet, read-only) | `evidence/spikes/t5-squads-jupiter-size.json` |
 | T6 | Private buy via dealer, both legs private (**unpriced placeholders**) | [delivery](https://solscan.io/tx/MYUUMh8xP24pBDq5NTd1JP48GdceTPLxGTSPx8XMLk81tRKerBkRt2PKATNGuLeJeU9ySYfThqzTVRPcTTfZNsb?cluster=devnet), [payment](https://solscan.io/tx/4KzqFm1q3fBuX2Wu9nGVRtUskJvVDGCTXVtXWU4jQ2mWDs8mDKichQ1EjBka5t2KYdie8PAiTxhz3XE55PCfFXSp?cluster=devnet) |
+| T9 | **PASS pending check C.** Payment and delivery landed in one v1 tx (1,208 B, 304,460 CU), both private legs correct, no mint named; A1, A2 refused; B (notes spent first) failed on chain, dealer kept its tSPYx | [combined](https://solscan.io/tx/5NPnuM9xBTpQB7BkboBAnG3nX7oXVjutbADdGTVmvWMes4iwNHAGvvRdypiSZSQ8uki76oakVdN2YYTkNs1kWJLP?cluster=devnet), [B failed](https://solscan.io/tx/2BgfxtCLm5eNpc75UossVPHzFjDFHQrcgiVwm2euimtkXJ5gnn96RpiULXdyYiyr1HjyUosY4UeqWq6mLyKa26nn?cluster=devnet); evidence file still on the owner's machine |
 | T7 | Dealer reads its exact payment from an approved, unexecuted proposal | [execute](https://solscan.io/tx/4ReQYGkF6MsnsW35TtBKzjMdB9MwBgygYTTskuoxJcxn1b8HtwLUZVJd5QoF4Es2s2DuHY7ni3pxJjozcV3uaTAj?cluster=devnet), `evidence/spikes/t7-dealer-reads-payment.json` |
 
 ## Not built
@@ -50,7 +53,10 @@ Devnet unless stated; details in `docs/REALITY_SPIKES.md`.
 ## Open problems
 1. **SECRETS LEAKED (7 Dec):** `.env.local.` (trailing dot, which the old `.gitignore` missed) was committed in `debe3df` and pushed to the public repo. It holds `HELIUS_API_KEY`, `GLOAM_SOLANA_RELAYER_SECRET`, `COINGECKO_API_KEY`, `DEALER_SECRET`, `DEALER_QUOTE_SECRET`. Untracked and `.gitignore` fixed locally; **history still contains it, and every one of these must be rotated.** Rotating the dealer means a new dealer that must be registered, funded and given tSPYx inventory.
 2. The live run (task 4) can only do step 1 until the contribute and buy screens (task 3) exist.
-3. F9 residual risk: the club can fail to execute after delivery (e.g. spends the same notes first). Only atomic settlement (T9, task 2) removes it; the T9 script is written but not yet run.
+3. F9 residual risk: the club can fail to execute after delivery (e.g. spends the same notes first). Atomic settlement removes it; T9 passed everything except check C, which is still to run (task 2). Until C passes, atomic settlement is not safe: a member holding the dealer-signed transaction could try to send the delivery alone.
+11. **Owner decision:** `PRD.md` ("Never in this build: atomic RFQ") and `BUILD_CONTRACT.md` ("No atomic RFQ in v1") rule out the atomic switch. The PRD and contract must be changed by the owner before app code moves to atomic settlement (`docs/ATOMIC_SETTLEMENT.md`).
+12. T9's evidence files (`spikes/evidence/t9-atomic-settlement.json`, and `t9c-delivery-without-dealer.json` after the rerun) are only on the owner's machine; the signatures above were checked on devnet from this repo.
+13. One gate run timed out once on `tests/adversarial/cg-proxy.test.ts` (8.9 s cold import, 5 s limit); it passed alone and on the rerun. Watch for flakiness.
 4. Setup is stuck if proposal #1 is rejected or cancelled; the UI says it needs a human.
 5. A `failed` delivery keeps the quote and proposal used; the club must cancel and re-propose.
 6. Single-use sets are in memory: one `next start` process only (F7) until task 6.
@@ -61,8 +67,8 @@ Devnet unless stated; details in `docs/REALITY_SPIKES.md`.
 
 ## Task queue
 - [x] 1. Write `docs/LIVE_RUN.md` and `scripts/record-run.ts` (plus `dealer:check`).
-- [ ] 2. **Spike T9: atomic private settlement.** Script written and typechecked: `spikes/src/t9-atomic-settlement.ts` (`npm run t9` in `spikes/`). **Waiting for the owner's devnet run** (needs the T1 club, T6 dealer and keypairs). Then: copy the evidence to `evidence/spikes/`, record the result in `REALITY_SPIKES.md`, and pick the PASS or FAIL plan written there.
-- [ ] 3. **"Add money with Gloam", member shares, and the buy screen.** Contribute with `@gloamtrade/sdk` against our `/api/solana/*` (see `spikes/src/t4-gloam-pays-vault.ts`), shares (units) via `src/core/units.ts`. Buy screen: propose a buy with the CoinGecko quote shown, approve, dealer delivers, execute. Build it for whichever way T9 lands (atomic: one "settle" step that the dealer builds and a member co-signs; dealer-first: deliver then execute, with the per-buy cap).
+- [ ] 2. **Finish spike T9.** Ran 7 Dec: PASS pending check C. **Owner:** (i) `T9_ONLY=C npm run t9` in `spikes/` (no proposals, no spending); (ii) copy `spikes/evidence/t9-atomic-settlement.json` and `t9c-delivery-without-dealer.json` to `evidence/spikes/`; (iii) open `/dev/wallet-signing` under `npm run dev` with Phantom, then Solflare, and note the "v1, co-signer" result for each; (iv) decide on the PRD/BUILD_CONTRACT change (open problem 11). Then: record C and the wallet results in `REALITY_SPIKES.md`, and pick (a), (b) or dealer-first per `docs/ATOMIC_SETTLEMENT.md`.
+- [ ] 3. **"Add money with Gloam", member shares, and the buy screen.** Contribute with `@gloamtrade/sdk` against our `/api/solana/*` (see `spikes/src/t4-gloam-pays-vault.ts`), shares (units) via `src/core/units.ts`. Buy screen: propose a buy with the CoinGecko quote shown, approve, dealer delivers, execute. Build it for whichever way T9 lands (atomic: one "settle" step that the dealer builds and a member co-signs, per `docs/ATOMIC_SETTLEMENT.md`; dealer-first: deliver then execute, with the per-buy cap).
 - [ ] 4. **Full live devnet run (owner in the browser)**, all steps of `docs/LIVE_RUN.md`: create a club with vault registration; private SOL into the vault; quote, propose, approve; settle (or deliver then execute). Record with `npm run record:run`; A09 on the buy legs.
 - [ ] 5. **CoinGecko P0s.** Fair-price referee (quote shows CoinGecko source, price time, spread % next to the live CoinGecko price before members approve). Pre-vote check with `src/core/vetting.ts` using onchain info, top_holders and token pools liquidity (missing = "unknown", never "safe"); dealer refuses quotes over a set share of pool liquidity. Theme discovery from the xStocks/RWA endpoints and `/coins/categories`. Verify each endpoint's path and response shape against CoinGecko's docs first, allowlist the new paths, add tests.
 - [ ] 6. **Neon Postgres** (Vercel integration, `DATABASE_URL` server-only): used-quote and filled-proposal sets with unique constraints; only bookkeeping and opt-in public data, never keys or holdings. Update DECISIONS, THREAT_MODEL, FAILURE_MODES F7.

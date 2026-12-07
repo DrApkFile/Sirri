@@ -14,8 +14,18 @@
 //   A2. Remove the execute (a club taking delivery without paying): same.
 //   B.  The club spends the notes behind its payment before the combined transaction is sent:
 //       the whole transaction fails and the dealer keeps its tSPYx.
-//   C.  The dealer's Rings delivery instruction sent with a different fee payer and no dealer
-//       signature (only run if that instruction doesn't itself list the dealer as a signer).
+//   C.  A member lifts the dealer's Rings delivery out of the already-built combined message and
+//       sends it alone: a member as fee payer, no dealer signature. Two forms: the dealer left in
+//       the accounts as a non-signer, and the dealer replaced by the member. A control (same
+//       instructions, dealer-signed, simulated only, never sent) shows the proof and notes were
+//       still good, so a refusal is down to the missing dealer signature. Runs before the honest
+//       send, while the dealer's notes are live; it builds nothing new.
+//
+// T9_ONLY=C reruns only check C: no proposals, no spending. It takes the delivery out of a combined
+// transaction already on chain (T9_C_SOURCE_SIG, default: attack B's failed transaction from
+// evidence/t9-atomic-settlement.json, whose delivery notes were never spent). If the control shows
+// those notes are no longer good, it syncs a fresh dealer wallet and builds one delivery (not sent).
+// It writes evidence/t9c-delivery-without-dealer.json.
 //
 // Spends 2 × T9_PAY_LAMPORTS (default 500,000) of the vault's private SOL (one is paid to
 // the dealer, one is moved vault → vault by attack B) and T9_DELIVER_UNITS (default 1,000)
@@ -26,7 +36,8 @@ import { address, pipe, createTransactionMessage, setTransactionMessageFeePayer,
   setTransactionMessageConfig, setTransactionMessageComputeUnitLimit, appendTransactionMessageInstructions,
   compressTransactionMessageUsingAddressLookupTables, compileTransaction, getCompiledTransactionMessageDecoder,
   getInstructionsFromCompiledTransactionMessage, getTransactionSize, getTransactionSizeLimit, partiallySignTransaction,
-  signTransaction, verifySignature, getBase64EncodedWireTransaction, AccountRole, isSignerRole,
+  signTransaction, verifySignature, getBase64EncodedWireTransaction, AccountRole, isSignerRole, downgradeRoleToNonSigner,
+  getTransactionDecoder,
   type Address, type Blockhash, type Instruction, type Transaction, type KeyPairSigner } from "@solana/kit";
 import { SOL_MINT, Wallet, syncWallet, initializePoseidon } from "@heliuslabs/spr";
 import { LocalKeys } from "@heliuslabs/spr/client";
@@ -34,7 +45,7 @@ import { ProgramOwner, ShieldedPda } from "@heliuslabs/spr/program";
 import { ShieldedKeypair, SigningKey, bytes32 } from "@heliuslabs/spr/keypair";
 import { buildTransferTransaction } from "@heliuslabs/spr/wallet";
 import { deserializeWallet, serializeWallet } from "@heliuslabs/spr/transaction";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { env, rpcUrl, ringsClient, loadSecret, actor, memberActor, instructionsOf, explorer,
   Evidence, loadState, errText, PATIENT_POLL } from "./common.js";
 import { proposeAndApprove, runAsVault } from "./squads.js";
@@ -46,7 +57,11 @@ const DELIVER = BigInt(process.env.T9_DELIVER_UNITS || "1000");
 const CU_LIMIT = 1_400_000; // the most a transaction may ask for; Squads execute alone already needs it (CLAUDE.md)
 const LOADED_DATA_LIMIT = 64 * 1024 * 1024; // what the SDK sets on its own v1 transactions
 
-const ev: Evidence = new Evidence("t9-atomic-settlement", "Can the club's Squads-approved payment and the dealer's private delivery settle atomically in one transaction?");
+const ONLY = process.env.T9_ONLY ?? "";
+const ev: Evidence = ONLY === "C"
+  ? new Evidence("t9c-delivery-without-dealer", "Can a member send the dealer's delivery, lifted out of the combined transaction, without the dealer's signature?")
+  : new Evidence("t9-atomic-settlement", "Can the club's Squads-approved payment and the dealer's private delivery settle atomically in one transaction?");
+if (ONLY !== "" && ONLY !== "C") ev.finish("BLOCKED", `T9_ONLY=${ONLY}: only C can be run on its own.`);
 const state = loadState();
 if (!state.multisig || !state.vault || !state.clubViewingSeedHex) ev.finish("BLOCKED", "Run T1 first (needs its club, vault and viewing key).");
 if (!state.testStockMint || !existsSync("evidence/dealer-keypair.json")) ev.finish("BLOCKED", "Run T6 first (needs the registered dealer and tSPYx).");
@@ -82,15 +97,22 @@ async function waitFor(sig: string, timeoutMs = 60_000): Promise<Status | null> 
   }
   return null;
 }
-async function simulate(tx: Transaction) {
+/** sigVerify on needs a real, fresh blockhash and every signature; off replaces the blockhash. */
+async function simulate(tx: Transaction, sigVerify = false) {
   try {
     const r = await rpc<{ value: { err: unknown; unitsConsumed?: number; logs?: string[] } }>("simulateTransaction",
-      [wire(tx), { encoding: "base64", sigVerify: false, replaceRecentBlockhash: true, commitment: "confirmed" }]);
+      [wire(tx), { encoding: "base64", sigVerify, replaceRecentBlockhash: !sigVerify, commitment: "confirmed" }]);
     return { err: r.value.err, unitsConsumed: r.value.unitsConsumed ?? null, logTail: r.value.err === null ? [] : (r.value.logs ?? []).slice(-12) };
   } catch (e) { return { err: errText(e), unitsConsumed: null, logTail: [] }; }
 }
 type TxRecord = { meta: { err: unknown; fee: number; computeUnitsConsumed?: number; loadedAddresses?: { writable: string[]; readonly: string[] };
   preTokenBalances?: unknown[]; postTokenBalances?: unknown[] }; transaction: { message: { accountKeys: string[] } } };
+/** A landed (or failed-on-chain) transaction, as kit wire bytes. */
+async function getWireTx(sig: string): Promise<Transaction> {
+  const r = await rpc<{ transaction: [string, string] } | null>("getTransaction", [sig, { encoding: "base64", commitment: "confirmed", maxSupportedTransactionVersion: 1 }]);
+  if (r === null) throw new Error(`transaction ${sig} not found`);
+  return getTransactionDecoder().decode(Buffer.from(r.transaction[0], "base64")) as Transaction;
+}
 async function getTx(sig: string): Promise<TxRecord | null> {
   for (let i = 0; i < 10; i++) {
     const r = await rpc<TxRecord | null>("getTransaction", [sig, { encoding: "json", commitment: "confirmed", maxSupportedTransactionVersion: 1 }]);
@@ -113,6 +135,19 @@ function kitIx(ix: TransactionInstruction): Instruction {
 /** The instructions of an SDK-built (version 1) transaction, as kit instructions. */
 function kitInstructionsOf(tx: Transaction): Instruction[] {
   return [...getInstructionsFromCompiledTransactionMessage(getCompiledTransactionMessageDecoder().decode(tx.messageBytes))] as Instruction[];
+}
+const SQUADS_PROGRAM = address(multisig.PROGRAM_ID.toBase58());
+const COMPUTE_BUDGET_PROGRAM = address("ComputeBudget111111111111111111111111111111");
+/** The dealer's half of a combined (or delivery-only) transaction: everything but the Squads execute and compute budget. */
+function deliveryOf(tx: Transaction): Instruction[] {
+  return kitInstructionsOf(tx).filter((ix) => ix.programAddress !== SQUADS_PROGRAM && ix.programAddress !== COMPUTE_BUDGET_PROGRAM);
+}
+/** Message version from its first byte (0x80 | version); legacy messages are not expected here. */
+function versionOf(tx: Transaction): 0 | 1 {
+  const b = tx.messageBytes[0]!;
+  const v = b & 0x80 ? b & 0x7f : -1;
+  if (v !== 0 && v !== 1) throw new Error(`unexpected message version byte 0x${b.toString(16)}`);
+  return v;
 }
 type LookupTables = Parameters<typeof compressTransactionMessageUsingAddressLookupTables>[1];
 type Shape = { version: 0 | 1; tables?: LookupTables };
@@ -180,6 +215,79 @@ try {
   };
   const balances = () => ({ vaultLamports: balanceOf(vaultWallet, SOL_MINT), vaultTSPYx: balanceOf(vaultWallet, mintAddr),
     dealerLamports: balanceOf(dealerWallet, SOL_MINT), dealerTSPYx: balanceOf(dealerWallet, mintAddr) });
+
+  /** A fresh dealer wallet, synced now: its private tSPYx (no notes held by earlier builds). */
+  const freshDealer = async () => {
+    const w = new Wallet({ identity: dealerShielded.shieldedAddress() });
+    await syncWallet({ client, wallet: w, keys: dealerKeys, config: { requireSlot: BigInt(await connection.getSlot("confirmed")), retry: PATIENT_POLL } });
+    return w;
+  };
+  const sendExpectingRefusal = async (tx: Transaction, skipPreflight: boolean) => {
+    try {
+      const sig = await send(tx, skipPreflight);
+      const st = await waitFor(sig, 45_000);
+      return { refused: !(st !== null && st.err === null), signature: sig, onChain: st === null ? "not seen (dropped)" : { slot: st.slot, err: st.err } };
+    } catch (e) { return { refused: true, rpcRefusal: errText(e).slice(0, 1500) }; }
+  };
+
+  /** Check C on the delivery inside `source` (a combined transaction, or a delivery built by the SDK). */
+  const checkC = async (source: Transaction, from: string) => {
+    const version = versionOf(source);
+    const ixs = deliveryOf(source);
+    if (ixs.length === 0) throw new Error(`no delivery instruction in ${from}`);
+    const life = await latestBlockhash();
+    // Control: exactly what the dealer would send itself. Simulated with signature checks on; never sent.
+    const control = await simulate(await signTransaction([dealer.signer.keyPair], compile({ version }, dealerAddr, life, ixs)), true);
+    const dealerInAccounts = ixs.some((ix) => (ix.accounts ?? []).some((a) => a.address === dealerAddr));
+    const forms: Record<string, Instruction[]> = {
+      // the member can't sign for anyone else, so every signer in the delivery becomes a plain account
+      dealerKeptNotSigner: ixs.map((ix) => ({ ...ix, accounts: (ix.accounts ?? []).map((a) => ({ ...a, role: downgradeRoleToNonSigner(a.role) })) })),
+      dealerReplacedByMember: ixs.map((ix) => ({ ...ix, accounts: (ix.accounts ?? []).map((a) => (a.address === dealerAddr ? { ...a, address: executor.address } : { ...a, role: downgradeRoleToNonSigner(a.role) })) })),
+    };
+    const before = balanceOf(await freshDealer(), mintAddr);
+    const attempts: Record<string, unknown> = {};
+    let allRefused = true;
+    for (const [name, formIxs] of Object.entries(forms)) {
+      const tx = await signTransaction([executor.keyPair], compile({ version }, executor.address, life, formIxs));
+      const simulation = await simulate(tx);
+      const outcome = await sendExpectingRefusal(tx, false);
+      allRefused &&= outcome.refused;
+      attempts[name] = { simulation, ...outcome };
+    }
+    const after = balanceOf(await freshDealer(), mintAddr);
+    return { from, version, deliveryInstructions: ixs.length, dealerInDeliveryAccounts: dealerInAccounts,
+      control: { ...control, notesAndProofStillGood: control.err === null }, attempts,
+      dealerTSPYxBefore: before, dealerTSPYxAfter: after, dealerKeptTSPYx: after === before,
+      conclusive: control.err === null, refused: allRefused && after === before };
+  };
+
+  if (ONLY === "C") {
+    const fromEvidence = () => {
+      const path = "evidence/t9-atomic-settlement.json";
+      if (!existsSync(path)) return undefined;
+      const steps = (JSON.parse(readFileSync(path, "utf8")) as { steps?: { step?: string; signature?: unknown }[] }).steps ?? [];
+      const b = steps.find((st) => typeof st.step === "string" && st.step.startsWith("attack B:") && typeof st.signature === "string");
+      return b?.signature as string | undefined;
+    };
+    const sourceSig = process.env.T9_C_SOURCE_SIG || fromEvidence(); // `||`: an empty T9_C_SOURCE_SIG= line must also fall back
+    const runs: Record<string, unknown>[] = [];
+    let result: Awaited<ReturnType<typeof checkC>> | undefined;
+    if (sourceSig !== undefined) {
+      result = await checkC(await getWireTx(sourceSig), explorer(sourceSig, NET));
+      runs.push(result);
+      ev.step("check C on the delivery inside the combined transaction on chain", result);
+    }
+    if (result === undefined || !result.conclusive) {
+      const w = await freshDealer(); // synced before building, so no stale or held notes
+      const delivery = await buildTransferTransaction({ client, wallet: w, keys: dealerKeys, feePayer: dealerAddr, recipient: vaultAddr, asset: mintAddr, amount: DELIVER });
+      result = await checkC(delivery, "fresh delivery built by the dealer after a sync (not sent by the dealer)");
+      runs.push(result);
+      ev.step("check C on a fresh delivery", result);
+    }
+    if (!result.conclusive) ev.finish("BLOCKED", "The control (the dealer sending its own delivery) did not simulate, so a refusal says nothing about the dealer's signature.", { runs });
+    if (result.refused) ev.finish("PASS", "Without the dealer's signature the network refused the dealer's delivery in both forms (dealer kept as a non-signer, dealer replaced by the member), while the same delivery signed by the dealer simulated cleanly. The dealer kept its tSPYx.", { runs });
+    ev.finish("FAIL", "A member could send the dealer's delivery without the dealer's signature: atomic settlement is unsafe as built.", { runs });
+  }
 
   await syncBoth();
   const before = balances();
@@ -278,31 +386,25 @@ try {
     const dealerSigValid = await verifySignature(dealer.signer.keyPair.publicKey, dealerSig, stripped.messageBytes);
     return { dealerSigValidOnStrippedMessage: dealerSigValid, ...(await sendExpectingRefusal(tx, false)) };
   };
-  const sendExpectingRefusal = async (tx: Transaction, skipPreflight: boolean) => {
-    try {
-      const sig = await send(tx, skipPreflight);
-      const st = await waitFor(sig, 45_000);
-      return { refused: !(st !== null && st.err === null), signature: sig, onChain: st === null ? "not seen (dropped)" : { slot: st.slot, err: st.err } };
-    } catch (e) { return { refused: true, rpcRefusal: errText(e) }; }
-  };
-
   // A1 / A2 run before the honest send, while the proposal and the dealer's notes are both live.
   const attackA1 = await forge([b1.executeIx], [executor]);
   ev.step("attack A1: delivery removed, dealer's signature reused", attackA1);
   const attackA2 = await forge(b1.deliveryIxs, []);
   ev.step("attack A2: execute removed (club takes delivery without paying), dealer's signature reused", attackA2);
+  const attackC = await checkC(signed, "the signed combined transaction, before it is sent");
+  ev.step("attack C: delivery lifted out of the combined message, member as fee payer, no dealer signature", attackC);
 
   // ================= honest send =================
   let sig1: string;
   try { sig1 = await send(signed, false); }
   catch (e) {
     const text = errText(e);
-    ev.finish("FAIL", `${failureKind(text)}: the combined transaction was refused: ${text.slice(0, 600)}`, { sizes: sizes.map(({ shape: _s, ...r }) => r), parts, compute, attackA1, attackA2 });
+    ev.finish("FAIL", `${failureKind(text)}: the combined transaction was refused: ${text.slice(0, 600)}`, { sizes: sizes.map(({ shape: _s, ...r }) => r), parts, compute, attackA1, attackA2, attackC });
   }
   const st1 = await waitFor(sig1);
   if (st1 === null || st1.err !== null) {
     const text = st1 === null ? "not seen within 60 s" : JSON.stringify(st1.err);
-    ev.finish("FAIL", `${failureKind(text)}: the combined transaction did not land: ${text}`, { combined: explorer(sig1, NET), sizes: sizes.map(({ shape: _s, ...r }) => r), parts, compute });
+    ev.finish("FAIL", `${failureKind(text)}: the combined transaction did not land: ${text}`, { combined: explorer(sig1, NET), sizes: sizes.map(({ shape: _s, ...r }) => r), parts, compute, attackA1, attackA2, attackC });
   }
   ev.step("combined transaction landed", { tx: explorer(sig1, NET), variant: chosen.variant, bytes: chosen.bytes });
   const slot1 = await client.confirmTransaction(sig1 as never);
@@ -350,27 +452,13 @@ try {
   }
   ev.step("attack B: notes spent before the combined transaction was sent", attackB);
 
-  // ================= attack C: the dealer's delivery instruction without the dealer's signature =================
-  const probe = await buildDelivery();
-  const dealerIsSignerOfDeliveryIx = probe.deliveryIxs.some((ix) => (ix.accounts ?? []).some((a) => a.address === dealerAddr && isSignerRole(a.role)));
-  let attackC: Record<string, unknown>;
-  if (dealerIsSignerOfDeliveryIx) {
-    attackC = { ran: false, refused: true, reason: "the Rings instruction itself lists the dealer as a signer, so no transaction can carry it without the dealer's signature" };
-  } else {
-    const replay = await signTransaction([executor.keyPair], compile(shape, executor.address, await latestBlockhash(), probe.deliveryIxs));
-    const outcome = await sendExpectingRefusal(replay, false);
-    await syncBoth(BigInt(await connection.getSlot("confirmed")));
-    attackC = { ran: true, ...outcome, dealerTSPYxAfter: balanceOf(dealerWallet, mintAddr) };
-  }
-  ev.step("attack C: delivery instruction with another fee payer, no dealer signature", attackC);
-
   const verdict = {
     landedAtomically: bothLegs,
     dealerSignatureValidOnCombined: dealerSigValidOnCombined,
     attackA1Failed: attackA1.refused && !attackA1.dealerSigValidOnStrippedMessage,
     attackA2Failed: attackA2.refused && !attackA2.dealerSigValidOnStrippedMessage,
     attackBFailed: attackB.ran === true && attackB.refused === true && attackB.dealerKeptTSPYx === true,
-    attackCFailed: attackC.refused === true,
+    attackCFailed: attackC.conclusive && attackC.refused,
   };
   const extra = { verdict, combined: explorer(sig1, NET), variant: chosen.variant, sizes: sizes.map(({ shape: _s, ...r }) => r), parts, compute, landed,
     deltas, attackA1, attackA2, attackB, attackC };
