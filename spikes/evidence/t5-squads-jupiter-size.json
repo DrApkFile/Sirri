@@ -1,0 +1,107 @@
+{
+  "test": "t5-squads-jupiter-size",
+  "question": "Does a Jupiter buy (USDC→SPYx) fit through a Squads vault transaction?",
+  "verdict": "PASS",
+  "finding": "A Jupiter USDC→SPYx route fits a Squads execute and a single create transaction.",
+  "started": "2026-12-02T06:21:53.744Z",
+  "finished": "2026-12-02T06:22:01.057Z",
+  "sdk": {
+    "spr": "0.9.0-alpha",
+    "gloam": "0.11.1",
+    "squads": "2.1.4"
+  },
+  "results": {
+    "20": {
+      "route": [
+        "Byreal"
+      ],
+      "outAmount": "1347595",
+      "innerMessageBytes": 520,
+      "createTxBytes": 808,
+      "createFitsOneTx": true,
+      "uniqueAccounts": 25,
+      "accountsNotInLuts": 12,
+      "executeTxBytesEstimate": 739,
+      "executeFits": true,
+      "luts": 1
+    },
+    "30": {
+      "route": [
+        "Byreal"
+      ],
+      "outAmount": "1347595",
+      "innerMessageBytes": 520,
+      "createTxBytes": 808,
+      "createFitsOneTx": true,
+      "uniqueAccounts": 25,
+      "accountsNotInLuts": 12,
+      "executeTxBytesEstimate": 739,
+      "executeFits": true,
+      "luts": 1
+    },
+    "64": {
+      "route": [
+        "Byreal"
+      ],
+      "outAmount": "1347595",
+      "innerMessageBytes": 520,
+      "createTxBytes": 808,
+      "createFitsOneTx": true,
+      "uniqueAccounts": 25,
+      "accountsNotInLuts": 12,
+      "executeTxBytesEstimate": 739,
+      "executeFits": true,
+      "luts": 1
+    }
+  },
+  "steps": [
+    {
+      "at": "2026-12-02T06:21:59.956Z",
+      "step": "maxAccounts=64",
+      "route": [
+        "Byreal"
+      ],
+      "outAmount": "1347595",
+      "innerMessageBytes": 520,
+      "createTxBytes": 808,
+      "createFitsOneTx": true,
+      "uniqueAccounts": 25,
+      "accountsNotInLuts": 12,
+      "executeTxBytesEstimate": 739,
+      "executeFits": true,
+      "luts": 1
+    },
+    {
+      "at": "2026-12-02T06:22:00.520Z",
+      "step": "maxAccounts=30",
+      "route": [
+        "Byreal"
+      ],
+      "outAmount": "1347595",
+      "innerMessageBytes": 520,
+      "createTxBytes": 808,
+      "createFitsOneTx": true,
+      "uniqueAccounts": 25,
+      "accountsNotInLuts": 12,
+      "executeTxBytesEstimate": 739,
+      "executeFits": true,
+      "luts": 1
+    },
+    {
+      "at": "2026-12-02T06:22:01.056Z",
+      "step": "maxAccounts=20",
+      "route": [
+        "Byreal"
+      ],
+      "outAmount": "1347595",
+      "innerMessageBytes": 520,
+      "createTxBytes": 808,
+      "createFitsOneTx": true,
+      "uniqueAccounts": 25,
+      "accountsNotInLuts": 12,
+      "executeTxBytesEstimate": 739,
+      "executeFits": true,
+      "luts": 1
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+// Closed set of refusal codes. Every refusal in the app is one of these; the UI maps
+// each to plain language in `src/components/refusalText.ts`.
+export const REFUSAL_CODES = [
+  "NAV_INCOMPLETE",
+  "NAV_ZERO",
+  "NAV_WITHOUT_UNITS",
+  "AMOUNT_NOT_POSITIVE",
+  "AMOUNT_TOO_SMALL",
+  "UNITS_EXCEED_HOLDING",
+  "PRICE_MISSING",
+  "PRICE_STALE",
+  "PRICE_MALFORMED",
+  "QUOTE_EXPIRED",
+  "QUOTE_USED",
+  "QUOTE_UNKNOWN",
+  "QUOTE_BAD_SIGNATURE",
+  "PROPOSAL_NOT_APPROVED",
+  "PROPOSAL_WRONG_SHAPE",
+  "PAYMENT_MISMATCH",
+  "PAYMENT_UNVERIFIABLE",
+  "PAYMENT_EXPIRING",
+  "VAULT_NOT_REGISTERED",
+  "DEALER_UNAVAILABLE",
+  "TRANSITION_NOT_ALLOWED",
+  "CG_PATH_NOT_ALLOWED",
+  "CG_UPSTREAM",
+  "CG_SCHEMA",
+  "INVITE_MALFORMED",
+  "CLUB_KEY_LEAK",
+  "NOT_BUILT",
+  "CONFIG_MISSING",
+] as const;
+
+export type RefusalCode = (typeof REFUSAL_CODES)[number];
+
+export interface Refusal {
+  readonly ok: false;
+  readonly code: RefusalCode;
+  readonly detail: string;
+}
+
+export interface Accepted<T> {
+  readonly ok: true;
+  readonly value: T;
+}
+
+export type Result<T> = Accepted<T> | Refusal;
+
+export function accept<T>(value: T): Accepted<T> {
+  return { ok: true, value };
+}
+
+export function refuse(code: RefusalCode, detail: string): Refusal {
+  return { ok: false, code, detail };
+}

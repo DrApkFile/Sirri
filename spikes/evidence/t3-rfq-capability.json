@@ -1,0 +1,47 @@
+{
+  "test": "t3-rfq-capability",
+  "question": "Can Sirri do a private swap (RFQ with a maker) from the published TypeScript SDK?",
+  "verdict": "FAIL",
+  "finding": "The published TypeScript SDK (0.9.0-alpha) has no RFQ/swap builder; a co-signed private trade needs the low-level `transact` path (as in Helius's Rust test) plus a maker holding the token in Rings. Treat private basket buys as a stretch goal; v1 buys stay public and labelled.",
+  "started": "2026-12-02T05:55:07.409Z",
+  "finished": "2026-12-02T05:55:07.411Z",
+  "sdk": {
+    "spr": "0.9.0-alpha",
+    "gloam": "0.11.1",
+    "squads": "2.1.4"
+  },
+  "steps": [
+    {
+      "at": "2026-12-02T05:55:07.410Z",
+      "step": "SDK exports mentioning swap/RFQ",
+      "swapish": []
+    },
+    {
+      "at": "2026-12-02T05:55:07.410Z",
+      "step": "low-level transact builders available",
+      "lowLevel": [
+        "TransactionError",
+        "buildDepositTransaction",
+        "buildKeyUpdateTransaction",
+        "buildMergeTransaction",
+        "buildMultiTransferTransaction",
+        "buildRegistrationTransaction",
+        "buildSetMergeEncryptionTransaction",
+        "buildSplitTransaction",
+        "buildTransferTransaction",
+        "buildWithdrawalTransaction",
+        "fetchTransactionSlots",
+        "getPrivateTransactions",
+        "TRANSACTION_ERROR_CODES",
+        "createEncryptedTransaction",
+        "decryptTransactions",
+        "transactOutputBlinding",
+        "transactionError",
+        "TransactCacheAccounts",
+        "TransactWithdrawal",
+        "getMergeTransactInstructionAsync",
+        "getTransactInstructionAsync"
+      ]
+    }
+  ]
+}

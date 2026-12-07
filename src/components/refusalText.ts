@@ -1,0 +1,33 @@
+// Plain language for every refusal code. `satisfies` makes a new code a compile error here.
+import type { RefusalCode } from "@/core/errors";
+
+export const REFUSAL_TEXT = {
+  NAV_INCOMPLETE: "We can't value the club right now because a price is missing. Try again in a minute.",
+  NAV_ZERO: "The club's value is zero, so new shares can't be priced.",
+  NAV_WITHOUT_UNITS: "The club's records don't add up. Contributions are paused.",
+  AMOUNT_NOT_POSITIVE: "Enter an amount above zero.",
+  AMOUNT_TOO_SMALL: "That amount is too small.",
+  UNITS_EXCEED_HOLDING: "You can't cash out more than you own.",
+  PRICE_MISSING: "CoinGecko has no price for this right now.",
+  PRICE_STALE: "The price is too old to trade on. Try again.",
+  PRICE_MALFORMED: "We got a price we couldn't read.",
+  QUOTE_EXPIRED: "The price expired. Get a new one.",
+  QUOTE_USED: "This price was already used.",
+  QUOTE_UNKNOWN: "We don't recognise that price quote.",
+  QUOTE_BAD_SIGNATURE: "That price quote wasn't issued by the dealer.",
+  PROPOSAL_NOT_APPROVED: "Your club hasn't approved this buy yet.",
+  PROPOSAL_WRONG_SHAPE: "This proposal isn't a plain private payment, so the dealer won't fill it.",
+  PAYMENT_MISMATCH: "The club's payment doesn't match the price.",
+  PAYMENT_UNVERIFIABLE: "The dealer couldn't read the club's payment, so nothing was delivered.",
+  PAYMENT_EXPIRING: "The club's payment is about to expire, so nothing was delivered. Make a new buy proposal.",
+  VAULT_NOT_REGISTERED: "The club's private account isn't set up yet, so nothing was delivered. Finish club setup first.",
+  DEALER_UNAVAILABLE: "The dealer couldn't reach Solana or fill this right now. Nothing was delivered. Try again in a minute.",
+  TRANSITION_NOT_ALLOWED: "That step can't happen now.",
+  CG_PATH_NOT_ALLOWED: "That price lookup isn't allowed.",
+  CG_UPSTREAM: "CoinGecko didn't answer. Try again.",
+  CG_SCHEMA: "CoinGecko answered in an unexpected way.",
+  INVITE_MALFORMED: "This invite link is incomplete. Ask for the full link.",
+  CLUB_KEY_LEAK: "Blocked a request that would have exposed your club key.",
+  NOT_BUILT: "This part isn't built yet.",
+  CONFIG_MISSING: "The server is missing a setting. Check .env.local and restart.",
+} as const satisfies Record<RefusalCode, string>;

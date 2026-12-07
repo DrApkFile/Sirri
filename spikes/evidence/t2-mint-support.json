@@ -1,0 +1,131 @@
+{
+  "test": "t2-mint-support",
+  "question": "Which tokens have a Privacy Rings SPL interface, and can we add one ourselves?",
+  "verdict": "PASS",
+  "finding": "No tokenized stock is listed yet, but interface creation is permissionless, so we can add the club's tokens ourselves (one create_spl_interface each).",
+  "started": "2026-12-02T06:21:26.326Z",
+  "finished": "2026-12-02T06:21:39.160Z",
+  "sdk": {
+    "spr": "0.9.0-alpha",
+    "gloam": "0.11.1",
+    "squads": "2.1.4"
+  },
+  "result": {
+    "mainnet": {
+      "protocolConfig": "EienwBSpsbAetT3RAAMzVA9rB5RHgCF7yTH7FFST6AK5",
+      "splInterfaceCreationIsPermissionless": true,
+      "mints": {
+        "USDC": {
+          "mint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+          "registry": "J85i28ZES8pHqDa21YsmLSbUh2FR56c9WW5GCfQXUeHB",
+          "supported": true,
+          "assetId": "3"
+        },
+        "USDT": {
+          "mint": "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB",
+          "registry": "6boBg9chbah7ujw7EPiZYioQYQKxuUMhkxyLBtF7hryu",
+          "supported": true,
+          "assetId": "19"
+        },
+        "ZEC": {
+          "mint": "A7bdiYdS5GjqGFtxf17ppRHtDKPkkRqbKtR27dxvQXaS",
+          "registry": "4tB2qXKcRtDdkprU6NeovJCfLbTefeyEbnhfqh2HwpXr",
+          "supported": true,
+          "assetId": "62"
+        },
+        "NVDAx": {
+          "mint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+          "registry": "Hg9gDu4ypFH65YsuX8A9yjW3snDinKGvVzgSUbfSLvZ9",
+          "supported": false,
+          "assetId": null
+        },
+        "SPYx": {
+          "mint": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+          "registry": "8P2hBPf25nWbqducvwerU3gZ7a5oZvbz4DHL8p58F1QR",
+          "supported": false,
+          "assetId": null
+        },
+        "TSLAx": {
+          "mint": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+          "registry": "AVUNknAVSTzH6iNxBm22HqM4GdtnVYB3TqA5rPu8QF56",
+          "supported": false,
+          "assetId": null
+        },
+        "QQQx": {
+          "mint": "Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ",
+          "registry": "6YaeQckQmwjvi2EYcvpwkB4Ra3UqWtJBzjd9S5MeB6N3",
+          "supported": false,
+          "assetId": null
+        }
+      }
+    },
+    "devnet": {
+      "protocolConfig": "EienwBSpsbAetT3RAAMzVA9rB5RHgCF7yTH7FFST6AK5",
+      "splInterfaceCreationIsPermissionless": true,
+      "mints": {
+        "USDC": {
+          "mint": "4zMMC9srt5Ri5X14GAgXhaHii3GnPAEERYPJgZJDncDU",
+          "registry": "A2s9nvTFp212B79sQVK8j614a17y3QiUGTqQW6naLR4U",
+          "supported": true,
+          "assetId": "59"
+        }
+      }
+    }
+  },
+  "steps": [
+    {
+      "at": "2026-12-02T06:21:32.093Z",
+      "step": "mainnet: protocol config",
+      "address": "EienwBSpsbAetT3RAAMzVA9rB5RHgCF7yTH7FFST6AK5",
+      "found": true,
+      "splInterfaceCreationIsPermissionless": true
+    },
+    {
+      "at": "2026-12-02T06:21:32.261Z",
+      "step": "mainnet: USDC",
+      "supported": true
+    },
+    {
+      "at": "2026-12-02T06:21:32.415Z",
+      "step": "mainnet: USDT",
+      "supported": true
+    },
+    {
+      "at": "2026-12-02T06:21:32.567Z",
+      "step": "mainnet: ZEC",
+      "supported": true
+    },
+    {
+      "at": "2026-12-02T06:21:32.845Z",
+      "step": "mainnet: NVDAx",
+      "supported": false
+    },
+    {
+      "at": "2026-12-02T06:21:32.998Z",
+      "step": "mainnet: SPYx",
+      "supported": false
+    },
+    {
+      "at": "2026-12-02T06:21:33.150Z",
+      "step": "mainnet: TSLAx",
+      "supported": false
+    },
+    {
+      "at": "2026-12-02T06:21:33.303Z",
+      "step": "mainnet: QQQx",
+      "supported": false
+    },
+    {
+      "at": "2026-12-02T06:21:38.948Z",
+      "step": "devnet: protocol config",
+      "address": "EienwBSpsbAetT3RAAMzVA9rB5RHgCF7yTH7FFST6AK5",
+      "found": true,
+      "splInterfaceCreationIsPermissionless": true
+    },
+    {
+      "at": "2026-12-02T06:21:39.159Z",
+      "step": "devnet: USDC",
+      "supported": true
+    }
+  ]
+}

@@ -1,0 +1,113 @@
+{
+  "test": "t7-dealer-reads-payment",
+  "question": "Can the dealer read its incoming amount from an approved, unexecuted club proposal before delivering?",
+  "verdict": {
+    "readBeforeExecute": true,
+    "tamperRefused": true,
+    "matchesIndexer": true,
+    "matchesRealBalance": true
+  },
+  "finding": "Dealer read 1000000 lamports from the approved, unexecuted proposal; tampering showed 0; preview matched the indexer; real balance rose by the same amount.",
+  "started": "2026-12-07T07:07:34.435Z",
+  "finished": "2026-12-07T07:08:22.849Z",
+  "sdk": {
+    "spr": "0.9.0-alpha",
+    "gloam": "0.11.1",
+    "squads": "2.1.4"
+  },
+  "checks": {
+    "proposalStatus": "Approved",
+    "innerPrograms": [
+      "ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW"
+    ],
+    "decoded": {
+      "circuitTag": 0,
+      "outputs": 2,
+      "ownerTags": [
+        "account#0=B23Z9QuS2YRnx8wikQT52R8XSAkUx4H56ZMxzLXwN5oW",
+        "inline"
+      ],
+      "payloadBytes": [
+        89,
+        89
+      ],
+      "messages": 0,
+      "nullifiers": 1,
+      "interfaceTransfers": [],
+      "expiryUnixTs": "18446744073709551615",
+      "secondsToExpiry": 18446744071912925000
+    },
+    "previewSeen": "1000000",
+    "previewReport": {
+      "storedUtxos": 1,
+      "unparsedTransactions": 0,
+      "undecryptableCandidates": 0,
+      "unknownAssetIds": [],
+      "unknownAssetFields": []
+    },
+    "tamperPerSlot": {
+      "slot0@0": "1000000",
+      "slot0@44": "1000000",
+      "slot0@88": "1000000",
+      "slot1@0": "0",
+      "slot1@44": "0",
+      "slot1@88": "0"
+    },
+    "dealerSlots": [
+      "slot1"
+    ],
+    "tamperedCipherSeen": "0",
+    "tamperedHashSeen": "0",
+    "indexedSeen": "1000000",
+    "diffs": []
+  },
+  "steps": [
+    {
+      "at": "2026-12-07T07:07:50.753Z",
+      "step": "before",
+      "dealerPrivateLamports": "14400000",
+      "vaultPrivateLamports": "3600000",
+      "paying": "1000000"
+    },
+    {
+      "at": "2026-12-07T07:08:07.572Z",
+      "step": "dealer read the approved, unexecuted proposal",
+      "proposalStatus": "Approved",
+      "seenLamports": "1000000",
+      "expected": "1000000"
+    },
+    {
+      "at": "2026-12-07T07:08:15.991Z",
+      "step": "tamper checks (all-slots and commitment should be 0)",
+      "perSlot": {
+        "slot0@0": "1000000",
+        "slot0@44": "1000000",
+        "slot0@88": "1000000",
+        "slot1@0": "0",
+        "slot1@44": "0",
+        "slot1@88": "0"
+      },
+      "dealerSlots": [
+        "slot1"
+      ],
+      "everySlotFlipped": "0",
+      "flippedCommitment": "0"
+    },
+    {
+      "at": "2026-12-07T07:08:17.886Z",
+      "step": "club executed the payment",
+      "execute": "https://solscan.io/tx/4ReQYGkF6MsnsW35TtBKzjMdB9MwBgygYTTskuoxJcxn1b8HtwLUZVJd5QoF4Es2s2DuHY7ni3pxJjozcV3uaTAj?cluster=devnet"
+    },
+    {
+      "at": "2026-12-07T07:08:20.166Z",
+      "step": "preview vs indexer record",
+      "diffs": [],
+      "indexedSeenWithCopy": "1000000"
+    },
+    {
+      "at": "2026-12-07T07:08:22.848Z",
+      "step": "dealer's real balance change",
+      "delta": "1000000"
+    }
+  ]
+}

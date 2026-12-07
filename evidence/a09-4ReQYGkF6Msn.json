@@ -1,0 +1,14 @@
+{
+  "test": "A09",
+  "signature": "4ReQYGkF6MsnsW35TtBKzjMdB9MwBgygYTTskuoxJcxn1b8HtwLUZVJd5QoF4Es2s2DuHY7ni3pxJjozcV3uaTAj",
+  "network": "devnet",
+  "slot": 530382340,
+  "checkedAt": "2026-12-07T09:31:01.495Z",
+  "accounts": 11,
+  "tokenBalanceEntries": 0,
+  "mintsLookedFor": [
+    "DHtPJRHBmhujzbtaE623hamHHHQAGTvR4zj6761gPX1a"
+  ],
+  "mintsNamed": [],
+  "verdict": "PASS"
+}
