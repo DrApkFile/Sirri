@@ -6,16 +6,13 @@ import { z } from "zod";
 import { Buffer } from "buffer";
 import * as multisig from "@sqds/multisig";
 import { PublicKey, TransactionMessage, VersionedTransaction, type Connection, type TransactionInstruction } from "@solana/web3.js";
-import { address } from "@solana/kit";
-import { decryptTransactions, deserializeWallet, serializeWallet } from "@heliuslabs/spr/transaction";
 import type { SprClient } from "@heliuslabs/spr/client";
 import { REFUSAL_CODES, accept, refuse, type Result } from "@/core/errors";
 import { apiFetch } from "@/lib/club/apiFetch";
-import { previewOf } from "@/lib/dealer/preview";
 import { checkSettlementTransaction } from "@/lib/dealer/settleCheck";
 import { TEST_MIRRORS } from "@/lib/dealer/inventory";
-import { decodeTransact } from "@/lib/rings/transactDecode";
-import { balanceOf, buildVaultTransfer, SOL_MINT, type VaultView } from "@/lib/rings/vault";
+import { deliveredToVault } from "@/lib/club/delivery";
+import { buildVaultTransfer, SOL_MINT, type VaultView } from "@/lib/rings/vault";
 import { buildApprove, buildVaultProposal, instructionsOf, proposalStatus, type ProposalStatus } from "@/lib/squads/instructions";
 import { SETUP_INDEX } from "@/lib/club/setup";
 
@@ -125,15 +122,6 @@ export async function openProposals(connection: Connection, multisigPda: PublicK
   return out;
 }
 
-/** What the delivery would bring into the vault, decrypted with the club key on a throwaway copy of its wallet (T7's method, club side). */
-async function deliveredToVault(view: VaultView, delivery: { data: Uint8Array; accounts: readonly string[] }, mint: string): Promise<bigint> {
-  const copy = deserializeWallet(serializeWallet(view.wallet));
-  const before = balanceOf(copy, address(mint));
-  const preview = previewOf(decodeTransact(delivery.data), delivery.accounts, 0n);
-  await decryptTransactions({ wallet: copy, keys: view.keys, transactions: [preview] });
-  return balanceOf(copy, address(mint)) - before;
-}
-
 export interface CheckedSettlementTx {
   readonly tx: VersionedTransaction;
   readonly lastValidBlockHeight: number;
@@ -142,6 +130,7 @@ export interface CheckedSettlementTx {
 /** Asks the dealer for its signed settlement and checks it before any wallet sees it (A11). */
 export async function requestCheckedSettlement(
   connection: Connection,
+  client: SprClient,
   view: VaultView,
   multisigAddr: string,
   transactionIndex: bigint,
@@ -162,9 +151,10 @@ export async function requestCheckedSettlement(
   const neverInTable = [SOL_MINT, ...TEST_MIRRORS.map((m) => m.devnetMint)];
   const checked = await checkSettlementTransaction(tx, tables, { member, dealer: reply.value.dealer, multisig: multisigAddr, transactionIndex, neverInTable });
   if (!checked.ok) return checked;
-  const delivered = await deliveredToVault(view, checked.value.delivery, attached.quote.assetMint);
-  if (delivered !== BigInt(attached.quote.assetUnits)) {
-    return refuse("SETTLEMENT_TX_MISMATCH", `the delivery brings the club ${delivered} units; the price said ${attached.quote.assetUnits}`);
+  const delivered = await deliveredToVault(view, client, checked.value.delivery, attached.quote.assetMint);
+  if (!delivered.ok) return delivered;
+  if (delivered.value.units !== BigInt(attached.quote.assetUnits)) {
+    return refuse("SETTLEMENT_TX_MISMATCH", `the delivery brings the club ${delivered.value.units} units; the price said ${attached.quote.assetUnits}`);
   }
   return accept({ tx, lastValidBlockHeight: Number(reply.value.lastValidBlockHeight) });
 }

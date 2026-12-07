@@ -67,7 +67,7 @@ export function OpenBuys({ club, seed, snap, onChange }: { club: StoredClub; see
     try {
       const connection = browserConnection(window.location.origin);
       setAction({ index, text: "The dealer is preparing the transaction (this can take a minute)…", busy: true });
-      const checked = await requestCheckedSettlement(connection, snap.view, club.multisig, index, publicKey.toBase58(), row.attached, [seed]);
+      const checked = await requestCheckedSettlement(connection, snap.client, snap.view, club.multisig, index, publicKey.toBase58(), row.attached, [seed]);
       if (!checked.ok) return setAction({ index, text: <Refused code={checked.code} detail={checked.detail} />, busy: false });
       setAction({ index, text: "Checked: it pays exactly the agreed price and delivers exactly what was agreed. Approve in your wallet…", busy: true });
       const signed = await signPresigned(checked.value.tx, signTransaction);

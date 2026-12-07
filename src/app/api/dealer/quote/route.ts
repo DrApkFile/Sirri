@@ -70,14 +70,18 @@ export async function POST(req: Request): Promise<Response> {
     payUnits: terms.value.payUnits,
     expiresAtSec: terms.value.expiresAtSec,
   };
-  quoteStore.put(quote);
   const view: QuoteTermsView = {
     usdMicro: terms.value.usdMicro.toString(),
     spreadBps: terms.value.spreadBps,
     asset: { symbol: mirror.symbol, label: "test mirror", usd: usdPriceText(terms.value.assetPrice.usd), source: terms.value.assetPrice.source, pricedAtSec: terms.value.assetPrice.pricedAtSec },
     pay: { symbol: PAY_ASSET.symbol, usd: usdPriceText(terms.value.payPrice.usd), source: terms.value.payPrice.source, pricedAtSec: terms.value.payPrice.pricedAtSec },
   };
-  settleStore.putTerms(quote.id, view);
+  try {
+    quoteStore.put(quote);
+    settleStore.putTerms(quote.id, view);
+  } catch (e) {
+    return problem(503, "STORE_UNAVAILABLE", `the quote wasn't saved, so it can't be used: ${e instanceof Error ? e.message : String(e)}`);
+  }
   return Response.json({
     quote: { ...quote, assetUnits: quote.assetUnits.toString(), payUnits: quote.payUnits.toString() },
     sig: signQuote(quote, env.DEALER_QUOTE_SECRET),

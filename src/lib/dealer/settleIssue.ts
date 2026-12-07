@@ -1,8 +1,10 @@
-// The dealer's memory of atomic buys (D7): which quote is attached to which proposal, and the
-// settlement it last signed for each. In memory, one `next start` process (F7, F16): a restart
-// forgets attachments, so an attached buy must be started again; nothing can be filled twice
-// because the proposal executes once on chain.
+// The dealer's memory of atomic buys (D7): which quote is attached to which proposal, the
+// terms members see, and the settlement it last signed for each. Survives a restart (JSON
+// file until Neon, `src/lib/store/persist.ts`); still one `next start` process (F7, F16).
+// Nothing can be filled twice: the proposal executes once on chain.
 import "server-only";
+import { z } from "zod";
+import { serverState } from "@/lib/store/persist";
 import { proposalKey, type Binding } from "./guard";
 
 export interface QuoteTermsView {
@@ -22,31 +24,53 @@ export interface Issued {
   readonly lastValidBlockHeight: bigint;
 }
 
-type Memory = { attached: Map<string, AttachedBuy>; quoteBound: Set<string>; issued: Map<string, Issued>; terms: Map<string, QuoteTermsView> };
-// On globalThis so a dev-server hot reload of one route doesn't lose the others' entries.
-const memory: Memory = ((globalThis as { __sirriSettle?: Memory }).__sirriSettle ??= { attached: new Map(), quoteBound: new Set(), issued: new Map(), terms: new Map() });
+const Text = z.string();
+const Price = z.object({ symbol: Text, usd: Text, source: Text, pricedAtSec: z.number().int() });
+const TermsRecord = z.object({ usdMicro: Text, spreadBps: z.number().int(), asset: Price.extend({ label: Text }), pay: Price });
+const SettleState = z.object({
+  attached: z.record(Text, z.object({ quoteId: Text, multisig: Text, transactionIndex: z.bigint(), boundAtSec: z.number().int(), sig: Text })),
+  quoteBound: z.record(Text, z.literal(true)),
+  issued: z.record(Text, z.object({ member: Text, transaction: Text, lastValidBlockHeight: z.bigint() })),
+  terms: z.record(Text, TermsRecord),
+});
+type SettleState = z.infer<typeof SettleState>;
+
+/** Terms of a quote nobody attached are dropped a day after they were priced. */
+const KEEP_UNBOUND_TERMS_SEC = 24 * 60 * 60;
+
+const state = () => serverState<SettleState>("settle", SettleState, () => ({ attached: {}, quoteBound: {}, issued: {}, terms: {} }));
 
 export const settleStore = {
   putTerms(quoteId: string, terms: QuoteTermsView): void {
-    memory.terms.set(quoteId, terms);
+    const now = Math.floor(Date.now() / 1000);
+    state().update((s) => {
+      for (const [id, old] of Object.entries(s.terms)) {
+        if (s.quoteBound[id] === undefined && old.asset.pricedAtSec < now - KEEP_UNBOUND_TERMS_SEC) delete s.terms[id];
+      }
+      s.terms[quoteId] = structuredClone(terms);
+    });
   },
   terms(quoteId: string): QuoteTermsView | undefined {
-    return memory.terms.get(quoteId);
+    return state().value.terms[quoteId];
   },
   isQuoteBound(quoteId: string): boolean {
-    return memory.quoteBound.has(quoteId);
+    return state().value.quoteBound[quoteId] !== undefined;
   },
   attached(multisig: string, index: bigint): AttachedBuy | undefined {
-    return memory.attached.get(proposalKey(multisig, index));
+    return state().value.attached[proposalKey(multisig, index)];
   },
   attach(buy: AttachedBuy): void {
-    memory.quoteBound.add(buy.quoteId);
-    memory.attached.set(proposalKey(buy.multisig, buy.transactionIndex), buy);
+    state().update((s) => {
+      s.quoteBound[buy.quoteId] = true;
+      s.attached[proposalKey(buy.multisig, buy.transactionIndex)] = { ...buy };
+    });
   },
   issued(multisig: string, index: bigint): Issued | undefined {
-    return memory.issued.get(proposalKey(multisig, index));
+    return state().value.issued[proposalKey(multisig, index)];
   },
   issue(multisig: string, index: bigint, issued: Issued): void {
-    memory.issued.set(proposalKey(multisig, index), issued);
+    state().update((s) => {
+      s.issued[proposalKey(multisig, index)] = { ...issued };
+    });
   },
 };

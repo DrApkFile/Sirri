@@ -37,6 +37,7 @@ export const REFUSAL_TEXT = {
   SETTLEMENT_TX_CHANGED: "Your wallet changed the transaction, so we didn't send it. Nothing moved.",
   LEDGER_BROKEN: "The club's share records don't add up, so shares aren't shown.",
   LEDGER_CONFLICT: "Someone else recorded a share at the same moment. Try again.",
+  STORE_UNAVAILABLE: "The server couldn't save this record, so it wasn't kept. Nothing moved. Try again in a minute.",
   CONTRIBUTION_UNCONFIRMED: "We couldn't confirm that payment on Solana, so it isn't counted yet.",
   NOT_BUILT: "This part isn't built yet.",
   CONFIG_MISSING: "The server is missing a setting. Check .env.local and restart.",

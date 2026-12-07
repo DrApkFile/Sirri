@@ -6,7 +6,7 @@ You follow this in two browser profiles. Each step says what to click, what you 
 
 Save signatures in a scratch note as `step=signature`, using the step names in **bold** (`contribute` twice, once per member). A signature is the long string at the end of a Solscan `/tx/` link.
 
-**Don't restart the server during the run.** Share records, attached prices and issued settlements are kept in the server's memory until the Neon task (F7, F16, F18). A restart wipes the shares while the money stays in the vault; if that happens, start again from step 1 with a new club.
+**Restarting the server is safe (since 8 Dec).** Share records, quotes, attached prices and issued settlements are saved in `.data/` (JSON files, gitignored) until the Neon task (F7, F16, F18), and come back after a restart. Don't delete `.data/` during a run: that wipes the shares while the money stays in the vault.
 
 ## 0. Before you start
 
@@ -69,7 +69,7 @@ If it fails:
 
 In **both** profiles, under **Shares**:
 - Two rows: A's address and B's address (yours says "(you)"). Each about **50.00%**, worth about $3. They differ slightly if SOL's price moved between the two payments: B's share is counted at the club's value just before B paid.
-- The line "Every payment behind these shares was checked against the club's private balance in this browser." and the note that records are kept in server memory for now.
+- The line "Every payment behind these shares was checked against the club's private balance in this browser." (no "kept in server memory" note any more: the store is durable).
 - Both profiles must show the same numbers. Note them.
 
 If it shows "Shares: —" with "The club's share records don't add up", open **Details** and note the text; that is a bug, stop and report it.
@@ -88,7 +88,7 @@ If it fails:
 - "The price expired. Get a new one.": you waited past the price's time. Get a new price.
 - A wallet prompt failed partway ("It didn't go through…" with a Solscan link): if it was the second of two prompts, the vote exists but has no price attached. Start a new buy; don't approve the old one.
 - "Buy #N was proposed, but its price couldn't be attached… Don't approve it; start a new buy.": do that.
-- B sees "No dealer price is attached to this vote. Don't approve it unless you know what it is.": the server lost the attachment (restart). Don't approve it; start a new buy.
+- B sees "No dealer price is attached to this vote. Don't approve it unless you know what it is.": the server lost the attachment (`.data/` deleted, or a different server). Don't approve it; start a new buy.
 
 ## 5. Complete the buy (atomic)
 

@@ -23,6 +23,6 @@ describe("ledger store", () => {
     expect((await post({ seq: 0, sealed }, "../../etc")).status).toBe(400);
     expect((await post({ seq: 0, sealed })).status).toBe(201);
     const got = (await (await GET(new Request("http://x"), params("b".repeat(43)))).json()) as { entries: unknown[]; durable: boolean };
-    expect(got).toEqual({ entries: [sealed], durable: false });
+    expect(got).toEqual({ entries: [sealed], durable: true }); // JSON-file store (tests: a temp folder per worker)
   }, 30_000);
 });

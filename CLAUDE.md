@@ -23,6 +23,7 @@ Sirri is an investment club for friends where only the members can see what the 
 - `src/lib/dealer`: the guard (pure), proposal shape + payment preview (`preview.ts`, pure), the live dealer (`server.ts`, server-only: reads payments per T7, delivers per T6), quote signing and store, and inventory (test mirrors).
 - `src/lib/rings/transactDecode.ts`: decoder for the Rings `transact` instruction (the SDK ships only the encoder). Port of the T7 spike.
 - `src/lib/solanaRings` + `src/app/api/solana/*`: **vendored Gloam (MIT). Don't refactor.** See `VENDORED.md`.
+- `src/lib/store/persist.ts`: the server's durable bookkeeping (shares ciphertexts, quotes, attachments, issued settlements, single-use sets) behind `StateBackend`; JSON files in `.data/` until Neon.
 - `src/lib/club`: invite encode/parse, the key-leak guard, the browser club store, and vault setup (`setup.ts`: registration via proposal #1).
 - `spikes/`: the reality-test kit that proved T1–T7. Use it for new spikes (T8 onwards).
 
@@ -31,6 +32,8 @@ Sirri is an investment club for friends where only the members can see what the 
 - `npm run dev`, then http://localhost:3000.
 - `npm run verify:privacy -- <sig> [mint]`: the A09 evidence file.
 - `npm run relay:key`: makes the devnet relayer key and prints the `.env.local` line.
+- `npm run check:delivery -- <sig> --expect <units>`: runs the browser's pre-sign delivery check on a landed settlement (club seed from the spike state). Read-only.
+- `npm run check:dealer-settlement -- --multisig <a> --index <n> --member <a> --expect <units>`: asks the running server's dealer for its settlement and reads what it delivers with the dealer's keys. Nothing sent.
 
 ## Next.js 16.5 gotchas (verified from `node_modules/next/dist/docs`, 3 Dec 2026)
 - `params` and `searchParams` are **Promises** in pages, layouts and route handlers: `const { id } = await params`.
@@ -47,6 +50,7 @@ Sirri is an investment club for friends where only the members can see what the 
 - `await initializePoseidon()` before any Rings key derivation.
 - Rings client: in the browser, use Gloam's `solanaRingsClient({ network, baseUrl: origin })`. In scripts, pass only `solanaRpcUrl` (Helius, with key) + `proofDataSource: "prover"` + `proverTee`. The CloudFront URLs in the README are stale.
 - `Wallet.balance(mint)` throws `TRANSACTION_UNKNOWN_MINT` for unseen mints. Use `balanceOf` (returns 0).
+- `decryptTransactions` alone never fills the wallet's asset registry: an output in a token the wallet has never held is skipped (`unknownAssetIds` in the report) and reads as 0. Only `syncWallet` backfills. When decrypting by hand, `backfillAssetRegistry` and decrypt again (`src/lib/club/delivery.ts`); still unknown = refuse.
 - SDK transactions are version 1. Extract instructions with `instructionsOf` (kit decoder), not web3.js.
 - Squads execute needs a 1.4M CU limit. Squads stores no memo on chain.
 - Browsers have no `Buffer`. Import it from `buffer`, or use `btoa`/`atob`.
@@ -65,7 +69,7 @@ Sirri is an investment club for friends where only the members can see what the 
 
 ## Git
 - The repo and remote (`origin`) are set up; commits use the owner's git identity only.
-- `.gitignore` must cover `.env*` (except `.env.example` files), `*keypair*.json`, `relayer.json`, `payer.json`, `node_modules`, `.next` and `spikes/evidence/state.json`.
+- `.gitignore` must cover `.env*` (except `.env.example` files), `*keypair*.json`, `relayer.json`, `payer.json`, `node_modules`, `.next`, `.data/` (the JSON store) and `spikes/evidence/state.json`.
 - Before every commit: run `git status` and confirm no secret is staged (no env file, keypair, relayer or payer JSON).
 - Commit after every task that passes `npm run gate`, with a plain, descriptive message. Push to `origin` after each commit.
 - Never add a Co-Authored-By line, a "Generated with …" line, or any mention of an AI assistant in commit messages, PR text, branch names or code comments.

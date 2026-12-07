@@ -12,3 +12,5 @@ relayer.json
 payer.json
 spikes/evidence/state.json
 .DS_Store
+# server bookkeeping (JSON store until Neon): never commit
+.data/

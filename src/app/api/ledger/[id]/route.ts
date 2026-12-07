@@ -28,7 +28,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const body = Append.safeParse(json);
   if (!body.success) return problem(400, "LEDGER_BROKEN", "expected { seq, sealed: { iv, ct } }");
   const appended = ledgerStore.append(id, body.data.seq, body.data.sealed);
-  if (!appended.ok) return problem(appended.code === "LEDGER_CONFLICT" ? 409 : 507, appended.code, appended.detail);
+  if (!appended.ok) return problem(appended.code === "LEDGER_CONFLICT" ? 409 : appended.code === "STORE_UNAVAILABLE" ? 503 : 507, appended.code, appended.detail);
   return Response.json({ seq: appended.value }, { status: 201 });
 }
 

@@ -24,8 +24,6 @@ const Body = z.strictObject({
 });
 type DeliverRequest = z.infer<typeof Body>;
 
-const filledProposals = new Set<string>();
-
 export async function POST(req: Request): Promise<Response> {
   const read = readServerEnv();
   if (!read.ok) return problem(503, read.code, read.detail);
@@ -68,7 +66,7 @@ async function deliver(dealer: Dealer, req: DeliverRequest, quoteSecret: string)
     quote,
     quoteSignatureValid: verifyQuote(quote, req.sig, quoteSecret),
     usedQuoteIds: quoteStore.used(),
-    filledProposals,
+    filledProposals: quoteStore.filledProposals(),
     dealerAddress: dealer.address,
     vaultRegistered,
     nowSec: Math.floor(Date.now() / 1000),
@@ -78,7 +76,7 @@ async function deliver(dealer: Dealer, req: DeliverRequest, quoteSecret: string)
 
   const signed = await signDelivery(dealer, vault, decision.value.assetMint, decision.value.assetUnits);
   quoteStore.markUsed(decision.value.quoteId);
-  filledProposals.add(proposalKey(req.multisig, transactionIndex));
+  quoteStore.markFilled(proposalKey(req.multisig, transactionIndex));
 
   const outcome = await sendDelivery(dealer, signed);
   const evidence = { signature: outcome.signature, solscan: solscanTx(outcome.signature) };

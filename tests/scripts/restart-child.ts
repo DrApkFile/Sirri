@@ -1,0 +1,42 @@
+// One "server process" for the restart test: writes an open buy and a share, or reads them
+// back, through the real route handlers and stores. Run by tests/adversarial/store-restart.test.ts.
+import { quoteStore } from "@/lib/dealer/quoteToken";
+import { settleStore } from "@/lib/dealer/settleIssue";
+import { proposalKey } from "@/lib/dealer/guard";
+
+const [mode, ledgerId, multisig] = process.argv.slice(2);
+if (ledgerId === undefined || multisig === undefined) throw new Error("usage: write|read <ledgerId> <multisig>");
+const QUOTE = { id: "6f1c4c3e-6c1a-4c5e-9a43-1f2d3c4b5a69", club: multisig, assetMint: "DHtPJRHBmhujzbtaE623hamHHHQAGTvR4zj6761gPX1a", assetUnits: 2_775n, payMint: "11111111111111111111111111111111", payUnits: 33_000_000n, expiresAtSec: 2_000_000_000 };
+const TERMS = { usdMicro: "2000000", spreadBps: 50, asset: { symbol: "tSPYx", label: "test mirror", usd: "723.86", source: "coingecko", pricedAtSec: 1_900_000_000 }, pay: { symbol: "SOL", usd: "60.70", source: "coingecko", pricedAtSec: 1_900_000_000 } };
+const SEALED = { iv: "AAAAAAAAAAAAAAAA", ct: "c2hhcmUtb25l" };
+const params = { params: Promise.resolve({ id: ledgerId }) };
+
+if (mode === "write") {
+  quoteStore.put(QUOTE);
+  settleStore.putTerms(QUOTE.id, TERMS);
+  quoteStore.markUsed(QUOTE.id);
+  settleStore.attach({ quoteId: QUOTE.id, multisig, transactionIndex: 2n, boundAtSec: 1_900_000_100, sig: "s".repeat(43) });
+  settleStore.issue(multisig, 2n, { member: "AtQpGGfHydjU877goX2fAexeDTKQYj3a1xeakgDwxrGV", transaction: "AQID", lastValidBlockHeight: 518_000_000n });
+  quoteStore.markFilled(proposalKey(multisig, 7n));
+  const { POST } = await import("@/app/api/ledger/[id]/route");
+  const res = await POST(new Request("http://x", { method: "POST", body: JSON.stringify({ seq: 0, sealed: SEALED }) }), params);
+  if (res.status !== 201) throw new Error(`ledger append answered ${res.status}`);
+  console.log(JSON.stringify({ wrote: true }));
+} else {
+  const ledger = await import("@/app/api/ledger/[id]/route");
+  const bind = await import("@/app/api/dealer/bind/route");
+  const shares = (await (await ledger.GET(new Request("http://x"), params)).json()) as unknown;
+  const attachedRes = await bind.GET(new Request(`http://x/api/dealer/bind?multisig=${multisig}&index=2`));
+  const issued = settleStore.issued(multisig, 2n);
+  console.log(
+    JSON.stringify({
+      shares,
+      attachedStatus: attachedRes.status,
+      attached: (await attachedRes.json()) as unknown,
+      issued: issued === undefined ? null : { ...issued, lastValidBlockHeight: issued.lastValidBlockHeight.toString() },
+      quoteUsed: quoteStore.used().has(QUOTE.id),
+      quoteBound: settleStore.isQuoteBound(QUOTE.id),
+      filled: quoteStore.filledProposals().has(proposalKey(multisig, 7n)),
+    }),
+  );
+}
