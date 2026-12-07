@@ -33,32 +33,39 @@ export const SETTLE_CU_LIMIT = 1_400_000;
 export const SETTLE_LOADED_DATA_LIMIT = 64 * 1024 * 1024;
 
 export type TestVersion = 0 | 1;
-/** "payer": the wallet pays the fee and signs alone. "cosigner": like settlement, another key pays and signs first. */
-export type TestRole = "payer" | "cosigner";
+/**
+ * "payer": the wallet pays the fee and signs alone.
+ * "cosigner": like T9's settlement, another key (the dealer) pays and signs first.
+ * "payer-cosigned": like T9b's settlement, the wallet pays but another key has already signed.
+ */
+export type TestRole = "payer" | "cosigner" | "payer-cosigned";
 export interface Lifetime {
   readonly blockhash: Blockhash;
   readonly lastValidBlockHeight: bigint;
 }
 
-function memo(wallet: Address): Instruction {
+function memo(signers: readonly Address[]): Instruction {
   return {
     programAddress: MEMO_PROGRAM,
-    // The memo program checks every listed account signed, so the wallet's signature is required either way.
-    accounts: [{ address: wallet, role: AccountRole.READONLY_SIGNER }],
+    // The memo program checks every listed account signed, so each listed key's signature is required.
+    accounts: signers.map((a) => ({ address: a, role: AccountRole.READONLY_SIGNER })),
     data: new TextEncoder().encode("sirri wallet signing check (never sent)"),
   };
 }
 
-/** The unsigned (or, for "cosigner", fee-payer-signed) transaction to hand to the wallet. */
+/** The transaction to hand to the wallet: unsigned for "payer", already signed by the other key otherwise. */
 export async function buildSigningTest(
   version: TestVersion,
   role: TestRole,
   wallet: Address,
   lifetime: Lifetime,
-  feePayerKeys?: CryptoKeyPair,
+  otherKeys?: CryptoKeyPair,
 ): Promise<Transaction> {
-  if (role === "cosigner" && feePayerKeys === undefined) throw new Error("cosigner test needs the fee payer's keys");
-  const feePayer = role === "payer" ? wallet : await getAddressFromPublicKey(feePayerKeys!.publicKey);
+  if (role !== "payer" && otherKeys === undefined) throw new Error(`${role} test needs the other signer's keys`);
+  const other = role === "payer" ? undefined : await getAddressFromPublicKey(otherKeys!.publicKey);
+  const feePayer = role === "cosigner" ? other! : wallet;
+  // "payer-cosigned": the other key signs the memo, so it is a required signer without paying.
+  const memoSigners = role === "payer-cosigned" ? [wallet, other!] : [wallet];
   const tx =
     version === 1
       ? compileTransaction(
@@ -67,7 +74,7 @@ export async function buildSigningTest(
             (m) => setTransactionMessageFeePayer(feePayer, m),
             (m) => setTransactionMessageLifetimeUsingBlockhash(lifetime, m),
             (m) => setTransactionMessageConfig({ computeUnitLimit: SETTLE_CU_LIMIT, loadedAccountsDataSizeLimit: SETTLE_LOADED_DATA_LIMIT }, m),
-            (m) => appendTransactionMessageInstruction(memo(wallet), m),
+            (m) => appendTransactionMessageInstruction(memo(memoSigners), m),
           ),
         )
       : compileTransaction(
@@ -76,10 +83,10 @@ export async function buildSigningTest(
             (m) => setTransactionMessageFeePayer(feePayer, m),
             (m) => setTransactionMessageLifetimeUsingBlockhash(lifetime, m),
             (m) => setTransactionMessageComputeUnitLimit(SETTLE_CU_LIMIT, m),
-            (m) => appendTransactionMessageInstruction(memo(wallet), m),
+            (m) => appendTransactionMessageInstruction(memo(memoSigners), m),
           ),
         );
-  return role === "cosigner" ? ((await partiallySignTransaction([feePayerKeys!], tx as Transaction)) as Transaction) : (tx as Transaction);
+  return role === "payer" ? (tx as Transaction) : ((await partiallySignTransaction([otherKeys!], tx as Transaction)) as Transaction);
 }
 
 export function encodeWire(tx: Transaction): Uint8Array {
@@ -97,7 +104,7 @@ export interface SigningReport {
   readonly walletSigned: boolean;
   /** The wallet's signature verifies over the returned message; null if this browser has no Ed25519 in WebCrypto. */
   readonly walletSignatureValid: boolean | null;
-  /** For "cosigner": every signature that was there before is still there, unchanged. */
+  /** For "cosigner" and "payer-cosigned": every signature that was there before is still there, unchanged. */
   readonly earlierSignaturesKept: boolean;
   /** Everything settlement needs: decoded, same message, signed, valid (or unknowable), earlier signatures kept. */
   readonly ok: boolean;

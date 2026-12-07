@@ -38,7 +38,15 @@ Status: **plan only.** Spike T9 is a full PASS (7 Dec, `REALITY_SPIKES.md`). It 
 - The browser check in step 4 must also resolve the table and check its contents, because the table's addresses aren't in the signed message.
 - Costs over (a): a table to create (dealer pays rent), one more failure mode (table not yet active, `AddressLookupTableNotFound`/stale), and a little more browser code.
 
+## Option (c): v0, the member pays the fee (spike T9b)
+**Use it if** T9b passes and the wallets sign the "v0, wallet is fee payer, another key already signed" row but not a co-signer row (Solflare hung on both co-signer rows in the first page version, 7 Dec; see `REALITY_SPIKES.md`).
+
+- As (b), but the member's wallet is the fee payer; the dealer is a signer only through its Rings delivery, used exactly as the SDK built it. Dealer signs first, the member last.
+- The member pays about 10,000 lamports per settlement instead of the dealer.
+- Step 4's browser check changes: the member is the fee payer, and the dealer's only role is inside its delivery.
+- Not usable until T9b has passed **and** the fixed wallet page shows ✓ for that row. The app's buy flow does not change before both.
+
 ## How to choose
 1. Run the dev page `/dev/wallet-signing` (dev server only) with Phantom, then Solflare. The deciding row is "v1, co-signer after a fee payer": it must show ✓ (`messageUnchanged`, `walletSigned`, `walletSignatureValid`, `earlierSignaturesKept`). Also note what each wallet declares for `supportedTransactionVersions`.
-2. Both ✓ → (a). Either ✗ → (b), and record which wallet failed and how in `REALITY_SPIKES.md`.
+2. Both ✓ → (a). Either ✗ → (b), and record which wallet failed and how in `REALITY_SPIKES.md`. Co-signer rows ✗ (or timed out) but "v0, wallet is fee payer, another key already signed" ✓ in both → (c), if T9b passed.
 3. Neither shape works in a wallet → keep dealer-first with the per-buy cap (`DEALER_MAX_BUY_USD`), as written in the T9 FAIL plan.

@@ -15,7 +15,8 @@
     "relay:key": "tsx relay/keygen.ts",
     "t6": "tsx src/t6-private-dealer-trade.ts",
     "t7": "tsx src/t7-dealer-reads-payment.ts",
-    "t9": "tsx src/t9-atomic-settlement.ts"
+    "t9": "tsx src/t9-atomic-settlement.ts",
+    "t9b": "tsx src/t9b-member-pays-fee.ts"
   },
   "dependencies": {
     "@gloamtrade/sdk": "^0.11.1",

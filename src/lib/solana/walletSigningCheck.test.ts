@@ -19,11 +19,11 @@ async function honestWallet(keys: CryptoKeyPair, wire: Uint8Array): Promise<Uint
 
 describe("wallet signing check", () => {
   for (const version of [0, 1] as const) {
-    it(`v${version}: a wallet that signs and changes nothing passes, as payer and as co-signer`, async () => {
+    it(`v${version}: a wallet that signs and changes nothing passes, as payer, as co-signer, and as payer after another signer`, async () => {
       const walletKeys = await generateKeyPair();
       const wallet = await getAddressFromPublicKey(walletKeys.publicKey);
       const dealerKeys = await generateKeyPair();
-      for (const role of ["payer", "cosigner"] as const) {
+      for (const role of ["payer", "cosigner", "payer-cosigned"] as const) {
         const sent = await buildSigningTest(version, role, wallet, lifetime, dealerKeys);
         expect(sent.messageBytes[0]! & 0x7f).toBe(version);
         const report = await inspectSigned(sent, await honestWallet(walletKeys, encodeWire(sent)), wallet);
@@ -31,6 +31,19 @@ describe("wallet signing check", () => {
       }
     });
   }
+
+  it("payer-cosigned: the wallet pays, the other key has signed and is a required signer", async () => {
+    const walletKeys = await generateKeyPair();
+    const wallet = await getAddressFromPublicKey(walletKeys.publicKey);
+    const dealerKeys = await generateKeyPair();
+    const dealer = await getAddressFromPublicKey(dealerKeys.publicKey);
+    const sent = await buildSigningTest(0, "payer-cosigned", wallet, lifetime, dealerKeys);
+    const signers = Object.keys(sent.signatures);
+    expect(signers[0]).toBe(wallet); // fee payer comes first
+    expect(signers).toContain(dealer);
+    expect(sent.signatures[wallet]).toBeNull();
+    expect(sent.signatures[dealer]).not.toBeNull();
+  });
 
   it("fails a wallet that returns the transaction unsigned", async () => {
     const walletKeys = await generateKeyPair();
