@@ -1,5 +1,5 @@
 // A07: the CoinGecko proxy only forwards listed calls, and never shows a key problem as data.
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { allowCgCall } from "@/lib/coingecko/allowlist";
 
 const SPYX = "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W";
@@ -33,13 +33,23 @@ describe("A07 CoinGecko proxy refuses paths outside the allowlist", () => {
 
 describe("A07 proxy route", () => {
   const fetchMock = vi.fn<typeof fetch>();
-  beforeEach(() => {
+  const stubEnv = () => {
     vi.stubEnv("NEXT_PUBLIC_SOLANA_RINGS_NETWORK", "devnet");
     vi.stubEnv("COINGECKO_PLAN", "pro");
     vi.stubEnv("COINGECKO_API_KEY", "test-key-not-real");
     vi.stubEnv("DEALER_SPREAD_BPS", "50");
     vi.stubEnv("QUOTE_TTL_SEC", "60");
     vi.stubEnv("PRICE_MAX_AGE_SEC", "300");
+  };
+  // Loading the route (and Next's server code) once can take over 5 s on a cold run; pay it here,
+  // under the same env, so the first test doesn't time out.
+  beforeAll(async () => {
+    stubEnv();
+    await import("@/app/api/cg/[...path]/route");
+    vi.unstubAllEnvs();
+  }, 30_000);
+  beforeEach(() => {
+    stubEnv();
     vi.stubGlobal("fetch", fetchMock);
     fetchMock.mockReset();
   });

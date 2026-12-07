@@ -1,0 +1,195 @@
+{
+  "test": "t9-atomic-settlement",
+  "question": "Can the club's Squads-approved payment and the dealer's private delivery settle atomically in one transaction?",
+  "verdict": "BLOCKED",
+  "finding": "Stopped: WalletError: WALLET_BUILD_TRANSFER {\"code\":\"WALLET_BUILD_TRANSFER\",\"causeCodes\":[\"WALLET_CREATE_TRANSFER\",\"WALLET_INSUFFICIENT_BALANCE\"]}\n    ↳ caused by WalletError: WALLET_CREATE_TRANSFER {\"code\":\"WALLET_CREATE_TRANSFER\",\"causeCodes\":[\"WALLET_INSUFFICIENT_BALANCE\"]}\n    ↳ caused by WalletError: WALLET_INSUFFICIENT_BALANCE {\"code\":\"WALLET_INSUFFICIENT_BALANCE\",\"details\":{\"requested\":\"1\",\"available\":\"0\"}}",
+  "started": "2026-12-07T10:34:02.073Z",
+  "finished": "2026-12-07T10:35:03.052Z",
+  "sdk": {
+    "spr": "0.9.0-alpha",
+    "gloam": "0.11.1",
+    "squads": "2.1.4"
+  },
+  "steps": [
+    {
+      "at": "2026-12-07T10:34:14.870Z",
+      "step": "private balances before",
+      "vaultLamports": "2600000",
+      "vaultTSPYx": "2857",
+      "dealerLamports": "15400000",
+      "dealerTSPYx": "99997143",
+      "paying": "500000",
+      "delivering": "1000"
+    },
+    {
+      "at": "2026-12-07T10:34:29.003Z",
+      "step": "club proposal approved by both members, not executed",
+      "index": "6",
+      "createPath": "direct",
+      "approvals": [
+        "https://solscan.io/tx/416YGQg8h9NKTg8qXvHw2MrfhoFbkhr8a3CkX6ni4M54QFyuWVXdPppSRUXf9bCEDD7VsQZdbH9S5dm6wMtXxwzs?cluster=devnet",
+        "https://solscan.io/tx/4JB2pVcYDVUXKwMh979EhLVTtotKJYxqo6qutgk5Q5qmFAgfUqtmxfu3cqZCsTS1vDdf3QYRsVLVVPVWYURGX8Px?cluster=devnet"
+      ]
+    },
+    {
+      "at": "2026-12-07T10:34:30.113Z",
+      "step": "dealer read the approved payment (T7)",
+      "proposalStatus": "Approved",
+      "innerPrograms": [
+        "ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW"
+      ],
+      "seen": "500000",
+      "nullifiers": [
+        "0f74f4bdbd3e1661be0910c436e216c5f49734ee2f2dfb186bfaa47a7a9990e7"
+      ],
+      "secondsToExpiry": 18446744071912913000
+    },
+    {
+      "at": "2026-12-07T10:34:31.619Z",
+      "step": "serialized sizes",
+      "sizes": [
+        {
+          "variant": "v1 (the SDK's format), compute limit in message config",
+          "bytes": 1208,
+          "limit": 4096,
+          "fits": true
+        },
+        {
+          "variant": "v1 + address lookup table",
+          "bytes": null,
+          "limit": 4096,
+          "fits": false,
+          "note": "not possible: a version 1 message carries no address table lookups (kit: V1TransactionMessage = InstructionWithoutLookupTables)"
+        },
+        {
+          "variant": "v0, ComputeBudget SetComputeUnitLimit instruction",
+          "bytes": 1237,
+          "limit": 1232,
+          "fits": false
+        },
+        {
+          "variant": "v0 + lookup table of the Squads execute accounts (7)",
+          "bytes": 1054,
+          "limit": 1232,
+          "fits": true
+        },
+        {
+          "variant": "v0 + lookup table of every non-signer account (8)",
+          "bytes": 1023,
+          "limit": 1232,
+          "fits": true
+        }
+      ],
+      "parts": {
+        "deliveryAloneAsBuiltBySdk": 899,
+        "executeAloneV1": 455,
+        "executeAloneV0": 484,
+        "deliveryInstructions": [
+          {
+            "program": "ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW",
+            "accounts": 7,
+            "dataBytes": 614
+          }
+        ],
+        "executeAccounts": 9
+      }
+    },
+    {
+      "at": "2026-12-07T10:34:32.445Z",
+      "step": "simulated compute (sigVerify off)",
+      "combined": {
+        "err": null,
+        "unitsConsumed": 304460,
+        "logTail": []
+      },
+      "deliveryAlone": {
+        "err": null,
+        "unitsConsumed": 139219,
+        "logTail": []
+      },
+      "executeAlone": {
+        "err": null,
+        "unitsConsumed": 163632,
+        "logTail": []
+      },
+      "limit": 1400000
+    },
+    {
+      "at": "2026-12-07T10:34:32.657Z",
+      "step": "attack A1: delivery removed, dealer's signature reused",
+      "dealerSigValidOnStrippedMessage": false,
+      "refused": true,
+      "rpcRefusal": "Error: sendTransaction: {\"code\":-32002,\"message\":\"Transaction simulation failed: Transaction did not pass signature verification\",\"data\":{\"accounts\":null,\"err\":\"SignatureFailure\",\"fee\":null,\"innerInstructions\":null,\"loadedAccountsDataSize\":0,\"loadedAddresses\":null,\"logs\":[],\"postBalances\":null,\"postTokenBalances\":null,\"preBalances\":null,\"preTokenBalances\":null,\"replacementBlockhash\":null,\"returnData\":null,\"unitsConsumed\":0}}"
+    },
+    {
+      "at": "2026-12-07T10:34:32.913Z",
+      "step": "attack A2: execute removed (club takes delivery without paying), dealer's signature reused",
+      "dealerSigValidOnStrippedMessage": false,
+      "refused": true,
+      "rpcRefusal": "Error: sendTransaction: {\"code\":-32002,\"message\":\"Transaction simulation failed: Transaction did not pass signature verification\",\"data\":{\"accounts\":null,\"err\":\"SignatureFailure\",\"fee\":null,\"innerInstructions\":null,\"loadedAccountsDataSize\":0,\"loadedAddresses\":null,\"logs\":[],\"postBalances\":null,\"postTokenBalances\":null,\"preBalances\":null,\"preTokenBalances\":null,\"replacementBlockhash\":null,\"returnData\":null,\"unitsConsumed\":0}}"
+    },
+    {
+      "at": "2026-12-07T10:34:35.508Z",
+      "step": "combined transaction landed",
+      "tx": "https://solscan.io/tx/5NPnuM9xBTpQB7BkboBAnG3nX7oXVjutbADdGTVmvWMes4iwNHAGvvRdypiSZSQ8uki76oakVdN2YYTkNs1kWJLP?cluster=devnet",
+      "variant": "v1 (the SDK's format), compute limit in message config",
+      "bytes": 1208
+    },
+    {
+      "at": "2026-12-07T10:34:39.772Z",
+      "step": "private balances after (synced at the landing slot)",
+      "vaultLamports": "2100000",
+      "vaultTSPYx": "3857",
+      "dealerLamports": "15900000",
+      "dealerTSPYx": "99996143",
+      "deltas": {
+        "vaultTSPYx": "1000",
+        "vaultLamports": "-500000",
+        "dealerTSPYx": "-1000",
+        "dealerLamports": "500000"
+      },
+      "landed": {
+        "computeUnitsConsumed": 304460,
+        "feeLamports": 10000,
+        "mintInAccounts": false,
+        "tokenBalanceChanges": 0
+      }
+    },
+    {
+      "at": "2026-12-07T10:34:49.711Z",
+      "step": "attack B set up: second proposal approved and read, combined transaction signed, not sent",
+      "index": "7",
+      "seen": "500000",
+      "sharedNullifiers": 1
+    },
+    {
+      "at": "2026-12-07T10:34:56.225Z",
+      "step": "club spent the same notes first (vault → vault)",
+      "execute": "https://solscan.io/tx/53WUK3LvNXx1rtD8RcYu7akkpUiQWX5AymjcgGWetFxynzxyRkBswHuqVXgD1rkYqxnFxWzh8HsvCdtuDFArLtHH?cluster=devnet"
+    },
+    {
+      "at": "2026-12-07T10:35:02.860Z",
+      "step": "attack B: notes spent before the combined transaction was sent",
+      "ran": true,
+      "refused": true,
+      "signature": "2BgfxtCLm5eNpc75UossVPHzFjDFHQrcgiVwm2euimtkXJ5gnn96RpiULXdyYiyr1HjyUosY4UeqWq6mLyKa26nn",
+      "onChain": {
+        "slot": 530433937,
+        "err": {
+          "InstructionError": [
+            0,
+            {
+              "Custom": 7043
+            }
+          ]
+        }
+      },
+      "combined": "https://solscan.io/tx/2BgfxtCLm5eNpc75UossVPHzFjDFHQrcgiVwm2euimtkXJ5gnn96RpiULXdyYiyr1HjyUosY4UeqWq6mLyKa26nn?cluster=devnet",
+      "dealerTSPYxBefore": "99996143",
+      "dealerTSPYxAfter": "99996143",
+      "dealerKeptTSPYx": true,
+      "dealerLamportsUnchanged": true,
+      "vaultTSPYxUnchanged": true
+    }
+  ]
+}
