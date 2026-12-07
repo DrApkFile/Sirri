@@ -79,3 +79,21 @@ export function parseUsdInput(text: string): Result<bigint> {
   if (micro <= 0n) return refuse("AMOUNT_NOT_POSITIVE", "amount must be above zero");
   return accept(micro);
 }
+
+/** The exact decimal text of a price ("150.12"). Display only. */
+export function usdPriceText(p: UsdPrice): string {
+  if (p.exponent === 0) return p.mantissa.toString();
+  const digits = p.mantissa.toString().padStart(p.exponent + 1, "0");
+  return `${digits.slice(0, digits.length - p.exponent)}.${digits.slice(digits.length - p.exponent)}`;
+}
+
+/** Base units from a user-typed token amount ("0.25" SOL → 250000000). Refuses more decimals than the token has. */
+export function parseTokenInput(text: string, decimals: number): Result<bigint> {
+  const m = /^(\d{1,12})(?:\.(\d+))?$/.exec(text.trim());
+  if (m === null) return refuse("AMOUNT_NOT_POSITIVE", `not an amount: ${text}`);
+  const frac = m[2] ?? "";
+  if (frac.length > decimals) return refuse("AMOUNT_TOO_SMALL", `at most ${decimals} decimal places`);
+  const base = BigInt(m[1] ?? "0") * 10n ** BigInt(decimals) + BigInt(frac.padEnd(decimals, "0"));
+  if (base <= 0n) return refuse("AMOUNT_NOT_POSITIVE", "amount must be above zero");
+  return accept(base);
+}

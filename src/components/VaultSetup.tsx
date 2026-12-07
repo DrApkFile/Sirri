@@ -49,7 +49,7 @@ export function VaultSetup({ club, seed }: { club: StoredClub; seed: Uint8Array 
   return (
     <section className="card">
       <h2>Finish setting up the club</h2>
-      <p className="muted">The club&apos;s private account must be registered before anyone can pay it privately. Members approve it like any other proposal.</p>
+      <p className="muted">The club&apos;s private account must be registered before anyone can pay it privately. Members vote on it like any other club decision.</p>
       {view.kind === "loading" ? <p className="muted">Checking setup…</p> : null}
       {view.kind === "working" ? <p className="muted">{view.step}</p> : null}
       {view.kind === "error" ? (
@@ -110,7 +110,7 @@ function SetupStep({ state, me, onAct }: { state: SetupState; me: string | undef
         );
       }
       if (state.status === "executed") return <p className="muted">Setup ran. The registry can take a minute to show it; check again shortly.</p>;
-      return <p className="notice">Setup proposal is {state.status}. This needs a human: ask the club creator.</p>;
+      return <p className="notice">The setup vote is {state.status}. This needs a human: ask the club creator.</p>;
     }
   }
 }
@@ -148,7 +148,7 @@ export async function runSetupStep(
     return signAndSend(ctx.connection, member, ixs, signTransaction);
   }
   const exec = await squads.buildExecute(ctx.connection, ctx.multisigPda, setup.SETUP_INDEX, member);
-  if (exec.lookupTableAccounts.length > 0) throw new Error("Setup proposal uses lookup tables; it isn't the one Sirri builds.");
+  if (exec.lookupTableAccounts.length > 0) throw new Error("The setup vote isn't the one Sirri builds, so it wasn't run.");
   const topUp = (await ctx.connection.getBalance(ctx.vaultPda, "confirmed")) < setup.VAULT_SETUP_LAMPORTS ? [setup.fundVault(member, ctx.vaultPda)] : [];
   return signAndSend(ctx.connection, member, [...topUp, ...exec.instructions], signTransaction);
 }

@@ -74,3 +74,40 @@ export function nextSetup(state: ClubSetupState, to: ClubSetupState): Result<Clu
   }
   return accept(to);
 }
+
+// Atomic buys (D7). A `failed` settlement moved nothing on either side. `unknown` (sent, not
+// seen by its blockhash's expiry) has no edge back to signing: only the chain moves it.
+export type SettlementState = "quoted" | "bound" | "approved" | "signed" | "settled" | "failed" | "unknown" | "expired" | "refused";
+export type SettlementEvent =
+  | "quote_attached" // proposal created and the quote bound to it
+  | "threshold_reached"
+  | "dealer_signed" // the dealer returned its signed transaction
+  | "landed"
+  | "failed_on_chain"
+  | "send_outcome_unknown"
+  | "observed_landed"
+  | "observed_absent" // blockhash expired and the signature was never seen
+  | "quote_expired"
+  | "dealer_refused";
+
+const SETTLEMENT: Readonly<Record<SettlementState, Partial<Record<SettlementEvent, SettlementState>>>> = {
+  quoted: { quote_attached: "bound", quote_expired: "expired" },
+  bound: { threshold_reached: "approved", quote_expired: "expired" },
+  approved: { dealer_signed: "signed", dealer_refused: "refused", quote_expired: "expired" },
+  signed: { landed: "settled", failed_on_chain: "failed", send_outcome_unknown: "unknown" },
+  unknown: { observed_landed: "settled", observed_absent: "failed" },
+  failed: { dealer_signed: "signed" },
+  settled: {},
+  expired: {},
+  refused: {},
+};
+
+export function nextSettlement(state: SettlementState, event: SettlementEvent): Result<SettlementState> {
+  const to = SETTLEMENT[state][event];
+  if (to === undefined) return refuse("TRANSITION_NOT_ALLOWED", `settlement: ${event} not allowed from ${state}`);
+  return accept(to);
+}
+
+export function settlementEventsFrom(state: SettlementState): readonly SettlementEvent[] {
+  return Object.keys(SETTLEMENT[state]) as SettlementEvent[];
+}

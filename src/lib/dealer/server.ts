@@ -79,6 +79,13 @@ async function buildDealer(seed: Uint8Array, cfg: DealerConfig): Promise<Dealer>
   };
 }
 
+/** The dealer's public address, without building its Rings client. */
+export async function dealerAddress(secret: string): Promise<Result<Address>> {
+  const seed = parseDealerSeed(secret);
+  if (!seed.ok) return seed;
+  return accept((await createKeyPairSignerFromPrivateKeyBytes(seed.value.slice())).address);
+}
+
 let dealerOnce: Promise<Dealer> | undefined;
 
 /** Built once per process. A failed build is forgotten so the next request retries it. */
@@ -107,7 +114,7 @@ export function exclusive<T>(work: () => Promise<T>): Promise<T> {
   return run;
 }
 
-async function syncDealer(dealer: Dealer): Promise<void> {
+export async function syncDealer(dealer: Dealer): Promise<void> {
   await syncWallet({ client: dealer.client, wallet: dealer.wallet, keys: dealer.keys, config: { retry: DEALER_SYNC_RETRY } });
 }
 
@@ -222,3 +229,4 @@ export async function sendDelivery(dealer: Dealer, delivery: SignedDelivery): Pr
     await new Promise((r) => setTimeout(r, STATUS_POLL_MS));
   }
 }
+

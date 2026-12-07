@@ -1,6 +1,6 @@
 # STATUS
 
-Updated: 7 Dec 2026 (T9b PASS recorded; wallet test page moved onto the club-creation signing path, flipped-order row added). Deadline: 15 Dec 2026 23:59 UTC.
+Updated: 7 Dec 2026 (D7 atomic settlement decided and built into the buy screen; D8 shares ledger; Add money with Gloam). Deadline: 15 Dec 2026 23:59 UTC.
 Every session: read `CLAUDE.md` + this file, do the first unchecked task in the queue, then update this file, commit and push.
 
 ## Done
@@ -11,7 +11,14 @@ In code, `npm run gate` passing (typecheck, tests, `next build`).
 - Vendored Gloam relay routes in Next. `src/lib/solanaRings`, `src/app/api/solana/*`
 - Create club: Squads multisig, club key, invite link, vault funded for setup rent, vault registration via proposal #1 (create form + `VaultSetup` card on the club page, which checks proposal #1 is exactly this club's registration). `src/lib/club/setup.ts`
 - Join by invite; club key kept in the browser only (A10 test). `src/lib/club`
-- Dashboard: vault private balance decrypted in the browser, valued with CoinGecko, attribution. No shares yet.
+- Dashboard: vault private balance decrypted in the browser, valued with CoinGecko, attribution, member shares, add money, buys. Loading moved to `src/lib/club/snapshot.ts`; a refresh keeps the cards on screen.
+- **D7 decided (7 Dec):** atomic settlement, option (c), recorded in DECISIONS, PRD (§3.3, §7, §10 A11/A12, "never: atomic RFQ" replaced), BUILD_CONTRACT, CLAIMS (C9, C10), THREAT_MODEL (A8–A12), FAILURE_MODES (F9 closed for atomic buys, F15–F19), ATOMIC_SETTLEMENT, REALITY_SPIKES (W1: the owner's Solflare run). Dealer-first stays as the documented fallback.
+- **Add money with Gloam** (`src/lib/club/contribute.ts`, `src/components/contribute/AddMoney.tsx`): opens the member's Gloam account with the wallet adapter (one message signature), registers it (relay pays), tops it up from the wallet only if short, pays the vault privately, then records the share. A landed payment whose share isn't recorded is kept in the browser with a "Record my share" button (F19).
+- **Member shares, D8** (`src/core/shares.ts`, `src/lib/club/ledger.ts`, `ledgerClient.ts`, `src/app/api/ledger/[id]`, `src/components/Shares.tsx`): one AES-GCM entry per contribution, key and ledger id derived from the club key; the server stores ciphertext only (in memory, `durable: false`), appending only at the next position. Every reader checks every entry: the payment's amount against the vault's own decrypted history (`privateTransactions()`), the arithmetic chain, no double claims, price age. Units at the club's value just before the payment (value after minus the payment at the same price; rounding favours the club).
+- **Buy screen with atomic settlement** (`src/components/buy/*`, `src/lib/club/buy.ts`): price with CoinGecko as referee (the dealer's CoinGecko prices and times next to this browser's own CoinGecko read, the fee, what the club pays and gets); propose the club's private payment + approve (one or two wallet prompts) and attach the quote (`/api/dealer/bind`); other members see the attached terms and approve; "Complete the buy": `/api/dealer/settle` (guard `checkSettlement`, T7 read, delivery, execute, the club's lookup table created by the dealer on first use, compose v0 with the member paying, simulate, dealer signs first, self-check), the browser checks it (A11) and decrypts the delivery with the club key (must be exactly the quoted units), the wallet signs through the adapter, a changed message is refused, send and poll; result with Solscan link and what outsiders see.
+- Plain words in the UI: no "proposal", "notes" or "lamports" in visible copy (setup screens too); refusals show plain text with the technical detail folded under "Details".
+- Tests: 211 in 21 files (64 new: shares, ledger sealing, ledger store, settlement guard, settlement check A11 incl. wallet edits, settlement states, money helpers). `npm run gate` passes.
+- **Server smoke test (7 Dec, `next start`, devnet, read-only, nothing signed or sent):** a real quote came back with the dealer's address and CoinGecko prices (SPYx $723.86, SOL $60.70); attach refused a missing proposal and a forged quote signature; settle refused an unattached buy; the ledger answered empty with `durable: false`; the lookup-table scan (authority at offset 22) found T9b's table by its authority on devnet.
 - Dealer: signed single-use quotes; delivery reads the payment from the approved, unexecuted proposal (T7 port: `transactDecode.ts`, `preview.ts`, `server.ts`), guard incl. `PAYMENT_EXPIRING` and `VAULT_NOT_REGISTERED`, delivers privately, 200/202/502 (A05, A06 tests).
 - Evidence tooling: `verify:privacy` (A09), `record:run` (G1 record, checks every signature on chain), `dealer:check` (read-only dealer pre-flight).
 - Live-run checklist: `docs/LIVE_RUN.md`.
@@ -31,6 +38,8 @@ Read-only checks run against devnet from this repo:
 ## Proven by spike only
 Devnet unless stated; details in `docs/REALITY_SPIKES.md`.
 
+Wallet (W1, owner's run of `/dev/wallet-signing`, Solflare, Devnet, 7 Dec): with another signature present the message comes back unchanged; as the only signer Solflare changes it; v1 can't reach the wallet. Phantom untested. No transaction (nothing was sent).
+
 | Spike | What | Tx |
 |---|---|---|
 | T1 | Squads vault owns a Rings balance; pays out only after the vote | [execute](https://solscan.io/tx/3j7eRM2gE3DzC7Lf83khhcukPZWPqnR6Rk6dZLPHXaG48aNiaYbT2gqPG77Wf3JJ5ZeGWogxaysfsyfpqrGs5PaW?cluster=devnet) |
@@ -44,38 +53,37 @@ Devnet unless stated; details in `docs/REALITY_SPIKES.md`.
 | T7 | Dealer reads its exact payment from an approved, unexecuted proposal | [execute](https://solscan.io/tx/4ReQYGkF6MsnsW35TtBKzjMdB9MwBgygYTTskuoxJcxn1b8HtwLUZVJd5QoF4Es2s2DuHY7ni3pxJjozcV3uaTAj?cluster=devnet), `evidence/spikes/t7-dealer-reads-payment.json` |
 
 ## Not built
-- Contribute ("Add money with Gloam") and member shares (units ledger).
-- Private buy screen: quote display, propose payment, approve, call deliver, execute.
-- Generic proposal approve/execute UI (only setup has one).
-- CoinGecko P0s: fair-price referee, pre-vote vetting with liquidity cap, theme discovery.
-- Shared store for single-use sets (Neon Postgres).
+- Cancel for a buy that can't settle (dealer restart lost its attachment, window passed): the approved payment stays approved; the UI never offers to run it alone, but nothing removes it either.
+- CoinGecko P0s still open: pre-vote vetting with liquidity cap, theme discovery. (The referee is in the buy screen.)
+- Shared store for single-use sets, attachments and the ledger (Neon Postgres).
 - `/community` page.
 - Cash-out; mainnet proof run.
 - README, screenshots, submission.
 
 ## Open problems
 1. **SECRETS LEAKED (7 Dec):** `.env.local.` (trailing dot, which the old `.gitignore` missed) was committed in `debe3df` and pushed to the public repo. It holds `HELIUS_API_KEY`, `GLOAM_SOLANA_RELAYER_SECRET`, `COINGECKO_API_KEY`, `DEALER_SECRET`, `DEALER_QUOTE_SECRET`. Untracked and `.gitignore` fixed locally; **history still contains it, and every one of these must be rotated.** Rotating the dealer means a new dealer that must be registered, funded and given tSPYx inventory.
-2. The live run (task 4) can only do step 1 until the contribute and buy screens (task 3) exist.
-3. F9 residual risk: the club can fail to execute after delivery (e.g. spends the same notes first). Atomic settlement removes it, and T9 passed in full (C included), but the app is still dealer-first until the switch (task 2, `docs/ATOMIC_SETTLEMENT.md`).
-11. **Owner decision:** `PRD.md` ("Never in this build: atomic RFQ") and `BUILD_CONTRACT.md` ("No atomic RFQ in v1") rule out the atomic switch. The PRD and contract must be changed by the owner before app code moves to atomic settlement (`docs/ATOMIC_SETTLEMENT.md`).
-12. The T9 spike kit runs from `~/Downloads/sirri-spikes` (state, keys, `.env`), not the repo's `spikes/`; the repo copy of `t9-atomic-settlement.ts` is the source, keep the two in step. Both T9 evidence files are in `evidence/spikes/`.
-14. **Wallet signing (7 Dec):** in Solflare the old test page hung on "Estimated balance changes" on every row, even wallet-pays; club creation signs fine. Cause: the page's signing path (raw Wallet Standard call with `chain`, kit bytes, v1), not the wallet. Page now uses the club-creation path; **rerun pending** (Solflare, Phantom). v1 can't use that path (web3.js 1.99 can't serialize v1), which counts against option (a). **Don't change the app's buy flow until the rerun passes.**
-13. Fixed: `tests/adversarial/cg-proxy.test.ts` timed out twice in the gate (cold route import of 6–9 s against the 5 s per-test limit); the route is now loaded once in a `beforeAll` with a 30 s limit.
+2. **Nothing new has run in a wallet yet.** Add money, shares and the atomic buy are built and unit-tested, and the server routes were smoke-tested read-only; the first real run is task 4. Unproven until then: the Gloam SDK with the wallet adapter in the browser, the club table being created by the dealer, the app's settlement size with the System program left out of the table (estimate ≈1,116 B), the club-side delivery decrypt on a live settlement, and the shares ledger on real payments.
+3. **Owner: set `QUOTE_TTL_SEC=300` in `.env.local`** (it is 60). The price must last while the browser builds the payment proof and the wallet signs; `.env.example` now says 300.
 4. Setup is stuck if proposal #1 is rejected or cancelled; the UI says it needs a human.
-5. A `failed` delivery keeps the quote and proposal used; the club must cancel and re-propose.
-6. Single-use sets are in memory: one `next start` process only (F7) until task 6.
+5. Fallback only: a `failed` dealer-first delivery keeps the quote and proposal used. Atomic buys don't have this (a failed settlement moved nothing and can be signed again).
+6. In memory, one `next start` process (F7, F16, F18): used quotes, attachments, issued settlements and the shares ledger. A restart loses the ledger (the vault's money is safe) and strands attached buys. Task 6.
 7. T8: an SPL-asset transfer's proposal shape is unconfirmed against the dealer's shape check.
 8. The dashboard hides the setup card when loading fails (e.g. CoinGecko down).
-9. UI not checked at 390 px since the setup screens were added.
-10. `/api/dealer/deliver` sets `maxDuration = 300`; the Vercel plan's limit is unchecked (task 10).
+9. UI not checked at 390 px since the setup screens; the new cards (shares, add money, buys) aren't either.
+10. `/api/dealer/deliver` and `/api/dealer/settle` set `maxDuration = 300`; the Vercel plan's limit is unchecked (task 10).
+12. The T9 spike kit runs from `~/Downloads/sirri-spikes` (state, keys, `.env`), not the repo's `spikes/`; the repo copies are the source, keep the two in step.
+14. **Phantom is untested** (W1 is Solflare only). The app refuses a changed message, so a wallet that edits shows `SETTLEMENT_TX_CHANGED` and nothing is sent.
+15. Shares: a member can claim another member's payment first (visible to the club, A12), and the ledger server can withhold the newest entries (A11). The price in an entry is the contributor's CoinGecko read and can't be re-checked later.
+16. Two settlements for different clubs signed close together may pick the same dealer notes: at most one lands; the other fails on chain and costs its member the fee (F17).
 
 ## Task queue
 - [x] 1. Write `docs/LIVE_RUN.md` and `scripts/record-run.ts` (plus `dealer:check`).
-- [ ] 2. **Choose the atomic signing path.** T9 and T9b are PASS (7 Dec). **Owner:** (i) restart `npm run dev`, open `/dev/wallet-signing` in Solflare (Devnet) and Phantom; on every row press "Simulate first", then "Ask the wallet to sign", and note ✓/✗/timed out/error. Start with the control row: if it doesn't sign, the page still differs from club creation. On the "wallet signs FIRST" row also press "Server: check, co-sign, simulate", then "Send on devnet", and note the signature. The v1 rows should fail before the wallet (serialization error); (ii) decide on the PRD/BUILD_CONTRACT change (open problem 11). Then: record the wallet results in `REALITY_SPIKES.md`, and pick (b), (c), (c) flipped, or dealer-first per `docs/ATOMIC_SETTLEMENT.md`. The buy flow does not change before the wallet rerun passes.
-- [ ] 3. **"Add money with Gloam", member shares, and the buy screen.** Contribute with `@gloamtrade/sdk` against our `/api/solana/*` (see `spikes/src/t4-gloam-pays-vault.ts`), shares (units) via `src/core/units.ts`. Buy screen: propose a buy with the CoinGecko quote shown, approve, dealer delivers, execute. Build it for whichever way T9 lands (atomic: one "settle" step that the dealer builds and a member co-signs, per `docs/ATOMIC_SETTLEMENT.md`; dealer-first: deliver then execute, with the per-buy cap).
-- [ ] 4. **Full live devnet run (owner in the browser)**, all steps of `docs/LIVE_RUN.md`: create a club with vault registration; private SOL into the vault; quote, propose, approve; settle (or deliver then execute). Record with `npm run record:run`; A09 on the buy legs.
-- [ ] 5. **CoinGecko P0s.** Fair-price referee (quote shows CoinGecko source, price time, spread % next to the live CoinGecko price before members approve). Pre-vote check with `src/core/vetting.ts` using onchain info, top_holders and token pools liquidity (missing = "unknown", never "safe"); dealer refuses quotes over a set share of pool liquidity. Theme discovery from the xStocks/RWA endpoints and `/coins/categories`. Verify each endpoint's path and response shape against CoinGecko's docs first, allowlist the new paths, add tests.
-- [ ] 6. **Neon Postgres** (Vercel integration, `DATABASE_URL` server-only): used-quote and filled-proposal sets with unique constraints; only bookkeeping and opt-in public data, never keys or holdings. Update DECISIONS, THREAT_MODEL, FAILURE_MODES F7.
+- [x] 2. **Choose the atomic signing path.** Done 7 Dec: D7, option (c), from T9/T9b and the owner's Solflare run (W1). Was: T9 and T9b are PASS (7 Dec). **Owner:** (i) restart `npm run dev`, open `/dev/wallet-signing` in Solflare (Devnet) and Phantom; on every row press "Simulate first", then "Ask the wallet to sign", and note ✓/✗/timed out/error. Start with the control row: if it doesn't sign, the page still differs from club creation. On the "wallet signs FIRST" row also press "Server: check, co-sign, simulate", then "Send on devnet", and note the signature. The v1 rows should fail before the wallet (serialization error); (ii) decide on the PRD/BUILD_CONTRACT change (open problem 11). Then: record the wallet results in `REALITY_SPIKES.md`, and pick (b), (c), (c) flipped, or dealer-first per `docs/ATOMIC_SETTLEMENT.md`. The buy flow does not change before the wallet rerun passes.
+- [x] 3. **"Add money with Gloam", member shares, and the buy screen.** Built 7 Dec (atomic, D7; shares per D8); unit-tested and smoke-tested read-only, not yet run in a wallet (task 4). Was: Contribute with `@gloamtrade/sdk` against our `/api/solana/*` (see `spikes/src/t4-gloam-pays-vault.ts`), shares (units) via `src/core/units.ts`. Buy screen: propose a buy with the CoinGecko quote shown, approve, dealer delivers, execute. Build it for whichever way T9 lands (atomic: one "settle" step that the dealer builds and a member co-signs, per `docs/ATOMIC_SETTLEMENT.md`; dealer-first: deliver then execute, with the per-buy cap).
+- [ ] 4. **Full live devnet run (owner in the browser).** First set `QUOTE_TTL_SEC=300` in `.env.local`, rebuild, `next start`. Then, in Solflare: create a 2-member club (setup finishes from the club page); each member **Add money** (note both payment signatures; shares must show both, checked); **Buy for the club**: get a price, check the referee, propose; the second member approves; **Complete the buy** (note the signature, the table address and the transaction size on Solscan). Update `docs/LIVE_RUN.md` for these steps first. Record with `npm run record:run`; A09 on the settlement; then C9 in the app and C2/C5 can move. Repeat the buy in Phantom if available.
+- [ ] 5. **CoinGecko P0s.** Fair-price referee: done in the buy screen (7 Dec); check it in task 4. Pre-vote check with `src/core/vetting.ts` using onchain info, top_holders and token pools liquidity (missing = "unknown", never "safe"); dealer refuses quotes over a set share of pool liquidity. Theme discovery from the xStocks/RWA endpoints and `/coins/categories`. Verify each endpoint's path and response shape against CoinGecko's docs first, allowlist the new paths, add tests.
+- [ ] 6. **Neon Postgres** (Vercel integration, `DATABASE_URL` server-only): used-quote and filled-proposal sets, quote attachments and issued settlements, and the shares ledger's ciphertexts (append at the next position as a unique constraint); only bookkeeping, ciphertext and opt-in public data, never keys or holdings. Update DECISIONS, THREAT_MODEL, FAILURE_MODES F7, F16, F18.
+- [ ] 6b. **Cancel a stranded buy**: a Squads cancel vote for an approved buy that can no longer settle (no attachment, window passed), offered on the buy card.
 - [ ] 7. **`/community` page**: exposed top holders of a normal token (CoinGecko, shortened addresses, attribution); opt-in listed clubs (signed message from a member wallet; store only multisig, name, theme; show name, theme, member count, age, number of private txs; holdings always "Private"; no performance); live activity feed without assets or amounts; trending themes and new clubs. Tests: never renders a holdings figure; unsigned or non-member listing refused; data errors show "—".
 - [ ] 8. **Cash-out** (redeem units at NAV) and the **mainnet proof payment** from gloam.trade into a club vault.
 - [ ] 9. **Submission**: README sections, 2–4 screenshots, demo script, every page at 390 px, pre-submit audit.

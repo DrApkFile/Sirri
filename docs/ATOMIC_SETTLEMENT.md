@@ -11,7 +11,20 @@ This is not an RFQ swap: the dealer builds one transaction that holds the club's
 - **The dealer's pre-signature locks the message.** Any wallet edit after the dealer signed voids the dealer's signature, so an edited transaction cannot land. The browser also compares the wallet's returned message with the one it sent, byte for byte, and refuses to send a changed one.
 - **Why not (a):** v1 can't pass through web3.js 1.99 or the wallet adapter (W1).
 - **Why not (b)** (dealer pays the fee): it also passed in the wallet, but (c) leaves the dealer paying nothing for a buy that never gets sent, and T9b proved it on chain.
-- **The table:** one per club, created by the dealer (dealer pays rent, dealer is the authority) lazily on the club's first buy. It holds only accounts that are the same for every buy of that club: the multisig, the vault, the Rings pool accounts the transaction already names and the System program. Never the two per-buy proposal PDAs, never a mint. T9b measured this shape at 1,085 of 1,232 B.
+- **The table:** one per club, created by the dealer (dealer pays rent, dealer is the authority) lazily on the club's first buy. It holds only accounts that are the same for every buy of that club: the multisig, the vault and the Rings pool accounts the transaction already names. Never the two per-buy proposal PDAs, never a mint, and never any address the app knows as a mint, which includes the System program (Rings files SOL under its address). T9b measured its table (which did hold the System program) at 1,085 of 1,232 B; leaving the System program out costs about 31 B more, an estimate until the app's first settlement is measured.
+
+## In the app (built 7 Dec, not yet run end to end)
+| Step | Where |
+|---|---|
+| Price with CoinGecko as referee | `POST /api/dealer/quote` (now also returns the dealer's address and the CoinGecko prices), `src/components/buy/QuoteReferee.tsx` |
+| Propose the club's private payment + the proposer's approval (one or two wallet prompts), then attach the quote | `src/lib/club/buy.ts` (`buildBuyProposal`, `attachQuote`), `POST /api/dealer/bind`, guard `checkBinding` |
+| Other members see the attached terms and approve | `GET /api/dealer/bind`, `src/components/buy/OpenBuys.tsx` |
+| Dealer: guard (`checkSettlement`), T7 read, delivery, execute, club table, compose, simulate, sign first | `POST /api/dealer/settle`, `src/lib/dealer/settle.ts`, `settleServer.ts`, `table.ts`, `settleIssue.ts` |
+| Browser check before the wallet (A11), including the delivery decrypted with the club key to exactly the quoted units | `src/lib/dealer/settleCheck.ts`, `src/lib/club/buy.ts` (`requestCheckedSettlement`) |
+| Wallet signs through the adapter; a changed message is refused; send and poll | `src/lib/solana/browser.ts` (`signPresigned`, `sendSigned`) |
+| Result with Solscan link and what outsiders see | `src/components/buy/SettleResult.tsx` |
+
+The dealer runs its own composition through the member's check before returning it. While a signed settlement's blockhash is live, the same member gets the same transaction back and anyone else gets `SETTLEMENT_PENDING`. Attachments and issued settlements are in memory (F7, F16).
 
 ## What T9 showed (devnet, 7 Dec 2026)
 - One version 1 transaction: compute limit in the message config, Squads `vaultTransactionExecute` (a member executes), then the dealer's Rings delivery. Fee payer: the dealer. **1,208 B of 4,096. 304,460 CU used. Fee 10,000 lamports (two signatures).** No mint in the account list; 0 token-balance changes. Private balance deltas correct on both sides. [Combined tx](https://solscan.io/tx/5NPnuM9xBTpQB7BkboBAnG3nX7oXVjutbADdGTVmvWMes4iwNHAGvvRdypiSZSQ8uki76oakVdN2YYTkNs1kWJLP?cluster=devnet)

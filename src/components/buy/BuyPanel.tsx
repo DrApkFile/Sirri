@@ -1,0 +1,137 @@
+"use client";
+// Start a buy (PRD §3.3 steps 1-3): get the dealer's price with CoinGecko as referee, then
+// propose the club's private payment, approve it, and attach the price to it.
+import { useState, type FormEvent, type ReactNode } from "react";
+import { PublicKey } from "@solana/web3.js";
+import { useWallet } from "@solana/wallet-adapter-react";
+import { attachQuote, buildBuyProposal, requestQuote, type QuoteOffer } from "@/lib/club/buy";
+import type { ClubSnapshot } from "@/lib/club/snapshot";
+import type { StoredClub } from "@/lib/club/store";
+import { TEST_MIRRORS } from "@/lib/dealer/inventory";
+import { browserConnection, signAndSend } from "@/lib/solana/browser";
+import { solscanTx } from "@/lib/network";
+import { REFUSAL_TEXT } from "@/components/refusalText";
+import { Refused } from "@/components/Refused";
+import { QuoteReferee } from "./QuoteReferee";
+
+type Phase =
+  | { kind: "form"; error?: ReactNode; signature?: string }
+  | { kind: "pricing" }
+  | { kind: "priced"; offer: QuoteOffer; error?: ReactNode }
+  | { kind: "working"; step: string }
+  | { kind: "proposed"; index: bigint; attached: boolean; note?: ReactNode };
+
+/** Leave a little time for the wallet before the price runs out. */
+const PROPOSE_MARGIN_SEC = 5;
+
+export function BuyPanel({ club, seed, snap, onProposed }: { club: StoredClub; seed: Uint8Array; snap: ClubSnapshot; onProposed: () => void }) {
+  const { publicKey, signTransaction } = useWallet();
+  const [phase, setPhase] = useState<Phase>({ kind: "form" });
+  const [assetMint, setAssetMint] = useState(TEST_MIRRORS[0]?.devnetMint ?? "");
+  const [usd, setUsd] = useState("");
+
+  async function getPrice(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setPhase({ kind: "pricing" });
+    try {
+      const offer = await requestQuote(club.multisig, assetMint, usd, [seed]);
+      setPhase(offer.ok ? { kind: "priced", offer: offer.value } : { kind: "form", error: <Refused code={offer.code} detail={offer.detail} /> });
+    } catch (err) {
+      setPhase({ kind: "form", error: err instanceof Error ? err.message : String(err) });
+    }
+  }
+
+  async function propose(offer: QuoteOffer) {
+    if (publicKey === null || signTransaction === undefined) return setPhase({ kind: "priced", offer, error: "Connect a member wallet first." });
+    if (Date.now() / 1000 > offer.quote.expiresAtSec - PROPOSE_MARGIN_SEC) return setPhase({ kind: "form", error: REFUSAL_TEXT.QUOTE_EXPIRED });
+    try {
+      const connection = browserConnection(window.location.origin);
+      setPhase({ kind: "working", step: "Preparing the club's private payment (this can take a minute)…" });
+      const built = await buildBuyProposal(connection, snap.client, snap.view, new PublicKey(club.multisig), publicKey, offer);
+      for (const [i, batch] of built.batches.entries()) {
+        setPhase({ kind: "working", step: `Approve in your wallet (${i + 1} of ${built.batches.length})…` });
+        const sent = await signAndSend(connection, publicKey, batch, signTransaction);
+        if (sent.kind !== "landed") {
+          const why = sent.kind === "failed" ? `It didn't go through: ${sent.error}.` : "We couldn't confirm it. Check Solscan before trying again.";
+          return setPhase({ kind: "form", error: why, signature: sent.signature });
+        }
+      }
+      setPhase({ kind: "working", step: "Attaching the price to the buy…" });
+      const attached = await attachQuote(offer, club.multisig, built.transactionIndex, [seed]);
+      setPhase({ kind: "proposed", index: built.transactionIndex, attached: attached.ok, ...(attached.ok ? {} : { note: <Refused code={attached.code} detail={attached.detail} /> }) });
+      onProposed();
+    } catch (err) {
+      const text = err instanceof Error ? err.message : String(err);
+      setPhase({ kind: "priced", offer, error: /user rejected|rejected the request/i.test(text) ? "You cancelled in your wallet. Nothing was sent." : text });
+    }
+  }
+
+  if (phase.kind === "proposed") {
+    return (
+      <section className="card">
+        <h2>Buy for the club</h2>
+        {phase.attached ? (
+          <p>Buy #{phase.index.toString()} is up for a vote, with your approval. Once enough members approve, anyone can complete it below.</p>
+        ) : (
+          <p className="error">Buy #{phase.index.toString()} was proposed, but its price couldn&apos;t be attached: {phase.note} Don&apos;t approve it; start a new buy.</p>
+        )}
+        <button className="btn secondary" type="button" onClick={() => setPhase({ kind: "form" })}>
+          Start another buy
+        </button>
+      </section>
+    );
+  }
+
+  if (phase.kind === "priced" || phase.kind === "working") {
+    const offer = phase.kind === "priced" ? phase.offer : undefined;
+    return (
+      <section className="card">
+        <h2>Buy for the club</h2>
+        {offer === undefined ? null : <QuoteReferee offer={offer} ownPrice={snap.prices.get(offer.quote.assetMint)} />}
+        {offer === undefined ? null : (
+          <p className="muted">
+            Start the vote within {Math.max(0, offer.quote.expiresAtSec - Math.floor(Date.now() / 1000))} s. Then the price holds for {offer.settleWindowSec / 60} minutes while members approve.
+          </p>
+        )}
+        {phase.kind === "priced" && phase.error !== undefined ? <p className="error">{phase.error}</p> : null}
+        <p>
+          <button className="btn" type="button" disabled={offer === undefined} onClick={() => offer !== undefined && void propose(offer)}>
+            {phase.kind === "working" ? phase.step : "Propose this buy"}
+          </button>{" "}
+          <button className="btn secondary" type="button" disabled={phase.kind === "working"} onClick={() => setPhase({ kind: "form" })}>
+            Cancel
+          </button>
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <form className="card" onSubmit={(e) => void getPrice(e)}>
+      <h2>Buy for the club</h2>
+      <label htmlFor="buy-asset">What to buy</label>
+      <select id="buy-asset" value={assetMint} onChange={(e) => setAssetMint(e.target.value)}>
+        {TEST_MIRRORS.map((m) => (
+          <option key={m.devnetMint} value={m.devnetMint}>
+            {m.name}
+          </option>
+        ))}
+      </select>
+      <label htmlFor="buy-usd">How much (US dollars)</label>
+      <input id="buy-usd" inputMode="decimal" value={usd} onChange={(e) => setUsd(e.target.value)} placeholder="2" required />
+      {phase.kind === "form" && phase.error !== undefined ? (
+        <p className="error">
+          {phase.error}{" "}
+          {phase.signature === undefined ? null : (
+            <a href={solscanTx(phase.signature)} target="_blank" rel="noreferrer">
+              Solscan
+            </a>
+          )}
+        </p>
+      ) : null}
+      <button className="btn" type="submit" disabled={phase.kind === "pricing"}>
+        {phase.kind === "pricing" ? "Asking the dealer…" : "Get a price"}
+      </button>
+    </form>
+  );
+}

@@ -4,11 +4,13 @@ import { z } from "zod";
 import { SOL_MINT } from "@heliuslabs/spr";
 import { readServerEnv } from "@/config/env";
 import { priceQuote } from "@/core/quote";
-import { parseUsdInput } from "@/core/money";
+import { parseUsdInput, usdPriceText } from "@/core/money";
 import { priceCoinIds, priceSolanaMints } from "@/lib/coingecko/client";
 import { mirrorByMint, PAY_ASSET } from "@/lib/dealer/inventory";
 import { newQuoteId, quoteStore, signQuote } from "@/lib/dealer/quoteToken";
-import type { SignedQuote } from "@/lib/dealer/guard";
+import { SETTLE_WINDOW_SEC, type SignedQuote } from "@/lib/dealer/guard";
+import { dealerAddress } from "@/lib/dealer/server";
+import { settleStore, type QuoteTermsView } from "@/lib/dealer/settleIssue";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,7 +25,9 @@ export async function POST(req: Request): Promise<Response> {
   const read = readServerEnv();
   if (!read.ok) return problem(503, read.code, read.detail);
   const env = read.value;
-  if (env.DEALER_QUOTE_SECRET === undefined) return problem(503, "NOT_BUILT", "dealer is not configured on this server (DEALER_QUOTE_SECRET)");
+  if (env.DEALER_QUOTE_SECRET === undefined || env.DEALER_SECRET === undefined) return problem(503, "NOT_BUILT", "dealer is not configured on this server (DEALER_QUOTE_SECRET, DEALER_SECRET)");
+  const dealer = await dealerAddress(env.DEALER_SECRET);
+  if (!dealer.ok) return problem(503, dealer.code, dealer.detail);
 
   let json: unknown;
   try {
@@ -67,15 +71,19 @@ export async function POST(req: Request): Promise<Response> {
     expiresAtSec: terms.value.expiresAtSec,
   };
   quoteStore.put(quote);
+  const view: QuoteTermsView = {
+    usdMicro: terms.value.usdMicro.toString(),
+    spreadBps: terms.value.spreadBps,
+    asset: { symbol: mirror.symbol, label: "test mirror", usd: usdPriceText(terms.value.assetPrice.usd), source: terms.value.assetPrice.source, pricedAtSec: terms.value.assetPrice.pricedAtSec },
+    pay: { symbol: PAY_ASSET.symbol, usd: usdPriceText(terms.value.payPrice.usd), source: terms.value.payPrice.source, pricedAtSec: terms.value.payPrice.pricedAtSec },
+  };
+  settleStore.putTerms(quote.id, view);
   return Response.json({
     quote: { ...quote, assetUnits: quote.assetUnits.toString(), payUnits: quote.payUnits.toString() },
     sig: signQuote(quote, env.DEALER_QUOTE_SECRET),
-    terms: {
-      usdMicro: terms.value.usdMicro.toString(),
-      spreadBps: terms.value.spreadBps,
-      asset: { symbol: mirror.symbol, label: "test mirror", source: terms.value.assetPrice.source, pricedAtSec: terms.value.assetPrice.pricedAtSec },
-      pay: { symbol: PAY_ASSET.symbol, source: terms.value.payPrice.source, pricedAtSec: terms.value.payPrice.pricedAtSec },
-    },
+    dealer: dealer.value,
+    settleWindowSec: SETTLE_WINDOW_SEC,
+    terms: view,
   });
 }
 

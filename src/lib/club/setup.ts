@@ -35,7 +35,7 @@ export async function proposeRegistration(
 ): Promise<TransactionInstruction[]> {
   const proposal = await buildVaultProposal(connection, multisigPda, vaultPda, member, inner, null);
   if (proposal.transactionIndex !== SETUP_INDEX) {
-    throw new Error(`this club already has ${proposal.transactionIndex - 1n} proposal(s), so setup can't be proposal #1`);
+    throw new Error(`this club already has ${proposal.transactionIndex - 1n} vote(s), so setup can't be its first`);
   }
   return [...proposal.instructions, buildApprove(multisigPda, SETUP_INDEX, member)];
 }
@@ -86,7 +86,7 @@ export async function readSetup(connection: Connection, client: SprClient, view:
     data: Uint8Array.from(ix.data),
   }));
   if (vtx.message.addressTableLookups.length > 0 || !sameInstructions(stored, inner)) {
-    return { kind: "foreign", detail: "Proposal #1 doesn't register this club's private address. Don't approve it." };
+    return { kind: "foreign", detail: "The club's first vote doesn't set up this club's private account. Don't approve it." };
   }
   const status = await proposalStatus(connection, multisigPda, SETUP_INDEX);
   const [proposalPda] = multisig.getProposalPda({ multisigPda, transactionIndex: SETUP_INDEX });

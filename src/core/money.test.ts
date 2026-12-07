@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
-import { ceilDiv, formatUsd, parseUsdInput, parseUsdPrice, valueMicroUsd } from "./money";
+import { ceilDiv, formatUsd, parseTokenInput, parseUsdInput, parseUsdPrice, usdPriceText, valueMicroUsd } from "./money";
 
 describe("parseUsdPrice", () => {
   it("parses plain decimals exactly", () => {
@@ -60,5 +60,28 @@ describe("dollar input and display", () => {
   });
   it("formats with grouping and cents, rounding down", () => {
     expect(formatUsd(1_234_567_899n)).toBe("$1,234.56");
+  });
+});
+
+describe("usdPriceText", () => {
+  it("prints a price exactly as parsed", () => {
+    for (const text of ["150.12", "0.0000012", "512", "1.5"]) {
+      const p = parseUsdPrice(text);
+      if (!p.ok) throw new Error(p.detail);
+      expect(usdPriceText(p.value)).toBe(text);
+    }
+  });
+});
+
+describe("parseTokenInput", () => {
+  it("reads a typed SOL amount into lamports exactly", () => {
+    expect(parseTokenInput("0.25", 9)).toEqual({ ok: true, value: 250_000_000n });
+    expect(parseTokenInput("1", 9)).toEqual({ ok: true, value: 1_000_000_000n });
+    expect(parseTokenInput("0.000000001", 9)).toEqual({ ok: true, value: 1n });
+  });
+  it("refuses zero, junk and more decimals than the token has", () => {
+    expect(parseTokenInput("0", 9)).toMatchObject({ ok: false, code: "AMOUNT_NOT_POSITIVE" });
+    expect(parseTokenInput("1e3", 9)).toMatchObject({ ok: false });
+    expect(parseTokenInput("0.0000000001", 9)).toMatchObject({ ok: false, code: "AMOUNT_TOO_SMALL" });
   });
 });
