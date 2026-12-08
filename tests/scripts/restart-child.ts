@@ -1,5 +1,8 @@
 // One "server process" for the restart test: writes an open buy and a share, or reads them
-// back, through the real route handlers and stores. Run by tests/adversarial/store-restart.test.ts.
+// back, through the real stores (and the ledger route). Run by tests/adversarial/store-restart.test.ts.
+// The read side does not import the bind route: it pulls in @sqds/multisig, whose cold load took
+// 13 s or more in a busy test run and made the test time out. The test calls that route
+// in-process instead, on the folder this process wrote.
 import { quoteStore } from "@/lib/dealer/quoteToken";
 import { settleStore } from "@/lib/dealer/settleIssue";
 import { proposalKey } from "@/lib/dealer/guard";
@@ -24,15 +27,17 @@ if (mode === "write") {
   console.log(JSON.stringify({ wrote: true }));
 } else {
   const ledger = await import("@/app/api/ledger/[id]/route");
-  const bind = await import("@/app/api/dealer/bind/route");
   const shares = (await (await ledger.GET(new Request("http://x"), params)).json()) as unknown;
-  const attachedRes = await bind.GET(new Request(`http://x/api/dealer/bind?multisig=${multisig}&index=2`));
+  const attachment = await settleStore.attached(multisig, 2n);
+  const quote = attachment === undefined ? undefined : await quoteStore.get(attachment.quoteId);
   const issued = await settleStore.issued(multisig, 2n);
   console.log(
     JSON.stringify({
       shares,
-      attachedStatus: attachedRes.status,
-      attached: (await attachedRes.json()) as unknown,
+      attached:
+        attachment === undefined || quote === undefined
+          ? null
+          : { quoteId: attachment.quoteId, boundAtSec: attachment.boundAtSec, assetUnits: quote.assetUnits.toString(), payUnits: quote.payUnits.toString(), terms: (await settleStore.terms(attachment.quoteId)) ?? null },
       issued: issued === undefined ? null : { ...issued, lastValidBlockHeight: issued.lastValidBlockHeight.toString() },
       quoteUsed: (await quoteStore.used()).has(QUOTE.id),
       quoteBound: await settleStore.isQuoteBound(QUOTE.id),

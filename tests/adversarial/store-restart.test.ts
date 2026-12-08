@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
+import { GET as attachedPrice } from "@/app/api/dealer/bind/route";
 import { Persisted, forgetLoadedStores, jsonFileBackend, memoryBackend, type StateBackend } from "@/lib/store/persist";
 
 const MULTISIG = "AqF5gAGgT6juFdvmgoVNRYRdVPvNAUngiuktAtyH2bzL";
@@ -28,21 +29,33 @@ afterEach(() => {
 });
 
 describe("store survives a restart", () => {
-  it("F7/F18: after a restart the open buy and the shares are still there", () => {
+  // Each child is a fresh Node process with tsx; under a full parallel run one has taken ~15 s,
+  // so the limit leaves room without hiding a hang.
+  it("F7/F18: after a restart the open buy and the shares are still there", async () => {
     const dir = mkdtempSync(join(tmpdir(), "sirri-restart-"));
     expect(runServerProcess(dir, "write")).toEqual({ wrote: true });
     const after = runServerProcess(dir, "read");
     expect(after).toMatchObject({
       shares: { entries: [{ iv: "AAAAAAAAAAAAAAAA", ct: "c2hhcmUtb25l" }], durable: true },
-      attachedStatus: 200,
-      attached: { quote: { assetUnits: "2775", payUnits: "33000000" }, terms: { asset: { symbol: "tSPYx" } }, boundAtSec: 1_900_000_100 },
+      attached: { assetUnits: "2775", payUnits: "33000000", terms: { asset: { symbol: "tSPYx" } }, boundAtSec: 1_900_000_100 },
       issued: { member: "AtQpGGfHydjU877goX2fAexeDTKQYj3a1xeakgDwxrGV", transaction: "AQID", lastValidBlockHeight: "518000000" },
       quoteUsed: true,
       quoteBound: true,
       filled: true,
       claimAgain: false,
     });
-  }, 60_000);
+    // The members' view of the attached price, through the real route, from what the first process wrote.
+    const before = process.env.SIRRI_DATA_DIR;
+    process.env.SIRRI_DATA_DIR = dir;
+    forgetLoadedStores();
+    try {
+      const res = await attachedPrice(new Request(`http://x/api/dealer/bind?multisig=${MULTISIG}&index=2`));
+      expect(res.status).toBe(200);
+      expect(await res.json()).toMatchObject({ quote: { assetUnits: "2775", payUnits: "33000000" }, terms: { asset: { symbol: "tSPYx" } }, boundAtSec: 1_900_000_100 });
+    } finally {
+      process.env.SIRRI_DATA_DIR = before;
+    }
+  }, 120_000);
 
   it("F7: a store file that can't be read refuses instead of starting empty", async () => {
     const dir = mkdtempSync(join(tmpdir(), "sirri-corrupt-"));
