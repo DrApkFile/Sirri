@@ -32,6 +32,7 @@ Sirri is an investment club for friends where only the members can see what the 
 - `npm run dev`, then http://localhost:3000.
 - `npm run verify:privacy -- <sig> [mint]`: the A09 evidence file.
 - `npm run relay:key`: makes the devnet relayer key and prints the `.env.local` line.
+- `npm run find:run -- "<invite link>" [--buy <n>]`: rebuilds a run's signatures from the multisig's public history, the vault's private history (club key from the link, in memory only) and members' top-ups; prints a ready `record:run` command. Read-only.
 - `npm run check:delivery -- <sig> --expect <units>`: runs the browser's pre-sign delivery check on a landed settlement (club seed from the spike state). Read-only.
 - `npm run check:dealer-settlement -- --multisig <a> --index <n> --member <a> --expect <units>`: asks the running server's dealer for its settlement and reads what it delivers with the dealer's keys. Nothing sent.
 
