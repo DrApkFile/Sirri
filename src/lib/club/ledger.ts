@@ -3,7 +3,7 @@
 // different labels, so the server never sees the club key, the multisig or any amount.
 // Works in the browser and in Node (WebCrypto).
 import { z } from "zod";
-import type { LedgerEntry, PaymentCheck } from "@/core/shares";
+import { isRedemption, type AnyEntry, type LedgerEntry, type PaymentCheck, type RedemptionEntry } from "@/core/shares";
 
 const ID_LABEL = "sirri/ledger-id/v1";
 const KEY_LABEL = "sirri/ledger-key/v1";
@@ -58,6 +58,64 @@ const WireEntry = z.strictObject({
   recordedAtSec: z.number().int(),
 });
 
+const Address = z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/);
+const WireRedemption = z.strictObject({
+  v: z.literal(1),
+  kind: z.literal("redemption"),
+  seq: z.number().int().min(0),
+  member: Address,
+  recipient: Address,
+  transactionIndex: Digits,
+  payMint: z.string().min(1).max(64),
+  amountBase: Digits,
+  decimals: z.number().int().min(0).max(18),
+  price: z.strictObject({ mantissa: Digits, exponent: z.number().int().min(0).max(40), source: z.string().max(200), pricedAtSec: z.number().int() }),
+  payoutMicroUsd: Digits,
+  navBeforeMicroUsd: Digits,
+  unitsBefore: Digits,
+  units: Digits,
+  recordedAtSec: z.number().int(),
+});
+
+function redemptionToWire(e: RedemptionEntry): z.infer<typeof WireRedemption> {
+  return {
+    v: 1,
+    kind: "redemption",
+    seq: e.seq,
+    member: e.member,
+    recipient: e.recipient,
+    transactionIndex: e.transactionIndex.toString(),
+    payMint: e.payMint,
+    amountBase: e.amountBase.toString(),
+    decimals: e.decimals,
+    price: { mantissa: e.price.usd.mantissa.toString(), exponent: e.price.usd.exponent, source: e.price.source, pricedAtSec: e.price.pricedAtSec },
+    payoutMicroUsd: e.payoutMicroUsd.toString(),
+    navBeforeMicroUsd: e.navBeforeMicroUsd.toString(),
+    unitsBefore: e.unitsBefore.toString(),
+    units: e.units.toString(),
+    recordedAtSec: e.recordedAtSec,
+  };
+}
+
+function redemptionFromWire(w: z.infer<typeof WireRedemption>): RedemptionEntry {
+  return {
+    kind: "redemption",
+    seq: w.seq,
+    member: w.member,
+    recipient: w.recipient,
+    transactionIndex: BigInt(w.transactionIndex),
+    payMint: w.payMint,
+    amountBase: BigInt(w.amountBase),
+    decimals: w.decimals,
+    price: { usd: { mantissa: BigInt(w.price.mantissa), exponent: w.price.exponent }, source: w.price.source, pricedAtSec: w.price.pricedAtSec },
+    payoutMicroUsd: BigInt(w.payoutMicroUsd),
+    navBeforeMicroUsd: BigInt(w.navBeforeMicroUsd),
+    unitsBefore: BigInt(w.unitsBefore),
+    units: BigInt(w.units),
+    recordedAtSec: w.recordedAtSec,
+  };
+}
+
 function toWire(e: LedgerEntry): z.infer<typeof WireEntry> {
   return {
     v: 1,
@@ -94,13 +152,14 @@ function fromWire(w: z.infer<typeof WireEntry>): LedgerEntry {
 }
 
 /** The entry's sequence number is sealed inside it too, so the server can't move it. */
-export async function sealEntry(seed: Uint8Array, entry: LedgerEntry): Promise<Sealed> {
+export async function sealEntry(seed: Uint8Array, entry: AnyEntry): Promise<Sealed> {
   const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
-  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await ledgerKey(seed), enc.encode(JSON.stringify(toWire(entry))));
+  const wire = isRedemption(entry) ? redemptionToWire(entry) : toWire(entry);
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, await ledgerKey(seed), enc.encode(JSON.stringify(wire)));
   return { iv: b64u(iv), ct: b64u(new Uint8Array(ct)) };
 }
 
-export type Opened = { readonly kind: "entry"; readonly entry: LedgerEntry } | { readonly kind: "unreadable"; readonly reason: string };
+export type Opened = { readonly kind: "entry"; readonly entry: AnyEntry } | { readonly kind: "unreadable"; readonly reason: string };
 
 export async function openEntry(seed: Uint8Array, sealed: Sealed): Promise<Opened> {
   let plain: ArrayBuffer;
@@ -116,7 +175,9 @@ export async function openEntry(seed: Uint8Array, sealed: Sealed): Promise<Opene
     return { kind: "unreadable", reason: "an entry isn't valid JSON" };
   }
   const parsed = WireEntry.safeParse(json);
-  return parsed.success ? { kind: "entry", entry: fromWire(parsed.data) } : { kind: "unreadable", reason: "an entry has an unexpected shape" };
+  if (parsed.success) return { kind: "entry", entry: fromWire(parsed.data) };
+  const redemption = WireRedemption.safeParse(json);
+  return redemption.success ? { kind: "entry", entry: redemptionFromWire(redemption.data) } : { kind: "unreadable", reason: "an entry has an unexpected shape" };
 }
 
 /** One row of the vault's decrypted private history (the Rings SDK's PrivateTransaction, narrowed). */

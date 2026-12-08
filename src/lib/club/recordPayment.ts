@@ -31,6 +31,7 @@ export async function recordWithSnapshot(snap: ClubSnapshot, seed: Uint8Array, p
     seed,
     { member: payment.member, signature: payment.signature, payMint: snap.solMint, amountBase, decimals: PAY_ASSET.decimals },
     snap.history,
+    snap.redemptions,
     navAfter,
     { usd: price.usd, source: price.source, pricedAtSec: price.pricedAtSec },
   );

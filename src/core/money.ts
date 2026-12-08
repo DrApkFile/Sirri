@@ -54,6 +54,15 @@ export function valueMicroUsd(amountBase: bigint, decimals: number, price: UsdPr
   return num / den;
 }
 
+/**
+ * Base units of a token worth at most `microUsd` at `price`, rounded down (a payout from the
+ * club: rounding keeps the remainder in the club). valueMicroUsd(result) <= microUsd.
+ */
+export function baseForMicroUsd(microUsd: bigint, decimals: number, price: UsdPrice): bigint {
+  if (microUsd <= 0n) return 0n;
+  return (microUsd * 10n ** BigInt(decimals) * 10n ** BigInt(price.exponent)) / (price.mantissa * MICRO_PER_USD);
+}
+
 export function ceilDiv(a: bigint, b: bigint): bigint {
   if (b <= 0n) throw new RangeError("ceilDiv: divisor must be positive");
   if (a <= 0n) return a / b; // truncation toward zero is the ceiling for non-positive a

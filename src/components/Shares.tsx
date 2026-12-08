@@ -32,7 +32,7 @@ export function Shares({ club, seed, snap, onChange }: { club: StoredClub; seed:
     setUnrecorded(loadUnrecorded(club.multisig));
     void (async () => {
       try {
-        const read = await readLedger(seed, snap.history);
+        const read = await readLedger(seed, snap.history, snap.redemptions);
         if (!cancelled) setView(read.ok ? { kind: "ready", ledger: read.value } : { kind: "error", refusal: read });
       } catch (e) {
         if (!cancelled) setView({ kind: "error", refusal: { detail: e instanceof Error ? e.message : String(e) } });

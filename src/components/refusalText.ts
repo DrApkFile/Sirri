@@ -48,4 +48,9 @@ export const REFUSAL_TEXT = {
   LISTING_UNSIGNED: "Your wallet's signature didn't check out, so nothing changed.",
   LISTING_UNREADABLE: "We couldn't read the club's members on Solana, so nothing changed. Try again in a minute.",
   LISTING_NOT_MEMBER: "Only a member of the club can list it or take it down.",
+  REDEMPTION_OPEN: "A cash-out is waiting for its vote. Finish or cancel it first; new shares are recorded after it.",
+  REDEMPTION_UNCONFIRMED: "We couldn't confirm a cash-out on Solana yet, so shares aren't shown. Try again in a minute.",
+  REDEMPTION_NEEDS_CASH: "The club doesn't hold enough SOL to pay this out. Cash out less.",
+  REDEMPTION_NOT_RECORDED: "The cash-out was proposed but couldn't be recorded, so nobody should approve it. Cancel it from the buys list and try again.",
+  REDEMPTION_MISMATCH: "This cash-out doesn't pay what its record says, so don't approve it. Cancel it.",
 } as const satisfies Record<RefusalCode, string>;

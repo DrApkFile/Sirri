@@ -10,6 +10,8 @@ import { idKey, mintKey, parsePriceReply } from "@/lib/coingecko/parse";
 import { PAY_ASSET, TEST_MIRRORS } from "@/lib/dealer/inventory";
 import { NETWORK } from "@/lib/network";
 import type { VaultView } from "@/lib/rings/vault";
+import { browserConnection } from "@/lib/solana/browser";
+import { redemptionReader, type RedemptionReader } from "@/lib/club/redemptions";
 
 export const PRICE_MAX_AGE_SEC = 300; // same default as the server's PRICE_MAX_AGE_SEC
 /** The key SOL's price is filed under (mirrors are filed under their devnet mint). */
@@ -23,6 +25,8 @@ export interface ClubSnapshot {
   readonly prices: ReadonlyMap<string, PricePoint | Unpriced>;
   readonly history: readonly HistoryRow[];
   readonly newestPriceSec: number | undefined;
+  /** Reads what happened to the club's cash-outs on chain (for the shares ledger). */
+  readonly redemptions: RedemptionReader;
 }
 
 export function base64UrlToBytes(text: string): Uint8Array {
@@ -46,7 +50,8 @@ export async function loadSnapshot(club: StoredClub, seed: Uint8Array, progress:
   const prices = await fetchPrices([seed]);
   const nav = valueClub(holdings, prices, Math.floor(Date.now() / 1000), PRICE_MAX_AGE_SEC);
   const times = [...prices.values()].flatMap((p) => (p.kind === "priced" ? [p.pricedAtSec] : []));
-  return { client, view, solMint: rings.SOL_MINT, nav, prices, history, newestPriceSec: times.length > 0 ? Math.max(...times) : undefined };
+  const redemptions = redemptionReader(browserConnection(window.location.origin), club.multisig, history);
+  return { client, view, solMint: rings.SOL_MINT, nav, prices, history, newestPriceSec: times.length > 0 ? Math.max(...times) : undefined, redemptions };
 }
 
 async function fetchPrices(seeds: Uint8Array[]): Promise<Map<string, PricePoint | Unpriced>> {

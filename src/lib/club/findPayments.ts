@@ -8,6 +8,7 @@ import { z } from "zod";
 import { accept, refuse, type RefusalCode, type Result } from "@/core/errors";
 import { apiFetch } from "./apiFetch";
 import { readLedger } from "./ledgerClient";
+import { contributions } from "@/core/shares";
 import { recordWithSnapshot } from "./recordPayment";
 import { inboundPayments, planRecovery, type InboundPayment } from "./recover";
 import { loadSnapshot } from "./snapshot";
@@ -61,10 +62,10 @@ export async function findMyPayments(club: StoredClub, seed: Uint8Array, wallet:
   if (!gloam.ok) return gloam;
   const snap = await loadSnapshot(club, seed, progress);
   progress("Checking the club's share records…");
-  const ledger = await readLedger(seed, snap.history);
+  const ledger = await readLedger(seed, snap.history, snap.redemptions);
   if (!ledger.ok) return ledger;
   if (!ledger.value.checked.ok) return ledger.value.checked;
-  const recorded = new Set(ledger.value.entries.map((e) => e.signature));
+  const recorded = new Set(contributions(ledger.value.entries).map((e) => e.signature));
 
   progress("Looking for your payments in the club's private history…");
   const mine = new Set<string>();
