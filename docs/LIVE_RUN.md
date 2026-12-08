@@ -80,7 +80,7 @@ If it shows "Shares: —" with "The club's share records don't add up", open **D
 2. You see what the club gets (≈ 0.0027 tSPYx at SPYx ≈ $724) and pays (SOL), the dealer's fee, **CoinGecko price the dealer used** with its time, **CoinGecko price this browser read** with the gap, and "Start the vote within … s. Then the price holds for 30 minutes while members approve." Check the gap is small (under 1%).
 3. Click **Propose this buy**. "Preparing the club's private payment (this can take a minute)…", then "Approve in your wallet (1 of N)…" one or two times, then "Attaching the price to the buy…".
    - You see "Buy #N is up for a vote, with your approval." Save each wallet transaction as **buy-propose** (one or two; Solflare activity).
-4. **B**: reload the club page. **Buys waiting** shows "Buy #N" with the same price card, "1 of 2 approvals" and **Approve this buy**. Check the price matches what A saw. Click it, approve. Save **buy-approve**. You see "Approved." and the card shows "2 of 2 approvals" and **Complete the buy**.
+4. **B**: reload the club page. **Votes waiting** shows "Buy #N" with the same price card, "1 of 2 approvals" and **Approve this buy**. Check the price matches what A saw. Click it, approve. Save **buy-approve**. You see "Approved." and the card shows "2 of 2 approvals" and **Complete the buy**.
 
 Steps 3 and 4 must happen within 30 minutes of step 3.
 
@@ -116,7 +116,7 @@ If it fails (each says nothing moved unless stated):
 Reload the club page in both profiles.
 - **Club value**: SOL lower by what the club paid, a new line "tSPYx (test mirror)" with its amount and value, both priced by CoinGecko. The total is about the same as before minus the dealer's fee (and SOL/SPYx price moves).
 - **Shares**: the same percentages as in step 3 (a buy doesn't change who owns what); the worth follows the club's value.
-- **Buys waiting**: gone (or only other open buys).
+- **Votes waiting**: gone (or only other open buys).
 - **What outsiders see** (privacy panel): members see the tokens, amounts and shares; everyone else sees that the club exists, who its members are, and that members sent it private payments. Open "the club vault on Solscan": no tSPYx account, no token balance.
 - Optional while you're here: narrow the window to 390 px and note anything that breaks (STATUS open problem 9).
 
@@ -132,6 +132,30 @@ npm run record:run -- create=… setup-propose=… setup-approve=… setup-execu
 - For **settle** it also prints the version, size (of 1,232 B), compute units, fee payer and dealer, and checks the lookup table: it must belong to the dealer and list no mint (not tSPYx, not wSOL, not the System program that Rings uses for SOL).
 - `PASS` only if every transaction landed and every check passed. `INCONCLUSIVE` means something couldn't be read: rerun later, don't edit the file. It refuses a run with fewer than two contributions or no settlement, and names what's missing.
 - Then: `docs/CLAIMS.md` (C1, C3, C8 and C9 in the app), `docs/STATUS.md` "Proven live" with the Solscan links, the settlement's size against the ≈1,116 B estimate in `ATOMIC_SETTLEMENT.md`, and W1 in `REALITY_SPIKES.md` (Solflare signed a real settlement unchanged).
+
+## 8. Cash out (task 8)
+
+Use run 3's club (`4SMqm7SR…`, both members already hold shares) or any club that finished step 3. Before you start: `DATABASE_URL` in `.env.local`, `npm run db:migrate -- --import .data` once (copies run 3's share records into Neon; rows already there are never overwritten), then `npm run build` and `npm run start`. Without the import, run 3's club shows no shares, so there is nothing to cash out.
+
+What happens: a member redeems part of their units at the club's value now and is paid that much **SOL**, privately, from the vault to their own Gloam account, after the club votes. The units are burned while the vote is open; they come back if it's cancelled.
+
+1. **A**: on the club page, the **Shares** card now has **Cash out** under the table. Pick `25%`. "You get: 0.0… SOL ($…)" appears: A's share of the club's value × 25%, in SOL at CoinGecko's price, rounded down. Check it's about a quarter of A's "Worth".
+2. Click **Propose this cash-out**. The steps: "Sign the message in your wallet to find your Gloam account (where the money goes)…" (a message signature, nothing sent), "Reading the club's private balance…", "Checking the club's share records…", "Preparing the club's private payment to you (this can take a minute)…", "Approve in your wallet (1 of N)…" one or two times, "Recording the cash-out in the club's share records…". Save **cashout-propose** (the wallet's signature; Solscan shows a Squads vault transaction + proposal + approval).
+3. You see "Cash-out #N is up for a vote with your approval: 0.0… SOL to your Gloam account…". After the page refreshes:
+   - **Club value** is lower by the payout, with a notice "0.0… SOL ($…) is owed to cash-out #N and left out of this value. It stays in the vault until the club pays it out." The holdings table still shows the vault's real balance.
+   - **Shares**: A's share is lower (its cash-out units are burned), B's higher; the shares card says "Cash-out #N by you is waiting…". **Add money** and **Buy for the club** say they wait for the cash-out.
+   - **Votes waiting** shows "Cash-out #N": who, how much SOL, and "Checked in this browser with the club key: the vault pays exactly this amount, only to that account. Pay out before …". A sees "You approved. Waiting for the others."
+4. **B**: reload. B sees the same card, the same check line and **Approve this cash-out**. Click it ("Checking the payment with the club key…", then the wallet). Save **cashout-approve**. "Approved." and **Pay out** appears.
+   - If the card says "Don't approve: This cash-out doesn't pay what its record says…" (`REDEMPTION_MISMATCH`), stop and note the Details: the check found a different amount, token or recipient. Cancel it instead.
+5. **B** (or A): click **Pay out**. The check runs again, then the wallet (1.4M compute units, like setup's run). Save **cashout-pay**. "Paid out: the money is in the member's Gloam account."
+6. After the refresh:
+   - **Club value**: SOL lower by exactly the payout, no notice any more. The value is the same as in step 3 (give or take price moves).
+   - **Shares**: the same percentages as in step 3; the shares card no longer mentions a waiting cash-out. If it shows "We couldn't confirm a cash-out on Solana yet" (`REDEMPTION_UNCONFIRMED`), the indexer hasn't caught up: reload in a minute.
+   - Optional: open gloam.trade with A's wallet (devnet): the private SOL balance is higher by the payout.
+7. **Privacy check**: `npm run verify:privacy -- <cashout-pay>`. Expect `PASS`: no token named, no token balance changed. On Solscan the pay-out shows the vault running a private Rings transfer; the amount and the recipient aren't there. Public SOL: the vault pays Rings' 5,000-lamport fee per spent note, and B pays the network fee.
+8. **Cancel path** (optional, 2 more votes): A proposes another 25% cash-out; on its card **B** clicks **Cancel this cash-out** (A already approved it) ("Any member can call it off before it is paid, and the units come back"). In a 2-of-2, an open vote ends with one reject vote. After the refresh A's units are back, and the club value has no "owed" notice. Save **cashout-cancel**.
+
+Write down: the three (or four) signatures, the payout in lamports and dollars, A's share before and after, and anything that looked wrong. Then `docs/STATUS.md` "Proven live" and `docs/CLAIMS.md` (cash-out) can move.
 
 ## Fallback: dealer-first
 

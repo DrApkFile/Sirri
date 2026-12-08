@@ -18,7 +18,7 @@ type Phase =
   | { kind: "done"; signature: string; note: string }
   | { kind: "unknown"; signature: string };
 
-export function AddMoney({ club, seed, snap, onDone }: { club: StoredClub; seed: Uint8Array; snap: ClubSnapshot; onDone: () => void }) {
+export function AddMoney({ club, seed, snap, cashOutOpen, onDone }: { club: StoredClub; seed: Uint8Array; snap: ClubSnapshot; cashOutOpen: boolean; onDone: () => void }) {
   const { publicKey, signMessage, signTransaction } = useWallet();
   const [phase, setPhase] = useState<Phase>({ kind: "form" });
   const [amount, setAmount] = useState("");
@@ -26,12 +26,16 @@ export function AddMoney({ club, seed, snap, onDone }: { club: StoredClub; seed:
   const lamports = parseTokenInput(amount, PAY_ASSET.decimals);
   const estimate = lamports.ok && solPrice?.kind === "priced" ? formatUsd(valueMicroUsd(lamports.value, PAY_ASSET.decimals, solPrice.usd)) : "—";
   const paused = snap.nav.kind === "incomplete";
+  // A payment made now couldn't be counted until the open cash-out is paid or cancelled (its
+  // value is already promised), so adding money waits for it.
+  const waiting = cashOutOpen;
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (publicKey === null || signMessage === undefined || signTransaction === undefined) return setPhase({ kind: "form", error: "Connect a wallet that can sign messages." });
     if (!lamports.ok) return setPhase({ kind: "form", error: REFUSAL_TEXT[lamports.code] });
     if (paused) return setPhase({ kind: "form", error: REFUSAL_TEXT.NAV_INCOMPLETE });
+    if (waiting) return setPhase({ kind: "form", error: REFUSAL_TEXT.REDEMPTION_OPEN });
     const member = publicKey.toBase58();
     try {
       const paid = await addMoney({
@@ -87,8 +91,9 @@ export function AddMoney({ club, seed, snap, onDone }: { club: StoredClub; seed:
       <input id="add-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.05" required />
       <p className="muted">About {estimate} at CoinGecko&apos;s SOL price.</p>
       {paused ? <p className="notice">{REFUSAL_TEXT.NAV_INCOMPLETE}</p> : null}
+      {waiting ? <p className="notice">{REFUSAL_TEXT.REDEMPTION_OPEN}</p> : null}
       {phase.kind === "form" && phase.error !== undefined ? <p className="error">{phase.error}</p> : null}
-      <button className="btn" type="submit" disabled={phase.kind === "working" || publicKey === null || paused}>
+      <button className="btn" type="submit" disabled={phase.kind === "working" || publicKey === null || paused || waiting}>
         {phase.kind === "working" ? phase.step : publicKey === null ? "Connect a wallet to add money" : "Add money"}
       </button>
     </form>

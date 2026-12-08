@@ -46,7 +46,7 @@ async function signersOf(signature: string): Promise<readonly string[] | undefin
 }
 
 /** The member's Gloam private account address (index 0, as Add money opens it): one message signature. */
-async function gloamAddressOf(wallet: MessageSigner): Promise<Result<string>> {
+export async function gloamAddressOf(wallet: MessageSigner): Promise<Result<string>> {
   const gloam = await import("@gloamtrade/sdk/solana");
   const message = gloam.solanaAccountMessage(0);
   const signature = await wallet.signMessage(message);

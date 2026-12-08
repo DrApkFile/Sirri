@@ -66,19 +66,20 @@ function fitsOneTransaction(payer: PublicKey, instructions: TransactionInstructi
 }
 
 /**
- * The proposal's transactions: the vault's private payment of exactly the quoted amount to the
- * dealer (proof built now, T1), the proposal, and this member's approval. One transaction when
- * it fits, else two (create, then proposal + approval).
+ * A proposal for the vault to pay `amount` of `asset` (SOL when omitted) privately to
+ * `recipient` (proof built now, T1), plus this member's approval. One transaction when it
+ * fits, else two (create, then proposal + approval).
  */
-export async function buildBuyProposal(
+export async function buildPaymentProposal(
   connection: Connection,
   client: SprClient,
   view: VaultView,
   multisigPda: PublicKey,
   member: PublicKey,
-  offer: QuoteOffer,
+  recipient: string,
+  amount: bigint,
 ): Promise<{ transactionIndex: bigint; batches: TransactionInstruction[][] }> {
-  const payment = await buildVaultTransfer(client, view, offer.dealer, BigInt(offer.quote.payUnits));
+  const payment = await buildVaultTransfer(client, view, recipient, amount);
   const vaultPda = new PublicKey(view.vault);
   const proposal = await buildVaultProposal(connection, multisigPda, vaultPda, member, instructionsOf(payment), null);
   const [create, open] = proposal.instructions;
@@ -86,6 +87,18 @@ export async function buildBuyProposal(
   const approve = buildApprove(multisigPda, proposal.transactionIndex, member);
   const all = [create, open, approve];
   return { transactionIndex: proposal.transactionIndex, batches: fitsOneTransaction(member, all) ? [all] : [[create], [open, approve]] };
+}
+
+/** A buy's proposal: the vault pays the dealer exactly the quoted amount. */
+export function buildBuyProposal(
+  connection: Connection,
+  client: SprClient,
+  view: VaultView,
+  multisigPda: PublicKey,
+  member: PublicKey,
+  offer: QuoteOffer,
+): Promise<{ transactionIndex: bigint; batches: TransactionInstruction[][] }> {
+  return buildPaymentProposal(connection, client, view, multisigPda, member, offer.dealer, BigInt(offer.quote.payUnits));
 }
 
 export async function attachQuote(offer: QuoteOffer, multisigAddr: string, transactionIndex: bigint, seeds: readonly Uint8Array[]): Promise<Result<true>> {

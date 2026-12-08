@@ -26,7 +26,7 @@ type Phase =
 /** Leave a little time for the wallet before the price runs out. */
 const PROPOSE_MARGIN_SEC = 5;
 
-export function BuyPanel({ club, seed, snap, onProposed }: { club: StoredClub; seed: Uint8Array; snap: ClubSnapshot; onProposed: () => void }) {
+export function BuyPanel({ club, seed, snap, cashOutOpen, onProposed }: { club: StoredClub; seed: Uint8Array; snap: ClubSnapshot; cashOutOpen: boolean; onProposed: () => void }) {
   const { publicKey, signTransaction } = useWallet();
   const [phase, setPhase] = useState<Phase>({ kind: "form" });
   const [assetMint, setAssetMint] = useState(TEST_MIRRORS[0]?.devnetMint ?? "");
@@ -91,7 +91,7 @@ export function BuyPanel({ club, seed, snap, onProposed }: { club: StoredClub; s
       <section className="card">
         <h2>Buy for the club</h2>
         {phase.attached ? (
-          <p>Buy #{phase.index.toString()} is proposed, with your approval. Follow its votes under &ldquo;Buys waiting&rdquo;; once enough members approve, anyone can complete it there.</p>
+          <p>Buy #{phase.index.toString()} is proposed, with your approval. Follow its votes under &ldquo;Votes waiting&rdquo;; once enough members approve, anyone can complete it there.</p>
         ) : (
           <p className="error">Buy #{phase.index.toString()} was proposed, but its price couldn&apos;t be attached: {phase.note} Don&apos;t approve it; start a new buy.</p>
         )}
@@ -123,6 +123,17 @@ export function BuyPanel({ club, seed, snap, onProposed }: { club: StoredClub; s
             Cancel
           </button>
         </p>
+      </section>
+    );
+  }
+
+  // A buy's payment would likely pick the same private notes as the open cash-out's, so one of
+  // the two would fail on Solana: new buys wait until the cash-out is paid or cancelled.
+  if (cashOutOpen) {
+    return (
+      <section className="card">
+        <h2>Buy for the club</h2>
+        <p className="notice">A cash-out is waiting for its vote. New buys wait until it is paid out or cancelled.</p>
       </section>
     );
   }

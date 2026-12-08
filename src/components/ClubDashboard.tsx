@@ -3,8 +3,10 @@
 // club key), valued with CoinGecko prices, each member's share, adding money, and buys.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { findClub, type StoredClub } from "@/lib/club/store";
-import { base64UrlToBytes, formatAmount, labelFor, loadSnapshot, type ClubSnapshot } from "@/lib/club/snapshot";
-import { formatUsd } from "@/core/money";
+import { base64UrlToBytes, formatAmount, labelFor, loadSnapshot, SOL_KEY, type ClubSnapshot } from "@/lib/club/snapshot";
+import { formatUsd, valueMicroUsd } from "@/core/money";
+import { navNetOfOpen } from "@/core/shares";
+import { readLedger, type LedgerLoad } from "@/lib/club/ledgerClient";
 import { PrivacyPanel } from "@/components/PrivacyPanel";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { VaultSetup } from "@/components/VaultSetup";
@@ -87,15 +89,40 @@ export function ClubDashboard({ multisig }: { multisig: string }) {
     );
   }
 
-  const { club, seed, snap } = load;
-  const { nav } = snap;
+  return <ReadyClub club={load.club} seed={load.seed} snap={load.snap} readAt={load.readAt} refreshError={load.refreshError} reload={reload} />;
+}
+
+
+function ReadyClub({ club, seed, snap, readAt, refreshError, reload }: { club: StoredClub; seed: Uint8Array; snap: ClubSnapshot; readAt: number; refreshError: string | undefined; reload: () => void }) {
+  const [ledger, setLedger] = useState<LedgerLoad>({ kind: "loading" });
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const read = await readLedger(seed, snap.history, snap.redemptions);
+        if (!cancelled) setLedger(read.ok ? { kind: "ready", ledger: read.value } : { kind: "error", refusal: read });
+      } catch (e) {
+        if (!cancelled) setLedger({ kind: "error", refusal: { detail: e instanceof Error ? e.message : String(e) } });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [seed, snap]);
+
+  // An open cash-out's payout is still in the vault but already owed: the club's value for
+  // members leaves it out (its units are already burned).
+  const open = ledger.kind === "ready" && ledger.ledger.checked.ok ? ledger.ledger.checked.value.open : undefined;
+  const sol = snap.prices.get(SOL_KEY);
+  const nav = navNetOfOpen(snap.nav, open, sol?.kind === "priced" ? sol.usd : undefined);
+  const owed = open !== undefined && sol?.kind === "priced" ? valueMicroUsd(open.amountBase, open.decimals, sol.usd) : undefined;
   return (
     <LocalCurrencyProvider>
       <h1>{club.name}</h1>
       <CurrencyPicker />
-      {load.refreshError === undefined ? null : (
+      {refreshError === undefined ? null : (
         <p className="notice">
-          Couldn&apos;t refresh the club ({load.refreshError}). Showing what we read at {new Date(load.readAt).toLocaleTimeString()}; trying again shortly.
+          Couldn&apos;t refresh the club ({refreshError}). Showing what we read at {new Date(readAt).toLocaleTimeString()}; trying again shortly.
         </p>
       )}
       <VaultSetup club={club} seed={seed} />
@@ -103,6 +130,11 @@ export function ClubDashboard({ multisig }: { multisig: string }) {
         <h2>Club value</h2>
         <p style={{ fontSize: 32, margin: 0 }}>{nav.kind === "complete" ? formatUsd(nav.navMicroUsd) : `${formatUsd(nav.partialMicroUsd)} + unpriced`}</p>
         {nav.kind === "complete" ? <p style={{ margin: 0 }}><LocalAmount microUsd={nav.navMicroUsd} /></p> : null}
+        {open === undefined ? null : (
+          <p className="notice">
+            {formatAmount(open.amountBase, open.decimals)} SOL{owed === undefined ? "" : ` (${formatUsd(owed)})`} is owed to cash-out #{open.transactionIndex.toString()} and left out of this value. It stays in the vault until the club pays it out.
+          </p>
+        )}
         {nav.kind === "incomplete" ? <p className="notice">Some holdings have no fresh price, so adding money is paused until they do.</p> : null}
         <table>
           <thead>
@@ -113,14 +145,14 @@ export function ClubDashboard({ multisig }: { multisig: string }) {
             </tr>
           </thead>
           <tbody>
-            {nav.lines.length === 0 ? (
+            {snap.nav.lines.length === 0 ? (
               <tr>
                 <td colSpan={3} className="muted">
                   Nothing yet. Add money below to get the club started.
                 </td>
               </tr>
             ) : (
-              nav.lines.map((line) => (
+              snap.nav.lines.map((line) => (
                 <tr key={line.holding.mint}>
                   <td>{labelFor(line.holding.mint)}</td>
                   <td className="num">{formatAmount(line.holding.amountBase, line.holding.decimals)}</td>
@@ -132,10 +164,10 @@ export function ClubDashboard({ multisig }: { multisig: string }) {
         </table>
         <CoinGeckoAttribution {...(snap.newestPriceSec === undefined ? {} : { pricedAtSec: snap.newestPriceSec })} />
       </section>
-      <Shares club={club} seed={seed} snap={snap} onChange={reload} />
-      <AddMoney club={club} seed={seed} snap={snap} onDone={reload} />
-      <OpenBuys club={club} seed={seed} snap={snap} onChange={reload} />
-      <BuyPanel club={club} seed={seed} snap={snap} onProposed={reload} />
+      <Shares club={club} seed={seed} snap={snap} ledger={ledger} nav={nav} onChange={reload} />
+      <AddMoney club={club} seed={seed} snap={snap} cashOutOpen={open !== undefined} onDone={reload} />
+      <OpenBuys club={club} seed={seed} snap={snap} entries={ledger.kind === "ready" ? ledger.ledger.entries : undefined} onChange={reload} />
+      <BuyPanel club={club} seed={seed} snap={snap} cashOutOpen={open !== undefined} onProposed={reload} />
       <ThemeCard theme={club.theme} />
       <section className="card">
         <h2>Invite</h2>

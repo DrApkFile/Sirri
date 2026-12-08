@@ -1,5 +1,5 @@
 "use client";
-// Buys waiting for votes, and completing an approved one (PRD §3.3 steps 4-7, D7): the
+// Votes waiting (buys and cash-outs), and completing an approved buy (PRD §3.3 steps 4-7, D7): the
 // dealer signs first, this browser checks the transaction and what it delivers, then the
 // member's wallet signs and sends. Payment and delivery land together or not at all.
 import { useCallback, useEffect, useState, type ReactNode } from "react";
@@ -13,6 +13,12 @@ import { buildApprove, buildCancel, buildReject } from "@/lib/squads/instruction
 import { cancelOption } from "@/lib/club/cancel";
 import { SETTLE_WINDOW_SEC } from "@/lib/dealer/guard";
 import { Refused } from "@/components/Refused";
+import type { Result } from "@/core/errors";
+import { formatUsd } from "@/core/money";
+import { isRedemption, type AnyEntry, type RedemptionEntry } from "@/core/shares";
+import { approveCashOut, checkCashOutVote, payOutCashOut } from "@/lib/club/cashOut";
+import type { CashOutVerdict } from "@/lib/club/cashOutCheck";
+import { formatAmount, shortAddress } from "@/lib/club/snapshot";
 import { QuoteReferee } from "./QuoteReferee";
 import { MarketCheck } from "./MarketCheck";
 import { SettleResult } from "./SettleResult";
@@ -20,12 +26,14 @@ import { SettleResult } from "./SettleResult";
 interface Row {
   readonly proposal: OpenProposal;
   readonly attached: AttachedBuy | undefined;
+  /** Set when the club's share records name this vote as a cash-out: its record and this browser's check. */
+  readonly cashOut: { readonly entry: RedemptionEntry; readonly check: Result<CashOutVerdict> } | undefined;
 }
 
 type View = { kind: "loading" } | { kind: "ready"; rows: Row[] } | { kind: "error"; message: string };
 type Action = { index: bigint; text: ReactNode; busy: boolean; outcome?: SendOutcome; units?: string; mint?: string };
 
-export function OpenBuys({ club, seed, snap, onChange }: { club: StoredClub; seed: Uint8Array; snap: ClubSnapshot; onChange: () => void }) {
+export function OpenBuys({ club, seed, snap, entries, onChange }: { club: StoredClub; seed: Uint8Array; snap: ClubSnapshot; entries: readonly AnyEntry[] | undefined; onChange: () => void }) {
   const { publicKey, signTransaction } = useWallet();
   const me = publicKey?.toBase58();
   const [view, setView] = useState<View>({ kind: "loading" });
@@ -36,9 +44,14 @@ export function OpenBuys({ club, seed, snap, onChange }: { club: StoredClub; see
       const connection = browserConnection(window.location.origin);
       const proposals = await openProposals(connection, new PublicKey(club.multisig));
       const rows = await Promise.all(
-        proposals.map(async (proposal) => {
+        proposals.map(async (proposal): Promise<Row> => {
+          const entry = entries?.find((e): e is RedemptionEntry => isRedemption(e) && e.transactionIndex === proposal.index);
+          if (entry !== undefined) {
+            const check = await checkCashOutVote(connection, snap.client, snap.view, club.multisig, entry);
+            return { proposal, attached: undefined, cashOut: { entry, check } };
+          }
           const attached = await fetchAttached(club.multisig, proposal.index, [seed]);
-          return { proposal, attached: attached.ok ? attached.value : undefined };
+          return { proposal, attached: attached.ok ? attached.value : undefined, cashOut: undefined };
         }),
       );
       setView({ kind: "ready", rows });
@@ -47,13 +60,13 @@ export function OpenBuys({ club, seed, snap, onChange }: { club: StoredClub; see
       const message = e instanceof Error ? e.message : String(e);
       setView((prev) => (prev.kind === "ready" ? prev : { kind: "error", message }));
     }
-  }, [club.multisig, seed]);
+  }, [club.multisig, seed, snap, entries]);
 
   // Re-read on every club refresh (the dashboard's 15 s poll, and after any action), so a buy
   // another member completed or cancelled leaves this list.
   useEffect(() => {
     void load();
-  }, [load, snap]);
+  }, [load]);
 
   async function approve(index: bigint) {
     if (publicKey === null || signTransaction === undefined) return setAction({ index, text: "Connect a member wallet first.", busy: false });
@@ -79,6 +92,29 @@ export function OpenBuys({ club, seed, snap, onChange }: { club: StoredClub; see
       setAction({ index, text: sent.kind === "landed" ? "Your cancel vote is in." : sent.kind === "failed" ? `It didn't go through: ${sent.error}. Nothing changed.` : "We couldn't confirm it. Check Solscan.", busy: false });
       await load();
       if (sent.kind === "landed") onChange();
+    } catch (e) {
+      const text = e instanceof Error ? e.message : String(e);
+      setAction({ index, text: /user rejected|rejected the request/i.test(text) ? "You cancelled in your wallet. Nothing was sent." : text, busy: false });
+    }
+  }
+
+  /** Approve or pay out a cash-out: both re-run the approver's check in this browser first. */
+  async function cashOutStep(entry: RedemptionEntry, step: "approve" | "pay") {
+    const index = entry.transactionIndex;
+    if (publicKey === null || signTransaction === undefined) return setAction({ index, text: "Connect a member wallet first.", busy: false });
+    try {
+      setAction({ index, text: "Checking the payment with the club key…", busy: true });
+      const run = step === "approve" ? approveCashOut : payOutCashOut;
+      const sent = await run(snap, club.multisig, entry, publicKey, (tx) => {
+        setAction({ index, text: step === "approve" ? "Checked. Approve in your wallet…" : "Checked. Confirm the pay-out in your wallet…", busy: true });
+        return signTransaction(tx);
+      });
+      if (!sent.ok) return setAction({ index, text: <Refused code={sent.code} detail={sent.detail} />, busy: false });
+      const o = sent.value;
+      const done = step === "approve" ? "Approved." : "Paid out: the money is in the member's Gloam account.";
+      setAction({ index, text: o.kind === "landed" ? done : o.kind === "failed" ? `It didn't go through: ${o.error}. Nothing moved.` : `We couldn't confirm it (${o.signature}). Check Solscan before trying again.`, busy: false });
+      await load();
+      if (o.kind === "landed") onChange();
     } catch (e) {
       const text = e instanceof Error ? e.message : String(e);
       setAction({ index, text: /user rejected|rejected the request/i.test(text) ? "You cancelled in your wallet. Nothing was sent." : text, busy: false });
@@ -114,12 +150,29 @@ export function OpenBuys({ club, seed, snap, onChange }: { club: StoredClub; see
   if (view.rows.length === 0 && action?.outcome === undefined) return null;
   return (
     <section className="card">
-      <h2>Buys waiting</h2>
+      <h2>Votes waiting</h2>
       {action?.outcome === undefined ? null : <SettleResult outcome={action.outcome} units={action.units} mint={action.mint} />}
       {view.rows.map((row) => {
         const { proposal, attached } = row;
         const mine = me !== undefined && proposal.approvedBy.includes(me);
         const busy = action?.busy === true;
+        const cashOut = row.cashOut;
+        if (cashOut !== undefined) {
+          return (
+            <CashOutVote
+              key={proposal.index.toString()}
+              proposal={proposal}
+              entry={cashOut.entry}
+              check={cashOut.check}
+              me={me}
+              busy={busy}
+              onApprove={() => void cashOutStep(cashOut.entry, "approve")}
+              onPay={() => void cashOutStep(cashOut.entry, "pay")}
+              onCancel={(instruction) => void cancel(proposal.index, instruction)}
+              message={action !== null && action.index === proposal.index && action.text !== "" ? action.text : null}
+            />
+          );
+        }
         return (
           <div key={proposal.index.toString()} className="card">
             <h3>Buy #{proposal.index.toString()}</h3>
@@ -168,20 +221,93 @@ export function OpenBuys({ club, seed, snap, onChange }: { club: StoredClub; see
   );
 }
 
-function CancelLine({ option, busy, onCancel }: { option: ReturnType<typeof cancelOption>; busy: boolean; onCancel: (instruction: "reject" | "cancel") => void }) {
+function CashOutVote({
+  proposal,
+  entry,
+  check,
+  me,
+  busy,
+  onApprove,
+  onPay,
+  onCancel,
+  message,
+}: {
+  proposal: OpenProposal;
+  entry: RedemptionEntry;
+  check: Result<CashOutVerdict>;
+  me: string | undefined;
+  busy: boolean;
+  onApprove: () => void;
+  onPay: () => void;
+  onCancel: (instruction: "reject" | "cancel") => void;
+  message: ReactNode;
+}) {
+  const mine = me !== undefined && proposal.approvedBy.includes(me);
+  return (
+    <div className="card">
+      <h3>Cash-out #{proposal.index.toString()}</h3>
+      <p>
+        {entry.member === me ? "You" : shortAddress(entry.member)} cash{entry.member === me ? "" : "es"} out {formatAmount(entry.amountBase, entry.decimals)} SOL ({formatUsd(entry.payoutMicroUsd)} at the club&apos;s value when proposed), paid privately to {entry.member === me ? "your" : "their"} Gloam account.
+      </p>
+      {check.ok ? (
+        <p className="muted">
+          Checked in this browser with the club key: the vault pays exactly this amount, only to that account. Pay out before {new Date(check.value.expiresAtSec * 1000).toLocaleString()}.
+        </p>
+      ) : (
+        <p className="error">
+          Don&apos;t approve: <Refused code={check.code} detail={check.detail} />
+        </p>
+      )}
+      <p>
+        {proposal.approvedBy.length} of {proposal.threshold} approvals.{" "}
+        {proposal.status === "active" && !mine && check.ok ? (
+          <button className="btn" type="button" disabled={busy} onClick={onApprove}>
+            Approve this cash-out
+          </button>
+        ) : null}
+        {proposal.status === "active" && mine ? <span className="muted">You approved. Waiting for the others.</span> : null}
+        {proposal.status === "approved" && check.ok ? (
+          <button className="btn" type="button" disabled={busy} onClick={onPay}>
+            Pay out
+          </button>
+        ) : null}
+      </p>
+      <CancelLine
+        option={cancelOption({
+          status: proposal.status,
+          boundAtSec: undefined,
+          nowSec: Math.floor(Date.now() / 1000),
+          windowSec: SETTLE_WINDOW_SEC,
+          threshold: proposal.threshold,
+          voters: proposal.voters,
+          rejectedBy: proposal.rejectedBy,
+          cancelledBy: proposal.cancelledBy,
+          me,
+          anytime: "Any member can call it off before it is paid, and the units come back",
+        })}
+        busy={busy}
+        onCancel={onCancel}
+        what="cash-out"
+      />
+      {message === null ? null : <p className="muted">{message}</p>}
+    </div>
+  );
+}
+
+function CancelLine({ option, busy, onCancel, what = "buy" }: { option: ReturnType<typeof cancelOption>; busy: boolean; onCancel: (instruction: "reject" | "cancel") => void; what?: "buy" | "cash-out" }) {
   if (option.kind === "no") return null;
   if (option.kind === "voted") {
     return (
       <p className="muted">
-        You voted to cancel this buy ({option.have} of {option.need} votes needed).
+        You voted to cancel this {what} ({option.have} of {option.need} votes needed).
       </p>
     );
   }
   return (
     <p className="muted">
-      This buy can&apos;t complete: {option.why}.{" "}
+      {what === "buy" ? <>This buy can&apos;t complete: {option.why}.</> : <>{option.why}.</>}{" "}
       <button className="btn secondary" type="button" disabled={busy} onClick={() => onCancel(option.instruction)}>
-        Cancel this buy
+        Cancel this {what}
       </button>{" "}
       {option.need > 1 ? `(${option.have} of ${option.need} votes needed)` : null}
     </p>

@@ -24,4 +24,7 @@ describe("cancel a buy (4d)", () => {
   it("offers nothing for a buy that is done, cancelled or rejected", () => {
     for (const status of ["executed", "cancelled", "rejected", "missing"] as const) expect(cancelOption({ ...base, status }).kind).toBe("no");
   });
+  it("a cash-out can be called off at any time, even while a price would still hold", () => {
+    expect(cancelOption({ ...base, nowSec: 1_000, anytime: "any member can call off a cash-out" })).toMatchObject({ kind: "can", instruction: "cancel", why: "any member can call off a cash-out" });
+  });
 });

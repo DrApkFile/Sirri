@@ -53,4 +53,6 @@ export const REFUSAL_TEXT = {
   REDEMPTION_NEEDS_CASH: "The club doesn't hold enough SOL to pay this out. Cash out less.",
   REDEMPTION_NOT_RECORDED: "The cash-out was proposed but couldn't be recorded, so nobody should approve it. Cancel it from the buys list and try again.",
   REDEMPTION_MISMATCH: "This cash-out doesn't pay what its record says, so don't approve it. Cancel it.",
+  REDEMPTION_NO_ACCOUNT: "Your private Gloam account isn't set up yet, so there's nowhere private to pay you. Add money once (it sets the account up), then cash out.",
+  REDEMPTION_NOT_PROPOSED: "The cash-out vote didn't go through, so nothing changed. Try again.",
 } as const satisfies Record<RefusalCode, string>;

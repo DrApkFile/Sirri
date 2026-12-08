@@ -1,7 +1,7 @@
 "use client";
 // Reads, checks and appends the club's encrypted shares ledger (D8) from the browser.
 import { z } from "zod";
-import { accept, refuse, type Result } from "@/core/errors";
+import { accept, refuse, type Refusal, type Result } from "@/core/errors";
 import type { Nav } from "@/core/nav";
 import { checkLedger, contributionEntry, contributions, isRedemption, type AnyEntry, type CheckedLedger, type EntryPrice, type LedgerEntry } from "@/core/shares";
 import { apiFetch } from "./apiFetch";
@@ -19,6 +19,9 @@ export interface LedgerView {
   readonly checked: Result<CheckedLedger>;
   readonly entries: readonly AnyEntry[];
 }
+
+/** The ledger as a page last read it: kept on screen while a refresh reads it again. */
+export type LedgerLoad = { kind: "loading" } | { kind: "ready"; ledger: LedgerView } | { kind: "error"; refusal: Refusal | { detail: string } };
 
 async function readEntries(seed: Uint8Array): Promise<Result<{ entries: AnyEntry[]; durable: boolean }>> {
   const id = await ledgerId(seed);

@@ -52,6 +52,8 @@ export const REFUSAL_CODES = [
   "REDEMPTION_NEEDS_CASH",
   "REDEMPTION_NOT_RECORDED",
   "REDEMPTION_MISMATCH",
+  "REDEMPTION_NO_ACCOUNT",
+  "REDEMPTION_NOT_PROPOSED",
 ] as const;
 
 export type RefusalCode = (typeof REFUSAL_CODES)[number];
