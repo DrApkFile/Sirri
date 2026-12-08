@@ -51,11 +51,11 @@ export function QuoteReferee({ offer, ownPrice }: { offer: RefereeTerms; ownPric
             <td>The club pays</td>
             <td className="num">
               {formatAmount(BigInt(offer.quote.payUnits), PAY_ASSET.decimals)} SOL (for {formatUsd(BigInt(terms.usdMicro))}
-              <LocalAmount microUsd={BigInt(terms.usdMicro)} /> plus the dealer&apos;s {fee} fee)
+              <LocalAmount microUsd={BigInt(terms.usdMicro)} /> plus the trading partner&apos;s {fee} fee)
             </td>
           </tr>
           <tr>
-            <td>CoinGecko price the dealer used</td>
+            <td>CoinGecko price the trading partner used</td>
             <td className="num">
               {mirror?.symbol.replace(/^t/, "") ?? terms.asset.symbol} ${terms.asset.usd} at {at(terms.asset.pricedAtSec)}; SOL ${terms.pay.usd} at {at(terms.pay.pricedAtSec)}
             </td>
@@ -64,12 +64,12 @@ export function QuoteReferee({ offer, ownPrice }: { offer: RefereeTerms; ownPric
             <td>CoinGecko price this browser read</td>
             <td className="num">
               {ownPrice === undefined || ownPrice.kind === "unpriced" ? "—" : `$${usdPriceText(ownPrice.usd)} at ${at(ownPrice.pricedAtSec)}`}
-              {gap === null ? null : gap === 0n ? " (same price)" : ` (dealer's is ${gap > 0n ? "higher" : "lower"} by ${(Number(gap < 0n ? -gap : gap) / 100).toFixed(2)}%)`}
+              {gap === null ? null : gap === 0n ? " (same price)" : ` (the trading partner's is ${gap > 0n ? "higher" : "lower"} by ${(Number(gap < 0n ? -gap : gap) / 100).toFixed(2)}%)`}
             </td>
           </tr>
         </tbody>
       </table>
-      {mirror === undefined ? null : <p className="muted">{`${mirror.symbol} is a devnet test mirror priced with the real ${mirror.symbol.replace(/^t/, "")}.`}</p>}
+      {mirror === undefined ? null : <p className="muted">{`${mirror.symbol} is a test mirror on the test network: it copies the price of the real ${mirror.realName}.`}</p>}
       <CoinGeckoAttribution pricedAtSec={Math.min(terms.asset.pricedAtSec, terms.pay.pricedAtSec)} />
       <details>
         <summary className="muted">Details</summary>

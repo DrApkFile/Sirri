@@ -88,7 +88,7 @@ export interface CashOutWallet extends MessageSigner {
  * it. The payout is the member's share of the club's value now, in SOL, rounded down.
  */
 export async function proposeCashOut(club: StoredClub, seed: Uint8Array, wallet: CashOutWallet, units: bigint, progress: (step: string) => void): Promise<Result<ProposedCashOut>> {
-  progress("Sign the message in your wallet to find your Gloam account (where the money goes)…");
+  progress("Sign the message in your wallet to find your private account (where the money goes)…");
   const gloam = await gloamAddressOf(wallet);
   if (!gloam.ok) return gloam;
   const snap = await loadSnapshot(club, seed, progress);

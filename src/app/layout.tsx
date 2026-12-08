@@ -29,7 +29,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           </header>
           {NETWORK === "devnet" ? (
             <p className="notice" style={{ maxWidth: 728, margin: "0 auto" }}>
-              Test network (devnet): no real money. Stock tokens here are test mirrors priced with real CoinGecko prices.
+              This runs on Solana&apos;s test network: no real money. Stock tokens here are test mirrors, stand-ins that copy a real token&apos;s CoinGecko price.
             </p>
           ) : null}
           {children}

@@ -8,9 +8,12 @@ export const CATEGORIES_PATH = "/coins/categories?order=market_cap_desc";
 export const marketsPath = (category: string, perPage: 5 | 10 | 20 = 10) =>
   `/coins/markets?vs_currency=usd&category=${category}&order=market_cap_desc&per_page=${perPage}&page=1&price_change_percentage=24h`;
 
+/** CoinGecko's category for tokenized US stocks (xStocks), where SPYx sits. */
+export const STOCKS_CATEGORY = "xstocks-ecosystem";
+
 /** Themes a club could pick before the category list loads, and for clubs made before categories. */
 export const DEFAULT_THEMES = [
-  { id: "xstocks-ecosystem", name: "US stocks (tokenized, xStocks)" },
+  { id: "xstocks-ecosystem", name: "US stocks (tokenized)" },
   { id: "solana-ecosystem", name: "Solana tokens" },
 ] as const;
 

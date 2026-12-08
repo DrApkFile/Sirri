@@ -190,7 +190,7 @@ function ReadyClub({ club, seed, snap, readAt, refreshError, reload, pulseTick }
         {nav.kind === "complete" ? <p style={{ margin: 0 }}><LocalAmount microUsd={nav.navMicroUsd} /></p> : null}
         {open === undefined ? null : (
           <p className="notice">
-            {formatAmount(open.amountBase, open.decimals)} SOL{owed === undefined ? "" : ` (${formatUsd(owed)})`} is owed to cash-out #{open.transactionIndex.toString()} and left out of this value. It stays in the vault until the club pays it out.
+            {formatAmount(open.amountBase, open.decimals)} SOL{owed === undefined ? "" : ` (${formatUsd(owed)})`} is owed to cash-out #{open.transactionIndex.toString()} and left out of this value. It stays in the club&apos;s account until the club pays it out.
           </p>
         )}
         {nav.kind === "incomplete" ? <p className="notice">Some holdings have no fresh price, so adding money is paused until they do.</p> : null}

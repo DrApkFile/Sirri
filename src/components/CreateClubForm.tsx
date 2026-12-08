@@ -197,7 +197,7 @@ function SetupNote({ setup }: { setup: SetupResult }) {
 function friendlySendError(err: unknown): string {
   const text = err instanceof Error ? err.message : String(err);
   if (text.includes("no record of a prior credit")) {
-    return "This wallet has no SOL on devnet. Get some free at faucet.solana.com (choose Devnet), then try again.";
+    return "This wallet has no SOL on the test network. Get some free test SOL at faucet.solana.com (choose Devnet), then try again.";
   }
   if (/user rejected|rejected the request/i.test(text)) return "You cancelled in your wallet. Nothing was sent.";
   if (text.includes('{"error":"off"}')) return "The server's Solana settings are off. Check NEXT_PUBLIC_SOLANA_RINGS_ENABLED=1 in .env.local and restart.";

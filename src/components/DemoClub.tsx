@@ -10,6 +10,7 @@ import { sharesOf } from "@/core/shares";
 import { demoHoldings, demoLedger, type DemoSnapshot, type DemoTx } from "@/lib/demo/snapshot";
 import { fetchPrices, formatAmount, labelFor, PRICE_MAX_AGE_SEC, shortAddress } from "@/lib/club/snapshot";
 import { TEST_MIRRORS } from "@/lib/dealer/inventory";
+import { STOCKS_CATEGORY, themeCategory } from "@/lib/coingecko/themes";
 import { solscanTx } from "@/lib/network";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { MarketCheck } from "@/components/buy/MarketCheck";
@@ -43,6 +44,9 @@ export function DemoClub({ snapshot, club, transactions }: { snapshot: DemoSnaps
   }, [snapshot]);
 
   const mirror = TEST_MIRRORS[0];
+  // Honest about a theme that doesn't match what the club holds (run 3's club: "Solana tokens", holds tSPYx).
+  const heldMirror = snapshot === undefined ? undefined : TEST_MIRRORS.find((m) => snapshot.holdings.some((h) => h.mint === m.devnetMint));
+  const heldOutsideTheme = heldMirror !== undefined && themeCategory(club.theme) !== STOCKS_CATEGORY ? heldMirror.realName : undefined;
   return (
     <LocalCurrencyProvider>
       <p className="demo-banner">
@@ -50,10 +54,10 @@ export function DemoClub({ snapshot, club, transactions }: { snapshot: DemoSnaps
       </p>
       <h1>{snapshot?.club.name ?? "Demo club"}</h1>
       <p className="muted">
-        A real club on Solana devnet (test money only), used for Sirri&apos;s recorded test runs.{" "}
+        A real club on Solana&apos;s test network (test money only), used for Sirri&apos;s recorded test runs.{" "}
         {snapshot === undefined
           ? null
-          : `Its holdings and shares below are what its members saw on ${new Date(snapshot.readAt).toUTCString()} (slot ${snapshot.slot}), read once with the club key by the club's owner. The key is not in this page or this link: outsiders, this page included, can't read the club. Values use live CoinGecko prices.`}
+          : `Its holdings and shares below are what its members saw on ${new Date(snapshot.readAt).toUTCString()}, read once with the club key by the club's owner. The key is not in this page or this link: outsiders, this page included, can't read the club. Values use live CoinGecko prices.`}
       </p>
       {snapshot === undefined ? (
         <p className="notice">The demo club&apos;s holdings and shares haven&apos;t been recorded yet. What outsiders see, the market checks and the club&apos;s real transactions are below.</p>
@@ -132,6 +136,12 @@ export function DemoClub({ snapshot, club, transactions }: { snapshot: DemoSnaps
               From {snapshot.ledger.contributions} recorded payment{snapshot.ledger.contributions === 1 ? "" : "s"} and {snapshot.ledger.cashOutsPaid} paid cash-out
               {snapshot.ledger.cashOutsPaid === 1 ? "" : "s"}, each checked against the club&apos;s private history when it was read.
             </p>
+            <details>
+              <summary className="muted">Details</summary>
+              <p className="muted mono">
+                Read on Solana {snapshot.network} at slot {snapshot.slot} · multisig {club.multisig} · vault {club.vault}
+              </p>
+            </details>
           </section>
         </>
       )}
@@ -141,7 +151,13 @@ export function DemoClub({ snapshot, club, transactions }: { snapshot: DemoSnaps
           <MarketCheck assetMint={mirror.devnetMint} />
         </>
       )}
-      <ThemeCard theme={club.theme} />
+      <ThemeCard
+        theme={club.theme}
+        title="This club's theme"
+        {...(heldOutsideTheme === undefined
+          ? {}
+          : { note: `The members picked this theme when they started the club. A theme suggests what to look at; it doesn't limit what the club can buy. This club voted to buy a test mirror of ${heldOutsideTheme}, which is outside it.` })}
+      />
       <PrivacyPanel vault={club.vault} multisig={club.multisig} />
       <section className="card">
         <h2>This club&apos;s real transactions</h2>

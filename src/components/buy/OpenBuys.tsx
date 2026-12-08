@@ -114,7 +114,7 @@ export function OpenBuys({ club, seed, snap, entries, pulseTick, onChange }: { c
       });
       if (!sent.ok) return setAction({ index, text: <Refused code={sent.code} detail={sent.detail} />, busy: false });
       const o = sent.value;
-      const done = step === "approve" ? "Approved." : "Paid out: the money is in the member's Gloam account.";
+      const done = step === "approve" ? "Approved." : "Paid out: the money is in the member's private account.";
       setAction({ index, text: o.kind === "landed" ? done : o.kind === "failed" ? `It didn't go through: ${o.error}. Nothing moved.` : `We couldn't confirm it (${o.signature}). Check Solscan before trying again.`, busy: false });
       await load();
       if (o.kind === "landed") onChange();
@@ -129,7 +129,7 @@ export function OpenBuys({ club, seed, snap, entries, pulseTick, onChange }: { c
     if (publicKey === null || signTransaction === undefined || row.attached === undefined) return setAction({ index, text: "Connect a member wallet first.", busy: false });
     try {
       const connection = browserConnection(window.location.origin);
-      setAction({ index, text: "The dealer is preparing the transaction (this can take a minute)…", busy: true });
+      setAction({ index, text: "The trading partner is preparing the transaction (this can take a minute)…", busy: true });
       const checked = await requestCheckedSettlement(connection, snap.client, snap.view, club.multisig, index, publicKey.toBase58(), row.attached, [seed]);
       if (!checked.ok) return setAction({ index, text: <Refused code={checked.code} detail={checked.detail} />, busy: false });
       setAction({ index, text: "Checked: it pays exactly the agreed price and delivers exactly what was agreed. Approve in your wallet…", busy: true });
@@ -180,7 +180,7 @@ export function OpenBuys({ club, seed, snap, entries, pulseTick, onChange }: { c
           <div key={proposal.index.toString()} className="card">
             <h3>Buy #{proposal.index.toString()}</h3>
             {attached === undefined ? (
-              <p className="notice">No dealer price is attached to this vote. Don&apos;t approve it unless you know what it is.</p>
+              <p className="notice">No price from the trading partner is attached to this vote. Don&apos;t approve it unless you know what it is.</p>
             ) : (
               <>
                 <QuoteReferee offer={attached} ownPrice={snap.prices.get(attached.quote.assetMint)} />
@@ -250,11 +250,11 @@ function CashOutVote({
     <div className="card">
       <h3>Cash-out #{proposal.index.toString()}</h3>
       <p>
-        {entry.member === me ? "You" : shortAddress(entry.member)} cash{entry.member === me ? "" : "es"} out {formatAmount(entry.amountBase, entry.decimals)} SOL ({formatUsd(entry.payoutMicroUsd)} at the club&apos;s value when proposed), paid privately to {entry.member === me ? "your" : "their"} Gloam account.
+        {entry.member === me ? "You" : shortAddress(entry.member)} cash{entry.member === me ? "" : "es"} out {formatAmount(entry.amountBase, entry.decimals)} SOL ({formatUsd(entry.payoutMicroUsd)} at the club&apos;s value when proposed), paid privately to {entry.member === me ? "your" : "their"} private account.
       </p>
       {check.ok ? (
         <p className="muted">
-          Checked in this browser with the club key: the vault pays exactly this amount, only to that account. Pay out before {new Date(check.value.expiresAtSec * 1000).toLocaleString()}.
+          Checked in this browser with the club key: the club&apos;s account pays exactly this amount, only to that account. Pay out before {new Date(check.value.expiresAtSec * 1000).toLocaleString()}.
         </p>
       ) : (
         <p className="error">

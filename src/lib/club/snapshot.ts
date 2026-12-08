@@ -35,7 +35,7 @@ export function base64UrlToBytes(text: string): Uint8Array {
 }
 
 export async function loadSnapshot(club: StoredClub, seed: Uint8Array, progress: (step: string) => void, requireSlot?: bigint): Promise<ClubSnapshot> {
-  progress("Reading the club's private balance (this can take a minute on devnet)…");
+  progress("Reading the club's private balance (this can take a minute on the test network)…");
   const rings = await import("@/lib/rings/vault");
   const client = await rings.browserRingsClient(window.location.origin, NETWORK);
   const view = await rings.vaultView(client, club.vault, seed);
@@ -75,7 +75,7 @@ export async function fetchPrices(seeds: Uint8Array[]): Promise<Map<string, Pric
 export function labelFor(mint: string): string {
   if (mint === SOL_KEY) return "SOL";
   const m = TEST_MIRRORS.find((x) => x.devnetMint === mint);
-  return m === undefined ? `${mint.slice(0, 4)}…` : `${m.symbol} (test mirror)`;
+  return m === undefined ? `${mint.slice(0, 4)}…` : `${m.realName.charAt(0).toUpperCase()}${m.realName.slice(1)}, test mirror`;
 }
 
 export function formatAmount(base: bigint, decimals: number): string {

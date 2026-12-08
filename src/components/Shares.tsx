@@ -193,7 +193,7 @@ function CashOut({
       if (!done.ok) return setState({ working: false, message: <Refused code={done.code} detail={done.detail} /> });
       setState({
         working: false,
-        message: `Cash-out #${done.value.entry.transactionIndex.toString()} is up for a vote with your approval: ${formatAmount(done.value.entry.amountBase, done.value.entry.decimals)} SOL to your Gloam account. Once the others approve, anyone presses "Pay out".`,
+        message: `Cash-out #${done.value.entry.transactionIndex.toString()} is up for a vote with your approval: ${formatAmount(done.value.entry.amountBase, done.value.entry.decimals)} SOL to your private account. Once the others approve, anyone presses "Pay out".`,
       });
       onDone();
     } catch (e) {
@@ -205,7 +205,7 @@ function CashOut({
   return (
     <div className="card">
       <h3>Cash out</h3>
-      <p className="muted">You get your part of the club&apos;s value now, in SOL, paid privately to your own Gloam account after the club votes.</p>
+      <p className="muted">You get your part of the club&apos;s value now, in SOL, paid privately to your own private account (the one you add money from) after the club votes.</p>
       <p className="choices">
         {PERCENTS.map((p) => (
           <label key={p} className="choice">

@@ -40,11 +40,11 @@ export interface AddMoneyInput {
 export async function addMoney(input: AddMoneyInput): Promise<PaidOutcome> {
   const gloam = await import("@gloamtrade/sdk/solana");
   const opts = { network: input.network, baseUrl: input.origin };
-  input.progress("Opening your private Gloam account: sign the message in your wallet…");
+  input.progress("Opening your private account: sign the message in your wallet…");
   const account = await gloam.openSolanaAccount({ ...opts, wallet: gloamWallet(input.wallet) });
   try {
     if (!(await gloam.isSolanaAccountRegistered(account))) {
-      input.progress("Setting up your private account (the relay pays)…");
+      input.progress("Setting up your private account (Sirri pays the network fee)…");
       await gloam.registerSolanaAccount(account);
     }
     input.progress("Reading your private balance…");

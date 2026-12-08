@@ -1,7 +1,7 @@
 "use client";
 // "Your theme today": the biggest tokens in the club's CoinGecko category, with price and 24 h
 // change, and which of them the dealer can sell the club (as a devnet test mirror).
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { apiFetch } from "@/lib/club/apiFetch";
 import { DEFAULT_THEMES, marketsPath, parseMarkets, themeCategory, type ThemeToken } from "@/lib/coingecko/themes";
@@ -10,7 +10,8 @@ import { TEST_MIRRORS } from "@/lib/dealer/inventory";
 const price = (n: number | null) => (n === null ? "—" : `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: n < 1 ? 6 : 2 })}`);
 const change = (n: number | null) => (n === null ? "—" : `${n > 0 ? "+" : ""}${n.toFixed(2)}%`);
 
-export function ThemeCard({ theme }: { theme: string }) {
+/** `title` and `note` let a page that isn't a member's (the demo) say whose theme it is. */
+export function ThemeCard({ theme, title = "Your theme today", note }: { theme: string; title?: string; note?: ReactNode }) {
   const category = themeCategory(theme);
   const [tokens, setTokens] = useState<ThemeToken[] | "loading" | "failed">("loading");
   const [readAt, setReadAt] = useState<number | undefined>(undefined);
@@ -39,7 +40,10 @@ export function ThemeCard({ theme }: { theme: string }) {
   const name = DEFAULT_THEMES.find((t) => t.id === category)?.name ?? category.replace(/-/g, " ");
   return (
     <section className="card">
-      <h2>Your theme today: {name}</h2>
+      <h2>
+        {title}: {name}
+      </h2>
+      {note === undefined ? null : <p className="muted">{note}</p>}
       {tokens === "loading" ? <p className="muted">Asking CoinGecko for the biggest names in this theme…</p> : null}
       {tokens === "failed" ? <p className="muted">CoinGecko&apos;s list for this theme isn&apos;t available right now: —</p> : null}
       {Array.isArray(tokens) ? (
@@ -58,7 +62,7 @@ export function ThemeCard({ theme }: { theme: string }) {
                 <tr key={t.id}>
                   <td>
                     {t.name}
-                    {stocked === undefined ? null : <span className="muted"> · the club can buy it ({stocked.symbol}, test mirror)</span>}
+                    {stocked === undefined ? null : <span className="muted"> · the club can buy it ({stocked.symbol}, as a test mirror)</span>}
                   </td>
                   <td className="num">{price(t.priceUsd)}</td>
                   <td className="num">{change(t.change24hPct)}</td>

@@ -59,7 +59,7 @@ const LABELS: Readonly<Record<string, string>> = {
   contribute: "A member adds money privately",
   "buy-propose": "Buy proposed",
   "buy-approve": "Buy approved",
-  settle: "Buy settled: payment and delivery in one transaction",
+  settle: "Buy completed: payment and delivery in one transaction",
   propose: "Cash-out proposed",
   approve: "Cash-out approved",
   payout: "Cash-out paid privately",

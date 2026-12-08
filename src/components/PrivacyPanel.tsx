@@ -26,9 +26,8 @@ export function PrivacyPanel({ vault, multisig }: { vault: string; multisig: str
         </div>
       </div>
       <p className="muted">
-        Check it yourself: <a href={solscanAccount(vault)} target="_blank" rel="noreferrer">the club vault on Solscan</a> ·{" "}
-        <a href={solscanAccount(multisig)} target="_blank" rel="noreferrer">its members</a>. The dealer that fills your buys does see
-        them.
+        Check it yourself: <a href={solscanAccount(vault)} target="_blank" rel="noreferrer">the club&apos;s account on Solscan</a> ·{" "}
+        <a href={solscanAccount(multisig)} target="_blank" rel="noreferrer">its members</a> (Solscan is a public record of Solana transactions). The club&apos;s trading partner, which sells the club what it buys, does see what it sold the club.
       </p>
     </section>
   );

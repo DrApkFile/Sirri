@@ -4,6 +4,8 @@
 export interface MirrorAsset {
   readonly symbol: string;
   readonly name: string;
+  /** The real token in plain words, for main text (the symbol in brackets). */
+  readonly realName: string;
   readonly devnetMint: string;
   readonly decimals: number;
   readonly pricedBy: { readonly kind: "solana_mint"; readonly mainnetMint: string };
@@ -14,7 +16,8 @@ export interface MirrorAsset {
 export const TEST_MIRRORS: readonly MirrorAsset[] = [
   {
     symbol: "tSPYx",
-    name: "S&P 500 (test mirror of SPYx)",
+    name: "Tokenized S&P 500 (SPYx), test mirror",
+    realName: "tokenized S&P 500 (SPYx)",
     devnetMint: "DHtPJRHBmhujzbtaE623hamHHHQAGTvR4zj6761gPX1a", // made by spike T6, 6 decimals
     decimals: 6,
     // SPYx (xStocks) mainnet mint, checked against Solscan/Solflare/KuCoin listings, 3 Dec 2026.

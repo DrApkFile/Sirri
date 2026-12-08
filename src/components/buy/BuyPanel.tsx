@@ -141,6 +141,7 @@ export function BuyPanel({ club, seed, snap, cashOutOpen, onProposed }: { club: 
   return (
     <form className="card" onSubmit={(e) => void getPrice(e)}>
       <h2>Buy for the club</h2>
+      <p className="muted">The club buys from its trading partner: a seller run by Sirri that charges the CoinGecko price plus a small fee, shown before anyone votes.</p>
       <label htmlFor="buy-asset">What to buy</label>
       <select id="buy-asset" value={assetMint} onChange={(e) => setAssetMint(e.target.value)}>
         {TEST_MIRRORS.map((m) => (
@@ -162,7 +163,7 @@ export function BuyPanel({ club, seed, snap, cashOutOpen, onProposed }: { club: 
         </p>
       ) : null}
       <button className="btn" type="submit" disabled={phase.kind === "pricing"}>
-        {phase.kind === "pricing" ? "Asking the dealer…" : "Get a price"}
+        {phase.kind === "pricing" ? "Asking the trading partner…" : "Get a price"}
       </button>
     </form>
   );

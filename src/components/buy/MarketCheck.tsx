@@ -21,8 +21,8 @@ function gapText(dealerUsd: string | undefined, marketUsd: string | undefined): 
   const m = Number(marketUsd);
   if (!(d > 0) || !(m > 0)) return null;
   const pct = ((d - m) / m) * 100;
-  if (Math.abs(pct) < 0.005) return "the same as the dealer's";
-  return `the dealer's is ${Math.abs(pct).toFixed(2)}% ${pct > 0 ? "higher" : "lower"}`;
+  if (Math.abs(pct) < 0.005) return "the same as the trading partner's";
+  return `the trading partner's is ${Math.abs(pct).toFixed(2)}% ${pct > 0 ? "higher" : "lower"}`;
 }
 
 export function MarketCheck({ assetMint, dealerUsd }: { assetMint: string; dealerUsd?: string }) {
@@ -42,7 +42,7 @@ export function MarketCheck({ assetMint, dealerUsd }: { assetMint: string; deale
   }, [mainnet]);
 
   if (mirror === undefined) return null;
-  const name = mirror.symbol.replace(/^t/, "");
+  const name = mirror.realName;
   if (facts === "loading") return <p className="muted">Checking {name}&apos;s market with CoinGecko…</p>;
   const pool = facts.pools?.topPool;
   const gap = gapText(dealerUsd, facts.pools?.priceUsd);
@@ -89,7 +89,7 @@ export function MarketCheck({ assetMint, dealerUsd }: { assetMint: string; deale
         </ul>
       )}
       <p className="muted">
-        These are the real {name}&apos;s numbers (the club buys a devnet test mirror). The warnings are Sirri&apos;s own checks on CoinGecko data, not CoinGecko ratings.
+        These are the real numbers for {name}. On the test network the club buys a test mirror of it. The warnings are Sirri&apos;s own checks on CoinGecko data, not CoinGecko ratings.
       </p>
       <CoinGeckoAttribution pricedAtSec={facts.readAtSec} />
       <details>

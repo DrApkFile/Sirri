@@ -86,7 +86,7 @@ export function AddMoney({ club, seed, snap, cashOutOpen, onDone }: { club: Stor
   return (
     <form className="card" onSubmit={(e) => void onSubmit(e)}>
       <h2>Add money</h2>
-      <p className="muted">You pay from your private Gloam account, so nobody outside the club sees how much. If it&apos;s short, your wallet tops it up first (that step is public).</p>
+      <p className="muted">You pay from your own private account (made with Gloam, a private payments app), so nobody outside the club sees how much. If it&apos;s short, your wallet tops it up first (that step is public).</p>
       <label htmlFor="add-amount">Amount (SOL)</label>
       <input id="add-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.05" required />
       <p className="muted">About {estimate} at CoinGecko&apos;s SOL price.</p>

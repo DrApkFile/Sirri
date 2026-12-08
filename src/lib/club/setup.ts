@@ -70,7 +70,7 @@ export async function readSetup(connection: Connection, client: SprClient, view:
     inner = await expectedRegistration(client, view);
   } catch (e) {
     if (codeOf(e) === "WALLET_USER_RECORD_KEYS_MISMATCH") {
-      return { kind: "foreign", detail: "The vault is registered with a different private address than this club key. Payments to it can't be read with your link." };
+      return { kind: "foreign", detail: "The club's account is registered with a different private address than this club key. Payments to it can't be read with your link." };
     }
     throw e;
   }

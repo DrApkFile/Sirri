@@ -57,7 +57,7 @@ export async function gloamAddressOf(wallet: MessageSigner): Promise<Result<stri
 }
 
 export async function findMyPayments(club: StoredClub, seed: Uint8Array, wallet: MessageSigner, progress: (step: string) => void): Promise<Result<FoundPayments>> {
-  progress("Sign the message in your wallet to find your Gloam account…");
+  progress("Sign the message in your wallet to find your private account…");
   const gloam = await gloamAddressOf(wallet);
   if (!gloam.ok) return gloam;
   const snap = await loadSnapshot(club, seed, progress);
