@@ -22,6 +22,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <Link href="/" className="brand">
               sirri
             </Link>
+            <Link href="/community" className="muted">
+              Community
+            </Link>
             <ConnectButton />
           </header>
           {NETWORK === "devnet" ? (

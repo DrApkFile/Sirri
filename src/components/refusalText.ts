@@ -43,4 +43,9 @@ export const REFUSAL_TEXT = {
   CONTRIBUTION_UNCONFIRMED: "We couldn't confirm that payment on Solana, so it isn't counted yet.",
   NOT_BUILT: "This part isn't built yet.",
   CONFIG_MISSING: "The server is missing a setting. Check .env.local and restart.",
+  LISTING_INVALID: "The club name or theme can't be listed. Use a short plain name.",
+  LISTING_STALE: "That signature is too old. Try again.",
+  LISTING_UNSIGNED: "Your wallet's signature didn't check out, so nothing changed.",
+  LISTING_UNREADABLE: "We couldn't read the club's members on Solana, so nothing changed. Try again in a minute.",
+  LISTING_NOT_MEMBER: "Only a member of the club can list it or take it down.",
 } as const satisfies Record<RefusalCode, string>;

@@ -13,6 +13,7 @@ import { AddMoney } from "@/components/contribute/AddMoney";
 import { BuyPanel } from "@/components/buy/BuyPanel";
 import { OpenBuys } from "@/components/buy/OpenBuys";
 import { ThemeCard } from "@/components/ThemeCard";
+import { CommunityListing } from "@/components/CommunityListing";
 import { CurrencyPicker, LocalAmount, LocalCurrencyProvider } from "@/components/LocalCurrency";
 
 /** How often an open club page re-reads the club, so one member sees another's money arrive. */
@@ -143,6 +144,7 @@ export function ClubDashboard({ multisig }: { multisig: string }) {
           Copy invite link
         </button>
       </section>
+      <CommunityListing club={club} seed={seed} />
       <PrivacyPanel vault={club.vault} multisig={club.multisig} />
     </LocalCurrencyProvider>
   );

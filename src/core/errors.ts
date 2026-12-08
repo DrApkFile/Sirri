@@ -42,6 +42,11 @@ export const REFUSAL_CODES = [
   "CONTRIBUTION_UNCONFIRMED",
   "NOT_BUILT",
   "CONFIG_MISSING",
+  "LISTING_INVALID",
+  "LISTING_STALE",
+  "LISTING_UNSIGNED",
+  "LISTING_UNREADABLE",
+  "LISTING_NOT_MEMBER",
 ] as const;
 
 export type RefusalCode = (typeof REFUSAL_CODES)[number];

@@ -1,7 +1,7 @@
 // Theme discovery from CoinGecko categories and markets: biggest first, missing numbers stay
 // null (shown as "—"), and old clubs' "xstocks" theme still finds its category.
 import { describe, expect, it } from "vitest";
-import { findCategory, marketsPath, parseCategories, parseMarkets, themeCategory } from "./themes";
+import { findCategory, marketsPath, parseCategories, parseMarkets, themeCategory, trendingCategories } from "./themes";
 import { allowCgCall } from "./allowlist";
 
 // Trimmed from live replies, 8 Dec 2026.
@@ -40,5 +40,12 @@ describe("theme discovery (CoinGecko categories and markets)", () => {
     const url = new URL(`http://x${marketsPath("xstocks-ecosystem")}`);
     expect(allowCgCall(url.pathname.slice(1).split("/"), url.searchParams).ok).toBe(true);
     expect(allowCgCall(["coins", "markets"], new URLSearchParams("vs_currency=usd&per_page=250")).ok).toBe(false);
+  });
+});
+
+describe("trending themes", () => {
+  it("biggest 24 h move first, either way, among categories of a real size", () => {
+    expect(trendingCategories(categories, 2, 1_000_000_000)?.map((c) => c.id)).toEqual(["smart-contract-platform", "tokenized-stock"]);
+    expect(trendingCategories(categories, 5, 100_000_000)?.[0]?.id).toBe("xstocks-ecosystem");
   });
 });

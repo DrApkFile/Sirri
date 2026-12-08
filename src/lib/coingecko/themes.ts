@@ -55,6 +55,16 @@ export function parseCategories(json: unknown, limit: number): Category[] | unde
     .map((c) => ({ id: c.id, name: c.name, marketCapUsd: c.market_cap ?? null, change24hPct: c.market_cap_change_24h ?? null }));
 }
 
+/** Categories of at least `minCapUsd` that moved most in 24 hours (either way), biggest move first. */
+export function trendingCategories(json: unknown, limit: number, minCapUsd: number): Category[] | undefined {
+  const all = parseCategories(json, Number.MAX_SAFE_INTEGER);
+  if (all === undefined) return undefined;
+  return all
+    .filter((c) => (c.marketCapUsd ?? 0) >= minCapUsd && c.change24hPct !== null)
+    .sort((a, b) => Math.abs(b.change24hPct ?? 0) - Math.abs(a.change24hPct ?? 0))
+    .slice(0, limit);
+}
+
 /** One category's entry, from the same reply. */
 export function findCategory(json: unknown, id: string): Category | undefined {
   const p = CategoriesReply.safeParse(json);

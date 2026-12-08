@@ -32,6 +32,11 @@
 - A database writer could withhold or delete ledger entries (shares show `—` or lose entries; money stays in the vault), or delete a used-quote mark (the on-chain proposal still executes once, so an atomic buy can't be filled twice).
 - `DATABASE_URL` lives in server env only; it never reaches the browser.
 
+## Community listings (task 7)
+- Opt-in only. A listing links a club's public multisig to a name and a theme chosen by a member; anyone could already see the multisig, its members and its vote times on chain, so a listing adds the name and makes the club easy to find. Holdings, value and performance are never stored or shown; the response type has no field for them (tested).
+- Who can list: a wallet that is a member of the multisig on chain, with a fresh (10 min) signature over a message naming the club, name and theme. Unlisting needs its own message, so a captured listing signature can't take a club down, and a replayed one within 10 minutes only re-lists the same name.
+- Abuse: any member can rename or unlist the club (members are trusted with the club). The list is capped at 200 and chain reads are cached 60 s.
+
 ## Not analysed
 - Rings circuit soundness and audit status (out of scope; Helius-audited per their docs).
 - Squads v4 program security (audited upstream).

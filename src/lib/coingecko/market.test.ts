@@ -1,7 +1,7 @@
 // CoinGecko onchain replies (trimmed from live Pro API answers for SPYx, 8 Dec 2026) become
 // the facts the buy screen shows; anything off-shape is unknown, never a made-up number.
 import { describe, expect, it } from "vitest";
-import { decimalToMicro, liquidityLimit, parsePools, parseTokenInfo, parseTop10Pct } from "./market";
+import { decimalToMicro, liquidityLimit, parseHolders, parsePools, parseTokenInfo, parseTop10Pct } from "./market";
 
 const SPYX = "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W";
 const info = { data: { id: `solana_${SPYX}`, type: "token", attributes: { address: SPYX, symbol: "SPYx", mint_authority: null, freeze_authority: null, gt_score: 79.22077922077922, gt_verified: true } } };
@@ -75,5 +75,17 @@ describe("dealer size limit (D10)", () => {
   });
   it("refuses when the liquidity is unknown", () => {
     expect(liquidityLimit(1n, undefined, 100)).toEqual({ ok: false, reason: "unknown" });
+  });
+});
+
+describe("public holders (for /community)", () => {
+  it("lists the biggest holders by rank, with their public value", () => {
+    const h = parseHolders(holders, 3);
+    expect(h).toEqual([
+      { rank: 1, address: "a0", percentage: "23.7022", valueUsd: "1" },
+      { rank: 2, address: "a1", percentage: "12.8039", valueUsd: "1" },
+      { rank: 3, address: "a2", percentage: "5.6151", valueUsd: "1" },
+    ]);
+    expect(parseHolders({ data: {} }, 3)).toBeUndefined();
   });
 });

@@ -78,6 +78,30 @@ export function parseTokenInfo(json: unknown): TokenInfo | undefined {
 }
 
 /** Share of the supply the 10 largest holders own, 0–100; undefined if fewer than 10 are listed or the reply is off. */
+const HolderRows = z.object({
+  data: z.object({
+    attributes: z.object({ holders: z.array(z.object({ rank: z.number().int(), address: z.string(), percentage: Decimal, value: Decimal.nullable().optional() })) }),
+  }),
+});
+
+export interface Holder {
+  readonly rank: number;
+  readonly address: string;
+  readonly percentage: string;
+  readonly valueUsd: string | null;
+}
+
+/** The token's biggest holders, as anyone can see them on a public chain (for /community). */
+export function parseHolders(json: unknown, limit: number): Holder[] | undefined {
+  const p = HolderRows.safeParse(json);
+  if (!p.success) return undefined;
+  return p.data.data.attributes.holders
+    .filter((h) => h.rank >= 1)
+    .sort((a, b) => a.rank - b.rank)
+    .slice(0, limit)
+    .map((h) => ({ rank: h.rank, address: h.address, percentage: h.percentage, valueUsd: h.value ?? null }));
+}
+
 export function parseTop10Pct(json: unknown): number | undefined {
   const p = HoldersReply.safeParse(json);
   if (!p.success) return undefined;
