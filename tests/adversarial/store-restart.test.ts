@@ -40,53 +40,65 @@ describe("store survives a restart", () => {
       quoteUsed: true,
       quoteBound: true,
       filled: true,
+      claimAgain: false,
     });
   }, 60_000);
 
-  it("F7: a store file that can't be read refuses instead of starting empty", () => {
+  it("F7: a store file that can't be read refuses instead of starting empty", async () => {
     const dir = mkdtempSync(join(tmpdir(), "sirri-corrupt-"));
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, "quotes.json"), JSON.stringify({ issued: {}, used: "not a set" }));
     const cell = new Persisted(jsonFileBackend(dir), "quotes", z.object({ issued: z.record(z.string(), z.unknown()), used: z.record(z.string(), z.literal(true)) }), () => ({ issued: {}, used: {} }));
-    expect(() => cell.value).toThrow(/refusing to start from empty/);
+    await expect(cell.read()).rejects.toThrow(/refusing to start from empty/);
     writeFileSync(join(dir, "quotes.json"), "{ half a file");
     const again = new Persisted(jsonFileBackend(dir), "quotes", z.object({}), () => ({}));
-    expect(() => again.value).toThrow();
+    await expect(again.read()).rejects.toThrow();
   });
 
-  it("a failed save keeps the old state", () => {
+  it("a failed save keeps the old state", async () => {
     const inner = memoryBackend();
     let failing = false;
     const flaky: StateBackend = {
       durable: true,
       load: (n) => inner.load(n),
-      save: (n, s) => {
+      save: async (n, st, v) => {
         if (failing) throw new Error("disk full");
-        inner.save(n, s);
+        return inner.save(n, st, v);
       },
     };
     const cell = new Persisted(flaky, "ledger", z.object({ n: z.bigint() }), () => ({ n: 0n }));
-    cell.update((s) => {
-      s.n = 5n;
+    await cell.update((st) => {
+      st.n = 5n;
     });
     failing = true;
-    expect(() =>
-      cell.update((s) => {
-        s.n = 6n;
+    await expect(
+      cell.update((st) => {
+        st.n = 6n;
       }),
-    ).toThrow("disk full");
-    expect(cell.value.n).toBe(5n);
+    ).rejects.toThrow("disk full");
+    expect((await cell.read()).n).toBe(5n);
   });
 
-  it("bigints round-trip through the JSON file exactly", () => {
+  it("reads a store file written before versions (live run 3's .data) as version 0", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "sirri-legacy-"));
+    writeFileSync(join(dir, "ledger.json"), JSON.stringify({ ledgers: { x: [] } }));
+    const cell = new Persisted<{ ledgers: Record<string, unknown[]> }>(jsonFileBackend(dir), "ledger", z.object({ ledgers: z.record(z.string(), z.array(z.unknown())) }), () => ({ ledgers: {} }));
+    expect(await cell.read()).toEqual({ ledgers: { x: [] } });
+    await cell.update((st) => {
+      st.ledgers.y = [];
+    });
+    expect(Object.keys((await cell.read()).ledgers)).toEqual(["x", "y"]);
+  });
+
+  it("bigints round-trip through the JSON file exactly", async () => {
     const dir = mkdtempSync(join(tmpdir(), "sirri-bigint-"));
     const schema = z.object({ units: z.bigint(), note: z.object({ $bigint: z.string() }) });
     const a = new Persisted(jsonFileBackend(dir), "settle", schema, () => ({ units: 0n, note: { $bigint: "x" } }));
-    a.update((s) => {
-      s.units = 18_446_744_073_709_551_615n;
+    await a.update((st) => {
+      st.units = 18_446_744_073_709_551_615n;
     });
     const b = new Persisted(jsonFileBackend(dir), "settle", schema, () => ({ units: 0n, note: { $bigint: "x" } }));
-    expect(b.value.units).toBe(18_446_744_073_709_551_615n);
-    expect(b.value.note).toEqual({ $bigint: "x" });
+    expect((await b.read()).units).toBe(18_446_744_073_709_551_615n);
+    expect((await b.read()).note).toEqual({ $bigint: "x" });
   });
 });

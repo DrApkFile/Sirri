@@ -45,7 +45,7 @@ export async function POST(req: Request): Promise<Response> {
 
 /** The same transaction again while its blockhash lives (same member), so two valid copies never exist. */
 async function stillLive(dealer: Dealer, req: SettleRequest): Promise<Response | undefined> {
-  const issued = settleStore.issued(req.multisig, req.transactionIndex);
+  const issued = await settleStore.issued(req.multisig, req.transactionIndex);
   if (issued === undefined) return undefined;
   const height = BigInt(await dealer.connection.getBlockHeight("confirmed"));
   if (height > issued.lastValidBlockHeight) return undefined;
@@ -56,8 +56,8 @@ async function stillLive(dealer: Dealer, req: SettleRequest): Promise<Response |
 async function settle(dealer: Dealer, req: SettleRequest, quoteSecret: string): Promise<Response> {
   const live = await stillLive(dealer, req);
   if (live !== undefined) return live;
-  const attached = settleStore.attached(req.multisig, req.transactionIndex);
-  const quote = attached === undefined ? undefined : quoteStore.get(attached.quoteId);
+  const attached = await settleStore.attached(req.multisig, req.transactionIndex);
+  const quote = attached === undefined ? undefined : await quoteStore.get(attached.quoteId);
   const multisigPda = new PublicKey(req.multisig);
   const [vaultPda] = multisig.getVaultPda({ multisigPda, index: 0 });
   const vault = vaultPda.toBase58();
@@ -100,6 +100,6 @@ async function settle(dealer: Dealer, req: SettleRequest, quoteSecret: string): 
   if (!self.ok) return problem(500, "DEALER_UNAVAILABLE", `the dealer's own transaction failed the member's check: ${self.detail}`);
 
   const transaction = Buffer.from(tx.serialize()).toString("base64");
-  settleStore.issue(req.multisig, req.transactionIndex, { member: req.member, transaction, lastValidBlockHeight: BigInt(lastValidBlockHeight) });
+  await settleStore.issue(req.multisig, req.transactionIndex, { member: req.member, transaction, lastValidBlockHeight: BigInt(lastValidBlockHeight) });
   return Response.json({ transaction, lastValidBlockHeight: String(lastValidBlockHeight), dealer: dealer.address, table: table.key.toBase58(), simulation: simulated.detail, reused: false });
 }

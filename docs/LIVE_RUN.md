@@ -6,7 +6,7 @@ You follow this in two browser profiles. Each step says what to click, what you 
 
 Save signatures in a scratch note as `step=signature`, using the step names in **bold** (`contribute` twice, once per member). A signature is the long string at the end of a Solscan `/tx/` link.
 
-**Restarting the server is safe (since 8 Dec).** Share records, quotes, attached prices and issued settlements are saved in `.data/` (JSON files, gitignored) until the Neon task (F7, F16, F18), and come back after a restart. Don't delete `.data/` during a run: that wipes the shares while the money stays in the vault.
+**Restarting the server is safe (since 8 Dec).** Share records, quotes, attached prices and issued settlements are saved in Neon Postgres when `DATABASE_URL` is set, else in `.data/` (JSON files, gitignored), and come back after a restart (F7, F16, F18). Don't delete `.data/` (or the database) during a run: that wipes the shares while the money stays in the vault. Files from before 8 Dec night are read as they are.
 
 ## 0. Before you start
 

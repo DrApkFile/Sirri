@@ -1,28 +1,41 @@
 // Server bookkeeping that must survive a restart (FAILURE_MODES F7, F16, F18): the shares
 // ledger's ciphertexts, quotes, attached prices, issued settlements and the single-use sets.
-// Behind one small interface so Neon can replace the JSON files without touching the stores.
 // Only bookkeeping and ciphertext are stored: never a key, never a holding.
 //
-// JSON-file backend: one file per store in SIRRI_DATA_DIR (default `.data/`, gitignored),
-// written whole to a temp file and renamed over the old one, so a crash leaves either the
-// old state or the new one. One `next start` process only: two processes would overwrite
-// each other's writes (that is what Neon is for). A file that can't be read is an error,
-// never an empty store: an empty used-quote set would let a quote be filled twice.
+// Each store is one named state with a version. Every change is read, change a copy, then
+// write only if the version is still the one read (compare-and-set), retried on a conflict.
+// So two server processes (Vercel instances) can't both use one quote or both append at one
+// ledger position: the second write sees the new version, re-reads and decides again.
+//
+// Backends: Postgres (Neon, when DATABASE_URL is set: one row per store), or JSON files in
+// SIRRI_DATA_DIR (default `.data/`, gitignored; one process). A state that can't be read is an
+// error, never an empty store: an empty used-quote set would let a quote be filled twice.
 import "server-only";
 import { mkdirSync, readFileSync, renameSync, writeFileSync, existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { z } from "zod";
 
+export interface Loaded {
+  readonly state: unknown;
+  readonly version: number;
+}
+
 export interface StateBackend {
   /** True when what is saved outlives this process. */
   readonly durable: boolean;
-  /** The saved state, or undefined if nothing was ever saved under `name`. Throws if it can't be read. */
-  load(name: string): unknown;
-  /** Saves the whole state under `name`. Throws if it can't be written; the caller then keeps the old state. */
-  save(name: string, state: unknown): void;
+  /** The saved state and its version, or undefined if nothing was ever saved under `name`. Throws if it can't be read. */
+  load(name: string): Promise<Loaded | undefined>;
+  /**
+   * Saves the whole state if the stored version is still `expected` (undefined: nothing stored
+   * yet). False: someone else wrote first, nothing was saved. Throws if it can't be written.
+   */
+  save(name: string, state: unknown, expected: number | undefined): Promise<boolean>;
 }
 
 const NAME = /^[a-z][a-z0-9-]{0,40}$/;
+const checkName = (name: string) => {
+  if (!NAME.test(name)) throw new Error(`bad store name ${name}`);
+};
 
 /** bigint survives the round trip as {"$bigint":"123"}. */
 function replacer(_key: string, value: unknown): unknown {
@@ -36,51 +49,108 @@ function reviver(_key: string, value: unknown): unknown {
   }
   return value;
 }
+export const encodeState = (state: unknown): string => JSON.stringify(state, replacer);
+export const decodeState = (text: string): unknown => JSON.parse(text, reviver) as unknown;
 
+/** A file is `{"$v":1,"version":n,"state":…}`; a file from before versions is read as version 0. */
+function unwrap(raw: unknown): Loaded {
+  if (raw !== null && typeof raw === "object" && (raw as { $v?: unknown }).$v === 1) {
+    const { version, state } = raw as { version?: unknown; state?: unknown };
+    if (typeof version !== "number" || !Number.isInteger(version)) throw new Error("a store file has a bad version");
+    return { state, version };
+  }
+  return { state: raw, version: 0 };
+}
+
+/** JSON files, one per store. One process only: the version check and the write are one synchronous step. */
 export function jsonFileBackend(dir: string): StateBackend {
   const root = resolve(dir);
   const file = (name: string) => {
-    if (!NAME.test(name)) throw new Error(`bad store name ${name}`);
+    checkName(name);
     return join(root, `${name}.json`);
+  };
+  const read = (name: string): Loaded | undefined => {
+    const path = file(name);
+    return existsSync(path) ? unwrap(decodeState(readFileSync(path, "utf8"))) : undefined;
   };
   return {
     durable: true,
-    load(name) {
-      const path = file(name);
-      if (!existsSync(path)) return undefined;
-      return JSON.parse(readFileSync(path, "utf8"), reviver) as unknown;
-    },
-    save(name, state) {
+    load: async (name) => read(name),
+    save: async (name, state, expected) => {
+      const current = read(name);
+      if (current?.version !== expected) return false;
       mkdirSync(root, { recursive: true, mode: 0o700 });
       const path = file(name);
       const tmp = `${path}.${process.pid}.tmp`;
-      writeFileSync(tmp, JSON.stringify(state, replacer), { mode: 0o600 });
+      writeFileSync(tmp, encodeState({ $v: 1, version: (expected ?? 0) + 1, state }), { mode: 0o600 });
       renameSync(tmp, path);
+      return true;
     },
   };
 }
 
 /** For tests that don't care about restarts. */
 export function memoryBackend(): StateBackend {
-  const saved = new Map<string, string>();
+  const saved = new Map<string, { text: string; version: number }>();
   return {
     durable: false,
-    load: (name) => {
-      const text = saved.get(name);
-      return text === undefined ? undefined : (JSON.parse(text, reviver) as unknown);
+    load: async (name) => {
+      const s = saved.get(name);
+      return s === undefined ? undefined : { state: decodeState(s.text), version: s.version };
     },
-    save: (name, state) => {
-      saved.set(name, JSON.stringify(state, replacer));
+    save: async (name, state, expected) => {
+      if (saved.get(name)?.version !== expected) return false;
+      saved.set(name, { text: encodeState(state), version: (expected ?? 0) + 1 });
+      return true;
     },
   };
 }
 
-/**
- * One named state, loaded on first use and checked against its schema. `update` changes a
- * copy, saves it, and only then makes it current: a failed save changes nothing.
- */
+/** The one query function both Neon's driver and PGlite (tests) offer. */
+export interface SqlClient {
+  query(text: string, params: unknown[]): Promise<readonly Record<string, unknown>[]>;
+}
+
+/** Postgres: one row per store. The update's `WHERE version = $n` is the compare-and-set. */
+export function postgresBackend(sql: SqlClient): StateBackend {
+  let ready: Promise<void> | undefined;
+  const table = () =>
+    (ready ??= sql
+      .query("CREATE TABLE IF NOT EXISTS sirri_state (name text PRIMARY KEY, version integer NOT NULL, state text NOT NULL)", [])
+      .then(() => undefined)
+      .catch((e: unknown) => {
+        ready = undefined; // try again on the next call
+        throw e;
+      }));
+  return {
+    durable: true,
+    load: async (name) => {
+      checkName(name);
+      await table();
+      const rows = await sql.query("SELECT version, state FROM sirri_state WHERE name = $1", [name]);
+      const row = rows[0];
+      if (row === undefined) return undefined;
+      if (typeof row.version !== "number" || typeof row.state !== "string") throw new Error(`the ${name} store row has an unexpected shape`);
+      return { state: decodeState(row.state), version: row.version };
+    },
+    save: async (name, state, expected) => {
+      checkName(name);
+      await table();
+      const text = encodeState(state);
+      const rows =
+        expected === undefined
+          ? await sql.query("INSERT INTO sirri_state (name, version, state) VALUES ($1, 1, $2) ON CONFLICT (name) DO NOTHING RETURNING version", [name, text])
+          : await sql.query("UPDATE sirri_state SET state = $2, version = version + 1 WHERE name = $1 AND version = $3 RETURNING version", [name, text, expected]);
+      return rows.length === 1;
+    },
+  };
+}
+
+/** How often a change is retried when another writer got there first. */
+const MAX_ATTEMPTS = 8;
+
+/** One named state, checked against its schema on every read. */
 export class Persisted<T> {
-  #state: T | undefined;
   constructor(
     private readonly backend: StateBackend,
     private readonly name: string,
@@ -92,50 +162,70 @@ export class Persisted<T> {
     return this.backend.durable;
   }
 
-  get value(): T {
-    if (this.#state === undefined) {
-      const raw = this.backend.load(this.name);
-      if (raw === undefined) this.#state = this.empty();
-      else {
-        const parsed = this.schema.safeParse(raw);
-        if (!parsed.success) throw new Error(`the saved ${this.name} store doesn't match its shape; refusing to start from empty`);
-        this.#state = parsed.data;
-      }
-    }
-    return this.#state;
+  async #load(): Promise<{ state: T; version: number | undefined }> {
+    const loaded = await this.backend.load(this.name);
+    if (loaded === undefined) return { state: this.empty(), version: undefined };
+    const parsed = this.schema.safeParse(loaded.state);
+    if (!parsed.success) throw new Error(`the saved ${this.name} store doesn't match its shape; refusing to start from empty`);
+    return { state: parsed.data, version: loaded.version };
   }
 
-  update<R>(change: (draft: T) => R): R {
-    const draft = structuredClone(this.value);
-    const out = change(draft);
-    this.backend.save(this.name, draft);
-    this.#state = draft;
-    return out;
+  async read(): Promise<T> {
+    return (await this.#load()).state;
+  }
+
+  /**
+   * Decides on the current state and, if `write`, saves the changed draft only if nobody wrote
+   * meanwhile; otherwise reads again and decides again. A failed save throws and changes nothing.
+   */
+  async transact<R>(decide: (draft: T) => { readonly result: R; readonly write: boolean }): Promise<R> {
+    for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+      const { state, version } = await this.#load();
+      const draft = structuredClone(state);
+      const { result, write } = decide(draft);
+      if (!write) return result;
+      if (await this.backend.save(this.name, draft, version)) return result;
+    }
+    throw new Error(`the ${this.name} store is busy; try again`);
+  }
+
+  async update(change: (draft: T) => void): Promise<void> {
+    await this.transact((draft) => {
+      change(draft);
+      return { result: undefined, write: true };
+    });
   }
 }
 
 type Cache = { backend?: StateBackend; cells: Map<string, Persisted<unknown>> };
-// On globalThis: a dev-server hot reload of one route must not make a second copy of a store
-// (two copies would each save their own whole state and lose the other's writes).
+// On globalThis: a dev-server hot reload must not build a second backend.
 const cache: Cache = ((globalThis as { __sirriStores?: Cache }).__sirriStores ??= { cells: new Map() });
 
-/** The process's backend: JSON files in SIRRI_DATA_DIR, default `.data/`, until Neon replaces it. */
-export function serverBackend(): StateBackend {
-  cache.backend ??= jsonFileBackend(process.env.SIRRI_DATA_DIR ?? ".data");
+/** Neon when DATABASE_URL is set (any number of instances), else JSON files in SIRRI_DATA_DIR (one process). */
+export async function serverBackend(): Promise<StateBackend> {
+  if (cache.backend !== undefined) return cache.backend;
+  const url = process.env.DATABASE_URL;
+  if (url !== undefined && url !== "") {
+    const { neon } = await import("@neondatabase/serverless");
+    const sql = neon(url);
+    cache.backend = postgresBackend({ query: (text, params) => sql.query(text, params) as Promise<Record<string, unknown>[]> });
+  } else {
+    cache.backend = jsonFileBackend(process.env.SIRRI_DATA_DIR ?? ".data");
+  }
   return cache.backend;
 }
 
-/** The one instance of a named store in this process. */
-export function serverState<T>(name: string, schema: z.ZodType<T>, empty: () => T): Persisted<T> {
+/** The named store on this process's backend. */
+export async function serverState<T>(name: string, schema: z.ZodType<T>, empty: () => T): Promise<Persisted<T>> {
   let cell = cache.cells.get(name) as Persisted<T> | undefined;
   if (cell === undefined) {
-    cell = new Persisted(serverBackend(), name, schema, empty);
+    cell = new Persisted(await serverBackend(), name, schema, empty);
     cache.cells.set(name, cell as Persisted<unknown>);
   }
   return cell;
 }
 
-/** Tests only: forget every loaded store, as a restart does. */
+/** Tests only: forget the backend and stores, as a restart does. */
 export function forgetLoadedStores(): void {
   cache.backend = undefined;
   cache.cells.clear();

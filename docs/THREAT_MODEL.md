@@ -27,6 +27,11 @@
 - Helius's prover seeing transaction inputs while proving (default remote proving).
 - Losing all copies of the club key (funds stay safe; read access is lost until re-shared).
 
+## Server database (D9)
+- Holds: ledger ciphertexts under unlinkable ids, quotes, attached prices, issued (dealer-signed, member-unsigned) settlements, used-quote and filled-proposal sets. A database reader learns which clubs (multisigs) traded with the dealer, when, and at what quoted units, as the dealer itself does. Not: club keys, members' shares or holdings.
+- A database writer could withhold or delete ledger entries (shares show `—` or lose entries; money stays in the vault), or delete a used-quote mark (the on-chain proposal still executes once, so an atomic buy can't be filled twice).
+- `DATABASE_URL` lives in server env only; it never reaches the browser.
+
 ## Not analysed
 - Rings circuit soundness and audit status (out of scope; Helius-audited per their docs).
 - Squads v4 program security (audited upstream).

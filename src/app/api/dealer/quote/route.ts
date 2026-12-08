@@ -77,8 +77,8 @@ export async function POST(req: Request): Promise<Response> {
     pay: { symbol: PAY_ASSET.symbol, usd: usdPriceText(terms.value.payPrice.usd), source: terms.value.payPrice.source, pricedAtSec: terms.value.payPrice.pricedAtSec },
   };
   try {
-    quoteStore.put(quote);
-    settleStore.putTerms(quote.id, view);
+    await quoteStore.put(quote);
+    await settleStore.putTerms(quote.id, view);
   } catch (e) {
     return problem(503, "STORE_UNAVAILABLE", `the quote wasn't saved, so it can't be used: ${e instanceof Error ? e.message : String(e)}`);
   }

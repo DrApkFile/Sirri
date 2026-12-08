@@ -47,33 +47,42 @@ const KEEP_EXPIRED_SEC = 24 * 60 * 60;
 const quotes = () => serverState<QuotesState>("quotes", QuotesState, () => ({ issued: {}, used: {}, filled: {} }));
 
 export const quoteStore = {
-  put(q: SignedQuote): void {
+  async put(q: SignedQuote): Promise<void> {
     const now = Math.floor(Date.now() / 1000);
-    quotes().update((s) => {
+    await (await quotes()).update((s) => {
       for (const [id, old] of Object.entries(s.issued)) {
         if (s.used[id] === undefined && old.expiresAtSec < now - KEEP_EXPIRED_SEC) delete s.issued[id];
       }
       s.issued[q.id] = { ...q };
     });
   },
-  get(id: string): SignedQuote | undefined {
-    return quotes().value.issued[id];
+  async get(id: string): Promise<SignedQuote | undefined> {
+    return (await (await quotes()).read()).issued[id];
   },
-  used(): ReadonlySet<string> {
-    return new Set(Object.keys(quotes().value.used));
+  async used(): Promise<ReadonlySet<string>> {
+    return new Set(Object.keys((await (await quotes()).read()).used));
   },
-  /** Marks used BEFORE delivery is sent: a crash mid-delivery leaves it used, never re-fillable. */
-  markUsed(id: string): void {
-    quotes().update((s) => {
+  async filledProposals(): Promise<ReadonlySet<string>> {
+    return new Set(Object.keys((await (await quotes()).read()).filled));
+  },
+  /** Marks the quote used, only if it wasn't: false means another request (or instance) used it first. */
+  async claimUse(id: string): Promise<boolean> {
+    return (await quotes()).transact((s) => {
+      if (s.used[id] !== undefined) return { result: false, write: false };
       s.used[id] = true;
+      return { result: true, write: true };
     });
   },
-  filledProposals(): ReadonlySet<string> {
-    return new Set(Object.keys(quotes().value.filled));
-  },
-  markFilled(key: string): void {
-    quotes().update((s) => {
-      s.filled[key] = true;
+  /**
+   * Dealer-first: marks the quote used and the proposal filled BEFORE delivery is sent, only if
+   * neither was. A crash mid-delivery leaves both marked, never re-fillable.
+   */
+  async claimFill(id: string, proposal: string): Promise<boolean> {
+    return (await quotes()).transact((s) => {
+      if (s.used[id] !== undefined || s.filled[proposal] !== undefined) return { result: false, write: false };
+      s.used[id] = true;
+      s.filled[proposal] = true;
+      return { result: true, write: true };
     });
   },
 };

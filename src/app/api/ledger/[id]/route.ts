@@ -13,7 +13,7 @@ const Append = z.strictObject({ seq: z.number().int().min(0), sealed: SEALED });
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }): Promise<Response> {
   const { id } = await params;
   if (!LEDGER_ID.test(id)) return problem(400, "LEDGER_BROKEN", "not a ledger id");
-  return Response.json({ entries: ledgerStore.read(id), durable: ledgerStore.durable });
+  return Response.json({ entries: await ledgerStore.read(id), durable: await ledgerStore.durable() });
 }
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }): Promise<Response> {
@@ -27,7 +27,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   }
   const body = Append.safeParse(json);
   if (!body.success) return problem(400, "LEDGER_BROKEN", "expected { seq, sealed: { iv, ct } }");
-  const appended = ledgerStore.append(id, body.data.seq, body.data.sealed);
+  const appended = await ledgerStore.append(id, body.data.seq, body.data.sealed);
   if (!appended.ok) return problem(appended.code === "LEDGER_CONFLICT" ? 409 : appended.code === "STORE_UNAVAILABLE" ? 503 : 507, appended.code, appended.detail);
   return Response.json({ seq: appended.value }, { status: 201 });
 }

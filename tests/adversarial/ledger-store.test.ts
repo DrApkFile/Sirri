@@ -7,11 +7,11 @@ const ID = "a".repeat(43);
 const sealed = { iv: "AAAAAAAAAAAAAAAA", ct: "ciphertext" };
 
 describe("ledger store", () => {
-  it("appends at the next position and refuses a second writer at the same one", () => {
-    expect(ledgerStore.append(ID, 0, sealed)).toEqual({ ok: true, value: 0 });
-    expect(ledgerStore.append(ID, 0, sealed)).toMatchObject({ ok: false, code: "LEDGER_CONFLICT" });
-    expect(ledgerStore.append(ID, 2, sealed)).toMatchObject({ ok: false, code: "LEDGER_CONFLICT" });
-    expect(ledgerStore.read(ID)).toHaveLength(1);
+  it("appends at the next position and refuses a second writer at the same one", async () => {
+    expect(await ledgerStore.append(ID, 0, sealed)).toEqual({ ok: true, value: 0 });
+    expect(await ledgerStore.append(ID, 0, sealed)).toMatchObject({ ok: false, code: "LEDGER_CONFLICT" });
+    expect(await ledgerStore.append(ID, 2, sealed)).toMatchObject({ ok: false, code: "LEDGER_CONFLICT" });
+    expect(await ledgerStore.read(ID)).toHaveLength(1);
   });
 
   it("route refuses a body that isn't a sealed entry, and an id that isn't a ledger id", async () => {

@@ -52,7 +52,7 @@ export async function POST(req: Request): Promise<Response> {
 }
 
 async function deliver(dealer: Dealer, req: DeliverRequest, quoteSecret: string): Promise<Response> {
-  const quote = quoteStore.get(req.quoteId);
+  const quote = await quoteStore.get(req.quoteId);
   if (quote === undefined) return problem(409, "QUOTE_UNKNOWN", "no such quote");
   const transactionIndex = BigInt(req.transactionIndex);
   const [vaultPda] = multisig.getVaultPda({ multisigPda: new PublicKey(req.multisig), index: 0 });
@@ -65,8 +65,8 @@ async function deliver(dealer: Dealer, req: DeliverRequest, quoteSecret: string)
   const decision = checkDelivery({
     quote,
     quoteSignatureValid: verifyQuote(quote, req.sig, quoteSecret),
-    usedQuoteIds: quoteStore.used(),
-    filledProposals: quoteStore.filledProposals(),
+    usedQuoteIds: await quoteStore.used(),
+    filledProposals: await quoteStore.filledProposals(),
     dealerAddress: dealer.address,
     vaultRegistered,
     nowSec: Math.floor(Date.now() / 1000),
@@ -75,8 +75,8 @@ async function deliver(dealer: Dealer, req: DeliverRequest, quoteSecret: string)
   if (!decision.ok) return problem(409, decision.code, decision.detail);
 
   const signed = await signDelivery(dealer, vault, decision.value.assetMint, decision.value.assetUnits);
-  quoteStore.markUsed(decision.value.quoteId);
-  quoteStore.markFilled(proposalKey(req.multisig, transactionIndex));
+  // Claimed before sending, with compare-and-set: a second request or instance can't fill it too.
+  if (!(await quoteStore.claimFill(decision.value.quoteId, proposalKey(req.multisig, transactionIndex)))) return problem(409, "QUOTE_USED", "this price or buy was filled meanwhile");
 
   const outcome = await sendDelivery(dealer, signed);
   const evidence = { signature: outcome.signature, solscan: solscanTx(outcome.signature) };

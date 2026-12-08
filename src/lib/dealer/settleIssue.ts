@@ -1,6 +1,6 @@
 // The dealer's memory of atomic buys (D7): which quote is attached to which proposal, the
-// terms members see, and the settlement it last signed for each. Survives a restart (JSON
-// file until Neon, `src/lib/store/persist.ts`); still one `next start` process (F7, F16).
+// terms members see, and the settlement it last signed for each. Survives a restart and is shared
+// by every instance (Neon Postgres, or a JSON file without DATABASE_URL: `src/lib/store/persist.ts`, F7, F16).
 // Nothing can be filled twice: the proposal executes once on chain.
 import "server-only";
 import { z } from "zod";
@@ -41,35 +41,39 @@ const KEEP_UNBOUND_TERMS_SEC = 24 * 60 * 60;
 const state = () => serverState<SettleState>("settle", SettleState, () => ({ attached: {}, quoteBound: {}, issued: {}, terms: {} }));
 
 export const settleStore = {
-  putTerms(quoteId: string, terms: QuoteTermsView): void {
+  async putTerms(quoteId: string, terms: QuoteTermsView): Promise<void> {
     const now = Math.floor(Date.now() / 1000);
-    state().update((s) => {
+    await (await state()).update((s) => {
       for (const [id, old] of Object.entries(s.terms)) {
         if (s.quoteBound[id] === undefined && old.asset.pricedAtSec < now - KEEP_UNBOUND_TERMS_SEC) delete s.terms[id];
       }
       s.terms[quoteId] = structuredClone(terms);
     });
   },
-  terms(quoteId: string): QuoteTermsView | undefined {
-    return state().value.terms[quoteId];
+  async terms(quoteId: string): Promise<QuoteTermsView | undefined> {
+    return (await (await state()).read()).terms[quoteId];
   },
-  isQuoteBound(quoteId: string): boolean {
-    return state().value.quoteBound[quoteId] !== undefined;
+  async isQuoteBound(quoteId: string): Promise<boolean> {
+    return (await (await state()).read()).quoteBound[quoteId] !== undefined;
   },
-  attached(multisig: string, index: bigint): AttachedBuy | undefined {
-    return state().value.attached[proposalKey(multisig, index)];
+  async attached(multisig: string, index: bigint): Promise<AttachedBuy | undefined> {
+    return (await (await state()).read()).attached[proposalKey(multisig, index)];
   },
-  attach(buy: AttachedBuy): void {
-    state().update((s) => {
+  /** Attaches the quote to the proposal only if neither is attached yet: false means someone got there first. */
+  async attachOnce(buy: AttachedBuy): Promise<boolean> {
+    const key = proposalKey(buy.multisig, buy.transactionIndex);
+    return (await state()).transact((s) => {
+      if (s.quoteBound[buy.quoteId] !== undefined || s.attached[key] !== undefined) return { result: false, write: false };
       s.quoteBound[buy.quoteId] = true;
-      s.attached[proposalKey(buy.multisig, buy.transactionIndex)] = { ...buy };
+      s.attached[key] = { ...buy };
+      return { result: true, write: true };
     });
   },
-  issued(multisig: string, index: bigint): Issued | undefined {
-    return state().value.issued[proposalKey(multisig, index)];
+  async issued(multisig: string, index: bigint): Promise<Issued | undefined> {
+    return (await (await state()).read()).issued[proposalKey(multisig, index)];
   },
-  issue(multisig: string, index: bigint, issued: Issued): void {
-    state().update((s) => {
+  async issue(multisig: string, index: bigint, issued: Issued): Promise<void> {
+    await (await state()).update((s) => {
       s.issued[proposalKey(multisig, index)] = { ...issued };
     });
   },

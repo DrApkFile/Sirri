@@ -27,20 +27,21 @@ export async function POST(req: Request): Promise<Response> {
   try {
     const dealer = await cfg.dealer;
     return await exclusive(async () => {
-      const quote = quoteStore.get(quoteId);
+      const quote = await quoteStore.get(quoteId);
       const decision = checkBinding({
         quote,
         quoteSignatureValid: quote !== undefined && verifyQuote(quote, sig, cfg.env.DEALER_QUOTE_SECRET),
         multisig: ms,
         transactionIndex,
-        quoteAlreadyBound: settleStore.isQuoteBound(quoteId) || quoteStore.used().has(quoteId),
-        proposalAlreadyBound: settleStore.attached(ms, transactionIndex) !== undefined,
+        quoteAlreadyBound: (await settleStore.isQuoteBound(quoteId)) || (await quoteStore.used()).has(quoteId),
+        proposalAlreadyBound: (await settleStore.attached(ms, transactionIndex)) !== undefined,
         proposalStatus: await proposalStatus(dealer.connection, new PublicKey(ms), transactionIndex),
         nowSec: nowSec(),
       });
       if (!decision.ok) return problem(409, decision.code, decision.detail);
-      quoteStore.markUsed(quoteId);
-      settleStore.attach({ ...decision.value, sig });
+      // Decided above on a read; claimed here with compare-and-set, so a second instance can't attach it too.
+      if (!(await quoteStore.claimUse(quoteId))) return problem(409, "QUOTE_USED", "this price was used meanwhile");
+      if (!(await settleStore.attachOnce({ ...decision.value, sig }))) return problem(409, "QUOTE_USED", "a price was attached to this buy meanwhile");
       return Response.json({ attached: true, boundAtSec: decision.value.boundAtSec });
     });
   } catch (e) {
@@ -53,9 +54,9 @@ export async function GET(req: Request): Promise<Response> {
   const ms = url.searchParams.get("multisig") ?? "";
   const index = url.searchParams.get("index") ?? "";
   if (!ADDRESS.test(ms) || !INDEX.test(index)) return problem(400, "QUOTE_UNKNOWN", "expected ?multisig=&index=");
-  const attached = settleStore.attached(ms, BigInt(index));
-  const quote = attached === undefined ? undefined : quoteStore.get(attached.quoteId);
-  const terms = attached === undefined ? undefined : settleStore.terms(attached.quoteId);
+  const attached = await settleStore.attached(ms, BigInt(index));
+  const quote = attached === undefined ? undefined : await quoteStore.get(attached.quoteId);
+  const terms = attached === undefined ? undefined : await settleStore.terms(attached.quoteId);
   if (attached === undefined || quote === undefined || terms === undefined) return problem(404, "QUOTE_NOT_ATTACHED", "no quote is attached to this proposal on this dealer");
   const [vault] = multisig.getVaultPda({ multisigPda: new PublicKey(ms), index: 0 });
   return Response.json({
