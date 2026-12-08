@@ -1,6 +1,6 @@
 # DEPLOY: Sirri on Vercel (devnet)
 
-Written 8 Dec 2026. Nothing here has been deployed yet. The owner creates the Vercel project; this is the checklist.
+Written 8 Dec 2026. **Deployed 8 Dec: https://sirri-ivory.vercel.app** (production branch `master`, devnet). `/api/status` all valid, relay on and funded, CoinGecko live, Neon migrated and restart-checked, and a cash-out run live on it (`evidence/cashout-devnet-run.json`). This is the checklist it was set up from.
 
 ## 1. Project
 

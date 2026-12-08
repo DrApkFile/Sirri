@@ -14,6 +14,7 @@
     "verify:privacy": "tsx scripts/verify-privacy.ts",
     "relay:key": "tsx scripts/relay-keygen.ts",
     "record:run": "tsx scripts/record-run.ts",
+    "record:cashout": "tsx scripts/record-cashout.ts",
     "dealer:check": "tsx scripts/dealer-check.ts",
     "check:delivery": "tsx scripts/check-delivery.ts",
     "check:dealer-settlement": "tsx scripts/check-dealer-settlement.ts",

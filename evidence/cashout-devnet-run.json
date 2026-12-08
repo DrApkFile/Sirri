@@ -1,0 +1,84 @@
+{
+  "test": "cashout-devnet-run",
+  "class": "real (devnet)",
+  "network": "devnet",
+  "verdict": "PASS",
+  "commit": "3ba60c79b757c6da4954d61b829f38204d6c6dbc",
+  "recordedAt": "2026-12-08T07:56:31.792Z",
+  "multisig": "4SMqm7SRtV8aFYy8XAaUxDFu7vWLX4cdHgw5rw12Z5jw",
+  "mintsLookedFor": [
+    "DHtPJRHBmhujzbtaE623hamHHHQAGTvR4zj6761gPX1a",
+    "So11111111111111111111111111111111111111112"
+  ],
+  "ringsFeePerNote": "5000",
+  "steps": [
+    {
+      "step": "propose",
+      "signature": "4c4aUAiqjxMn3gJU8NhzWLGhjzELfjEVvsj2DY1PE1wRonKxqzkHsoGZMAm9jfE5YtFvm3k4CBoowzVFvmaUhLwL",
+      "chain": {
+        "kind": "landed",
+        "slot": 530751852,
+        "blockTime": 1796715960
+      },
+      "solscan": "https://solscan.io/tx/4c4aUAiqjxMn3gJU8NhzWLGhjzELfjEVvsj2DY1PE1wRonKxqzkHsoGZMAm9jfE5YtFvm3k4CBoowzVFvmaUhLwL?cluster=devnet",
+      "shape": "PASS",
+      "shapeProblems": []
+    },
+    {
+      "step": "approve",
+      "signature": "4RTc2hE6htSYt1kQ7eawJJjAXejsGZvH6Pr6ZG9x5XSBVXjSkAVgKKWWTKifGxmjvQa4QNkfpvGccCfdqTjKQbWv",
+      "chain": {
+        "kind": "landed",
+        "slot": 530752052,
+        "blockTime": 1796716009
+      },
+      "solscan": "https://solscan.io/tx/4RTc2hE6htSYt1kQ7eawJJjAXejsGZvH6Pr6ZG9x5XSBVXjSkAVgKKWWTKifGxmjvQa4QNkfpvGccCfdqTjKQbWv?cluster=devnet",
+      "shape": "PASS",
+      "shapeProblems": []
+    },
+    {
+      "step": "payout",
+      "signature": "46cpTSXeA9boQMov7z7C6i3Myihctycv7kTGLaw1kbg8E8rXXWQNr1ghVL65wDgK3jn59hF9cBvdMnUE2HGfQToc",
+      "chain": {
+        "kind": "landed",
+        "slot": 530752356,
+        "blockTime": 1796716081
+      },
+      "solscan": "https://solscan.io/tx/46cpTSXeA9boQMov7z7C6i3Myihctycv7kTGLaw1kbg8E8rXXWQNr1ghVL65wDgK3jn59hF9cBvdMnUE2HGfQToc?cluster=devnet",
+      "shape": "PASS",
+      "shapeProblems": [],
+      "a09": "PASS",
+      "publicSol": {
+        "verdict": "PASS",
+        "notesSpent": 1,
+        "changes": [
+          {
+            "account": "FkpDiuhxF4RtLMvsbMdnYyWLsACafqM7u6zUErDrw3f3",
+            "change": "-145000",
+            "role": "network fee",
+            "fixed": true
+          },
+          {
+            "account": "777pvSGe5LaBd9nCczvE2FXEauiwtfGJ5XRpjKyniGor",
+            "change": "-352925",
+            "role": "rings tree",
+            "fixed": true
+          },
+          {
+            "account": "CXUb85aJcEtr985Qec4q98DTh1PDYnHKnQFKgFY7LeD9",
+            "change": "-5000",
+            "role": "rings fee",
+            "fixed": true
+          },
+          {
+            "account": "DFezodkUGyr137irx2wJAo5kmuW6B5CLK4L3YWkLgeoj",
+            "change": "357925",
+            "role": "rings record",
+            "fixed": true
+          }
+        ],
+        "problems": []
+      }
+    }
+  ]
+}

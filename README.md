@@ -4,7 +4,9 @@
 
 Start a club, invite members with a link, add money privately, vote on what to buy, and see your share, valued live with CoinGecko prices. Outsiders can see that the club exists. They can't see what it holds or how much.
 
-> Status (3 Dec 2026): scaffold. The core engine and guards are tested, and the private rails are proven in spikes (see `docs/REALITY_SPIKES.md`). App flows are being wired up in the order of `docs/PRD.md` §12. This README only states what `docs/CLAIMS.md` marks as proven.
+**Live (Solana devnet): https://sirri-ivory.vercel.app**
+
+> Status (8 Dec 2026): deployed on devnet. Proven live in the app with transaction evidence: a club's vault holding a private balance and paying only after a vote, private contributions, a private buy that settles atomically, and a private cash-out (`docs/CLAIMS.md`, `evidence/`). Not yet on mainnet. This README only states what `docs/CLAIMS.md` marks as proven.
 
 ## How CoinGecko API is used
 | Endpoint | What it does in Sirri |
