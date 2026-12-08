@@ -4,8 +4,8 @@ import { PublicKey } from "@solana/web3.js";
 import { DemoClub } from "@/components/DemoClub";
 import { demoTransactions, parseDemoSnapshot } from "@/lib/demo/snapshot";
 import demoFile from "@/lib/demo/demo-club.json";
-import runEvidence from "../../../evidence/g1-devnet-club-run.json";
-import cashOutEvidence from "../../../evidence/cashout-devnet-run.json";
+import runEvidence from "../../../../evidence/g1-devnet-club-run.json";
+import cashOutEvidence from "../../../../evidence/cashout-devnet-run.json";
 
 export const metadata = { title: "Demo club (read-only) · Sirri" };
 

@@ -70,7 +70,7 @@ export function DemoClub({ snapshot, club, transactions }: { snapshot: DemoSnaps
             {valued.kind === "failed" ? <p className="error">Couldn&apos;t get prices ({valued.message}): value —</p> : null}
             {valued.kind === "ready" ? (
               <>
-                <p style={{ fontSize: 32, margin: 0 }}>{valued.nav.kind === "complete" ? formatUsd(valued.nav.navMicroUsd) : `${formatUsd(valued.nav.partialMicroUsd)} + unpriced`}</p>
+                <p className="big-value">{valued.nav.kind === "complete" ? formatUsd(valued.nav.navMicroUsd) : `${formatUsd(valued.nav.partialMicroUsd)} + unpriced`}</p>
                 {valued.nav.kind === "complete" ? (
                   <p style={{ margin: 0 }}>
                     <LocalAmount microUsd={valued.nav.navMicroUsd} />

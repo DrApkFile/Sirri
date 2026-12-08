@@ -1,0 +1,109 @@
+"use client";
+// The Activity tab: votes in your clubs (public Squads records, read here every 15 s while the
+// tab is visible) and when listed clubs last did something (/api/community). Never amounts or
+// what was bought.
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { clubFeed, type FeedItem, type VoteEvent } from "@/lib/club/activity";
+import { readClubVotes } from "@/lib/club/activityRead";
+import { apiFetch } from "@/lib/club/apiFetch";
+import { loadClubs } from "@/lib/club/store";
+import type { ActivityItem } from "@/lib/community/listing";
+import { browserConnection } from "@/lib/solana/browser";
+
+const POLL_MS = 15_000;
+
+type Loaded<T> = T | "loading" | "failed";
+
+export function ActivityFeed() {
+  const [mine, setMine] = useState<Loaded<{ items: FeedItem[]; unreadable: number; clubs: number }>>("loading");
+  const [listed, setListed] = useState<Loaded<ActivityItem[]>>("loading");
+
+  useEffect(() => {
+    let cancelled = false;
+    let busy = false;
+    async function tick() {
+      if (busy || document.visibilityState !== "visible") return;
+      busy = true;
+      try {
+        const clubs = loadClubs();
+        const connection = browserConnection(window.location.origin);
+        const reads = await Promise.all(clubs.map((c) => readClubVotes(connection, c)));
+        const events: VoteEvent[] = reads.flatMap((r) => r ?? []);
+        if (!cancelled) setMine({ items: clubFeed(events, Math.floor(Date.now() / 1000)), unreadable: reads.filter((r) => r === undefined).length, clubs: clubs.length });
+        const res = await apiFetch("/api/community", { method: "GET" }, []);
+        if (!res.ok) throw new Error(String(res.status));
+        const body = (await res.json()) as { activity?: ActivityItem[] };
+        if (!cancelled) setListed(Array.isArray(body.activity) ? body.activity : "failed");
+      } catch (e) {
+        // Keep what's on screen; a first failure shows "—". Logged for the console only.
+        console.warn("activity read failed", e);
+        if (!cancelled) setListed((prev) => (prev === "loading" ? "failed" : prev));
+      } finally {
+        busy = false;
+      }
+    }
+    void tick();
+    const timer = setInterval(() => void tick(), POLL_MS);
+    const onVisible = () => void tick();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
+
+  return (
+    <>
+      <div className="page-head">
+        <h1>Activity</h1>
+        <span className="live-dot">Live</span>
+      </div>
+
+      <section className="card">
+        <h2>Your clubs</h2>
+        {mine === "loading" ? <p className="muted">Reading your clubs&apos; votes…</p> : null}
+        {mine !== "loading" && mine !== "failed" && mine.clubs === 0 ? (
+          <p className="muted">
+            You&apos;re not in a club in this browser yet. <Link href="/clubs/new">Start one</Link> or open an invite link.
+          </p>
+        ) : null}
+        {mine !== "loading" && mine !== "failed" && mine.clubs > 0 && mine.items.length === 0 ? <p className="muted">No votes yet.</p> : null}
+        {mine !== "loading" && mine !== "failed" && mine.items.length > 0 ? (
+          <ul className="feed">
+            {mine.items.map((f) => (
+              <li key={f.key} className="feed-item">
+                <span className={f.open ? "feed-dot open" : "feed-dot"} aria-hidden="true" />
+                <span className="feed-text">
+                  <Link href={`/club/${f.club}`}>{f.clubName}</Link> · {f.text}
+                </span>
+                <span className="muted feed-when">{f.when}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {mine !== "loading" && mine !== "failed" && mine.unreadable > 0 ? <p className="muted">{mine.unreadable} club(s) couldn&apos;t be read right now: —</p> : null}
+      </section>
+
+      <section className="card">
+        <h2>Listed clubs</h2>
+        <p className="muted">When clubs that chose to be listed did something on Solana. What they did, and with how much, stays private.</p>
+        {listed === "loading" ? <p className="muted">Loading…</p> : null}
+        {listed === "failed" ? <p className="muted">—</p> : null}
+        {Array.isArray(listed) && listed.length === 0 ? <p className="muted">Nothing yet.</p> : null}
+        {Array.isArray(listed) && listed.length > 0 ? (
+          <ul className="feed">
+            {listed.map((a, i) => (
+              <li key={`${a.name}-${i}`} className="feed-item">
+                <span className="feed-dot" aria-hidden="true" />
+                <span className="feed-text">{a.name}</span>
+                <span className="muted feed-when">{a.when}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
+    </>
+  );
+}

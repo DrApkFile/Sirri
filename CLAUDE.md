@@ -16,6 +16,7 @@ Sirri is an investment club for friends where only the members can see what the 
 6. **Claims match evidence.** README, UI and pitch copy may only repeat PROVEN rows of `docs/CLAIMS.md`.
 
 ## Layout
+- `src/app/(site)`: the landing page at `/` (own CSS, `landing.css`). `src/app/(app)`: the app shell (tabs Clubs `/app`, Community `/community`, Activity `/app/activity`) around every app page; club pages keep their URLs. Styling is plain CSS in `globals.css` (light theme), no Tailwind.
 - `src/core`: pure engine + tests (A01–A04, A08).
 - `src/lib/coingecko`: the allowlist (A07), a server client (`server-only`), and the shared reply parser.
 - `src/lib/rings/vault.ts`: the vault's private balance. **Port of spikes T1/T6. Don't change the key derivation without rerunning a spike.**

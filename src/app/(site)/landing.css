@@ -1,0 +1,129 @@
+/* Landing page. Values follow the design spec (Tailwind scale written out): 16px = rounded-2xl,
+   24px = rounded-3xl, 600 = the spec's "font-medium", heaviest weight outside the marquee. */
+.landing { display: flex; flex-direction: column; background: #F5F5F5; color: #000; }
+.landing a { color: inherit; }
+.l-inner { max-width: 88rem; margin: 0 auto; width: 100%; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* First screen: navbar over the hero. */
+.l-first { height: 100vh; height: 100svh; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+.l-nav { position: absolute; top: 0; left: 0; right: 0; z-index: 20; padding: 20px 24px; }
+.l-nav-row { display: flex; align-items: center; justify-content: space-between; }
+.l-logo { display: inline-flex; align-items: center; gap: 8px; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.025em; color: #000; text-decoration: none; }
+.l-logo-icon { width: 28px; height: 28px; color: #000; }
+.l-logo-sm { font-size: 18px; }
+.l-logo-sm .l-logo-icon { width: 22px; height: 22px; }
+.l-nav-links { display: none; gap: 32px; }
+.l-nav-link { font-size: 16px; line-height: 24px; color: #374151 !important; font-weight: 600; text-decoration: none; transition: color 200ms; }
+.l-nav-link:hover { color: #000 !important; }
+@media (min-width: 768px) { .l-nav-links { display: flex; } }
+
+/* Pills. */
+.pill { display: inline-flex; align-items: center; gap: 12px; background: #000; color: #fff !important; font-size: 16px; line-height: 24px; font-weight: 600; border-radius: 9999px; text-decoration: none; transition: background-color 200ms, color 200ms; padding: 8px 8px 8px 32px; }
+.pill:hover { background: #1f2937; }
+.pill-nav { padding: 10px 28px; }
+.pill-lg { font-size: 16px; }
+@media (min-width: 768px) { .pill-lg { font-size: 18px; line-height: 28px; } }
+.pill-ghost { background: rgba(255, 255, 255, 0.7); color: #000 !important; padding: 12px 28px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+@media (min-width: 768px) { .pill-ghost { padding: 14px 28px; } }
+.pill-ghost:hover { background: #fff; }
+.pill-circle { display: inline-flex; background: #fff; border-radius: 9999px; padding: 8px; color: #000; transition: background-color 200ms; }
+.icon-5 { width: 20px; height: 20px; }
+.icon-4 { width: 16px; height: 16px; }
+
+/* Hero. */
+.l-hero-outer { flex: 1; padding: 80px 24px 24px; display: flex; align-items: flex-end; }
+.l-hero { position: relative; width: 100%; border-radius: 16px; overflow: hidden; height: calc(100vh - 96px); height: calc(100svh - 96px); background: linear-gradient(160deg, #e9e4f5 0%, #dfe7f1 45%, #f3e9dd 100%); }
+.l-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.l-hero-content { position: relative; z-index: 10; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; height: 100%; padding: 48px; padding-top: min(144px, 14vh); }
+.testnet-chip { margin: 0 0 16px; font-size: 13px; line-height: 20px; padding: 4px 12px; border-radius: 9999px; background: rgba(255, 255, 255, 0.7); color: rgba(0, 0, 0, 0.7); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.l-h1 { color: #000; font-size: 48px; line-height: 1.25; font-weight: 600; max-width: 36rem; margin: 0 0 16px; letter-spacing: -0.04em; }
+@media (min-width: 768px) { .l-h1 { font-size: 60px; max-width: 46rem; } }
+.l-hero-p { color: rgba(0, 0, 0, 0.7); font-size: 16px; line-height: 1.625; max-width: 28rem; margin: 0 0 32px; font-family: "Inter", ui-sans-serif, system-ui, sans-serif; }
+@media (min-width: 768px) { .l-hero-p { font-size: 18px; } }
+.l-ctas { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.built-label { margin: min(64px, 6vh) 0 8px; font-size: 13px; color: rgba(0, 0, 0, 0.6); font-weight: 600; }
+
+/* Marquees: one track rendered twice, translated by half. */
+.marquee { width: 100%; overflow: hidden; }
+.marquee-hero { max-width: 28rem; padding: 10px 0; border-radius: 12px; background: rgba(255, 255, 255, 0.78); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.marquee-track { display: flex; width: max-content; animation: marquee 22s linear infinite; }
+.backers-track { animation: backers-marquee 30s linear infinite; }
+.marquee-item { margin: 0 28px; flex-shrink: 0; color: rgba(0, 0, 0, 0.6); white-space: nowrap; }
+.marquee-item-row { margin: 0 40px; color: rgba(0, 0, 0, 0.5); }
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes backers-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+
+/* Sections. */
+.l-section { background: #F5F5F5; padding-left: 24px; padding-right: 24px; }
+.l-py-24 { padding-top: 96px; padding-bottom: 96px; }
+.l-grid-2 { display: grid; grid-template-columns: 1fr; align-items: start; }
+@media (min-width: 768px) { .l-grid-2 { grid-template-columns: 1fr 1fr; } }
+.l-gap-12 { gap: 48px; }
+.l-gap-8 { gap: 32px; }
+.l-mb-16 { margin-bottom: 64px; }
+.l-h2 { color: #000; font-size: 36px; line-height: 1.25; font-weight: 600; margin: 0 0 32px; letter-spacing: -0.03em; }
+@media (min-width: 768px) { .l-h2 { font-size: 48px; } }
+.l-info-p { color: rgba(0, 0, 0, 0.7); font-size: 24px; line-height: 1.625; margin: 0; }
+@media (min-width: 768px) { .l-info-p { font-size: 30px; } }
+
+.l-cards { display: grid; grid-template-columns: 1fr; gap: 16px; }
+@media (min-width: 640px) { .l-cards { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1024px) { .l-cards { grid-template-columns: repeat(4, 1fr); } .l-card-image { grid-column: span 2; } }
+.l-card { border-radius: 16px; padding: 28px; min-height: 320px; display: flex; flex-direction: column; justify-content: space-between; }
+.l-card-image { background-color: #d9dfe9; background-size: cover; background-position: center; }
+.l-card-dark { background: #2B2644; }
+.landing h3.l-card-title { font-size: 24px; line-height: 1.375; font-weight: 600; letter-spacing: -0.02em; margin: 0; color: #000; }
+.l-card-body { font-size: 16px; line-height: 24px; margin: 0; max-width: 20rem; color: rgba(0, 0, 0, 0.7); }
+.landing .l-card-dark h3.l-card-title { color: #fff; }
+.l-card-dark .l-card-body { color: rgba(255, 255, 255, 0.6); }
+.l-card-dark .l-card-body a { color: #fff; }
+
+/* Built-with row. */
+.l-backers { display: grid; grid-template-columns: 1fr; gap: 32px; align-items: center; }
+@media (min-width: 768px) { .l-backers { grid-template-columns: repeat(4, 1fr); } .l-backers-marquee { grid-column: span 3; } }
+.l-backers-text { color: rgba(0, 0, 0, 0.7); font-size: 16px; line-height: 1.625; margin: 0; }
+.l-backers-marquee { min-width: 0; }
+
+/* Ways to club. */
+.usecase-intro { padding: 0; }
+@media (min-width: 768px) { .usecase-intro { padding-right: 48px; padding-top: 8px; } }
+.l-eyebrow { color: rgba(0, 0, 0, 0.6); font-size: 14px; line-height: 20px; margin: 0 0 8px; }
+.l-h2-xl { font-size: 48px; line-height: 1; font-weight: 600; margin: 0 0 24px; letter-spacing: -0.04em; }
+@media (min-width: 768px) { .l-h2-xl { font-size: 60px; } }
+.l-muted-p { color: rgba(0, 0, 0, 0.6); font-size: 16px; line-height: 1.625; max-width: 24rem; margin: 0 0 24px; }
+.mode-tabs { display: inline-flex; gap: 4px; padding: 4px; background: #fff; border-radius: 9999px; }
+.mode-tab { font: inherit; font-size: 15px; font-weight: 600; border: 0; background: transparent; color: rgba(0, 0, 0, 0.6); padding: 8px 18px; border-radius: 9999px; cursor: pointer; transition: background-color 200ms, color 200ms; min-height: 40px; }
+.mode-tab:hover { color: #000; }
+.mode-tab.active { background: #000; color: #fff; }
+.usecase-card { position: relative; border-radius: 24px; overflow: hidden; min-height: 720px; background: linear-gradient(170deg, #efe7dc 0%, #e4e3f0 60%, #d8e2ee 100%); }
+@media (max-width: 767px) { .usecase-card { min-height: 520px; } }
+.usecase-content { position: relative; z-index: 10; padding: 40px; }
+@media (min-width: 768px) { .usecase-content { padding: 48px; } }
+.l-h3 { color: #000; font-size: 36px; line-height: 1.25; font-weight: 600; margin: 0 0 20px; letter-spacing: -0.03em; }
+@media (min-width: 768px) { .l-h3 { font-size: 48px; } }
+.usecase-text { color: rgba(0, 0, 0, 0.7); font-size: 16px; line-height: 24px; max-width: 28rem; margin: 0 0 32px; }
+.know-more { display: inline-flex; align-items: center; gap: 12px; font-weight: 600; text-decoration: none; }
+.know-more-icon { width: 36px; height: 36px; border-radius: 9999px; background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; transition: background-color 200ms; color: #000; }
+.know-more:hover .know-more-icon { background: #fff; }
+
+.landing footer.l-footer { max-width: none; width: 100%; margin: 0; color: inherit; padding: 32px 24px 40px; border-top: 1px solid rgba(0, 0, 0, 0.08); }
+.l-footer-row { display: flex; flex-wrap: wrap; gap: 12px 32px; align-items: center; justify-content: space-between; }
+.l-footer p { margin: 0; font-size: 13px; line-height: 20px; color: rgba(0, 0, 0, 0.55); max-width: 48rem; }
+
+/* Phones: the Sirri headline is much longer than the spec's, so it steps down a size to fit the first screen. */
+@media (max-width: 480px) {
+  .l-nav { padding: 16px 16px; }
+  .l-hero-outer { padding: 72px 12px 12px; }
+  .l-hero { height: calc(100svh - 84px); }
+  .l-hero-content { padding: 28px 22px; padding-top: 40px; }
+  .l-h1 { font-size: 34px; line-height: 1.15; }
+  .built-label { margin-top: 40px; }
+  .l-section { padding-left: 16px; padding-right: 16px; }
+  .l-py-24 { padding-top: 72px; padding-bottom: 72px; }
+  .pill-nav { padding: 8px 18px; font-size: 15px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track { animation-play-state: paused; }
+}

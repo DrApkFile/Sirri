@@ -186,7 +186,7 @@ function ReadyClub({ club, seed, snap, readAt, refreshError, reload, pulseTick }
       <VaultSetup club={club} seed={seed} />
       <section className="card">
         <h2>Club value</h2>
-        <p style={{ fontSize: 32, margin: 0 }}>{nav.kind === "complete" ? formatUsd(nav.navMicroUsd) : `${formatUsd(nav.partialMicroUsd)} + unpriced`}</p>
+        <p className="big-value">{nav.kind === "complete" ? formatUsd(nav.navMicroUsd) : `${formatUsd(nav.partialMicroUsd)} + unpriced`}</p>
         {nav.kind === "complete" ? <p style={{ margin: 0 }}><LocalAmount microUsd={nav.navMicroUsd} /></p> : null}
         {open === undefined ? null : (
           <p className="notice">
