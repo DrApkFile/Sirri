@@ -14,6 +14,7 @@ import { solscanTx } from "@/lib/network";
 import { REFUSAL_TEXT } from "@/components/refusalText";
 import { Refused } from "@/components/Refused";
 import { QuoteReferee } from "./QuoteReferee";
+import { MarketCheck } from "./MarketCheck";
 
 type Phase =
   | { kind: "form"; error?: ReactNode; signature?: string }
@@ -107,6 +108,7 @@ export function BuyPanel({ club, seed, snap, onProposed }: { club: StoredClub; s
       <section className="card">
         <h2>Buy for the club</h2>
         {offer === undefined ? null : <QuoteReferee offer={offer} ownPrice={snap.prices.get(offer.quote.assetMint)} />}
+        {offer === undefined ? null : <MarketCheck assetMint={offer.quote.assetMint} dealerUsd={offer.terms.asset.usd} />}
         {offer === undefined ? null : (
           <p className="muted">
             Start the vote within {Math.max(0, offer.quote.expiresAtSec - Math.floor(Date.now() / 1000))} s. Then the price holds for {offer.settleWindowSec / 60} minutes while members approve.

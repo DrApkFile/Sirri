@@ -14,6 +14,7 @@ import { cancelOption } from "@/lib/club/cancel";
 import { SETTLE_WINDOW_SEC } from "@/lib/dealer/guard";
 import { Refused } from "@/components/Refused";
 import { QuoteReferee } from "./QuoteReferee";
+import { MarketCheck } from "./MarketCheck";
 import { SettleResult } from "./SettleResult";
 
 interface Row {
@@ -125,7 +126,10 @@ export function OpenBuys({ club, seed, snap, onChange }: { club: StoredClub; see
             {attached === undefined ? (
               <p className="notice">No dealer price is attached to this vote. Don&apos;t approve it unless you know what it is.</p>
             ) : (
-              <QuoteReferee offer={attached} ownPrice={snap.prices.get(attached.quote.assetMint)} />
+              <>
+                <QuoteReferee offer={attached} ownPrice={snap.prices.get(attached.quote.assetMint)} />
+                {proposal.status === "active" ? <MarketCheck assetMint={attached.quote.assetMint} dealerUsd={attached.terms.asset.usd} /> : null}
+              </>
             )}
             <p>
               {proposal.approvedBy.length} of {proposal.threshold} approvals.{" "}

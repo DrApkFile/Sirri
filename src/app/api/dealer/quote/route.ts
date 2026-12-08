@@ -5,7 +5,8 @@ import { SOL_MINT } from "@heliuslabs/spr";
 import { readServerEnv } from "@/config/env";
 import { priceQuote } from "@/core/quote";
 import { parseUsdInput, usdPriceText } from "@/core/money";
-import { priceCoinIds, priceSolanaMints } from "@/lib/coingecko/client";
+import { cgRequest, priceCoinIds, priceSolanaMints } from "@/lib/coingecko/client";
+import { POOLS_QUERY, formatMicroUsdPlain, liquidityLimit, parsePools, poolsPath } from "@/lib/coingecko/market";
 import { mirrorByMint, PAY_ASSET } from "@/lib/dealer/inventory";
 import { newQuoteId, quoteStore, signQuote } from "@/lib/dealer/quoteToken";
 import { SETTLE_WINDOW_SEC, type SignedQuote } from "@/lib/dealer/guard";
@@ -42,10 +43,26 @@ export async function POST(req: Request): Promise<Response> {
   const mirror = mirrorByMint(body.data.assetMint);
   if (mirror === undefined) return problem(400, "PRICE_MISSING", "the dealer doesn't sell this token");
 
-  const [assetPrices, payPrices] = await Promise.all([
+  const [assetPrices, payPrices, market] = await Promise.all([
     priceSolanaMints([mirror.pricedBy.mainnetMint]),
     priceCoinIds([PAY_ASSET.coingeckoId]),
+    cgRequest(poolsPath(mirror.pricedBy.mainnetMint), new URLSearchParams(POOLS_QUERY)),
   ]);
+  // D10: never quote more than a small share of the real token's market (CoinGecko onchain).
+  let reserve: string | undefined;
+  if (market.ok && market.value.status === 200) {
+    try {
+      reserve = parsePools(JSON.parse(market.value.body), mirror.pricedBy.mainnetMint)?.totalReserveUsd;
+    } catch {
+      reserve = undefined; // not JSON: liquidity unknown, refused below
+    }
+  }
+  const sized = liquidityLimit(usd.value, reserve, env.DEALER_MAX_POOL_SHARE_BPS);
+  if (!sized.ok) {
+    return sized.reason === "unknown"
+      ? problem(409, "LIQUIDITY_UNKNOWN", "CoinGecko gave no pool liquidity for this token")
+      : problem(409, "QUOTE_TOO_LARGE", `the most the dealer quotes now is $${formatMicroUsdPlain(sized.capMicro)} (${env.DEALER_MAX_POOL_SHARE_BPS / 100}% of the money in its pools)`);
+  }
   if (!assetPrices.ok) return problem(502, assetPrices.code, assetPrices.detail);
   if (!payPrices.ok) return problem(502, payPrices.code, payPrices.detail);
 

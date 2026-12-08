@@ -10,6 +10,10 @@ export interface VettingInput {
       }
     | undefined;
   readonly top10HolderPct: number | undefined; // 0–100, from top_holders
+  /** Money in the token's pools (USD), from tokens/multi; undefined = unknown. */
+  readonly liquidityUsd?: number | undefined;
+  /** Trades on its biggest pool in the last 24 h, from tokens/multi?include=top_pools. */
+  readonly last24h?: { readonly buys: number; readonly sells: number } | undefined;
 }
 
 export interface VettingReason {
@@ -25,10 +29,18 @@ export type Vetting =
 export interface VettingLimits {
   readonly concentrationWarnPct: number;
   readonly gtScoreWarn: number;
+  /** Below this much money in its pools, the market is small (USD). Omit to skip the check. */
+  readonly liquidityWarnUsd?: number;
+  /** Sells at least this many times the buys in 24 h is heavy selling. Omit to skip the check. */
+  readonly sellRatioWarn?: number;
 }
 
-const INFO = "/onchain/networks/solana/tokens/{address}/info";
+/** Sirri's own thresholds for the "Before you vote" check (not CoinGecko's). */
+export const VETTING_LIMITS: VettingLimits = { concentrationWarnPct: 50, gtScoreWarn: 40, liquidityWarnUsd: 100_000, sellRatioWarn: 2 };
+
+const INFO ="/onchain/networks/solana/tokens/{address}/info";
 const HOLDERS = "/onchain/networks/solana/tokens/{address}/top_holders";
+const POOLS = "/onchain/networks/solana/tokens/multi/{address}?include=top_pools";
 
 export function vetToken(input: VettingInput, limits: VettingLimits): Vetting {
   const reasons: VettingReason[] = [];
@@ -49,7 +61,25 @@ export function vetToken(input: VettingInput, limits: VettingLimits): Vetting {
   } else if (input.top10HolderPct > limits.concentrationWarnPct) {
     reasons.push({ level: "warn", text: `The 10 largest holders own ${input.top10HolderPct.toFixed(0)}% of it.`, source: HOLDERS });
   }
-  return reasons.length === 0 ? { kind: "no_warnings", checked: [INFO, HOLDERS] } : { kind: "warnings", reasons };
+  const checked = [INFO, HOLDERS];
+  if (limits.liquidityWarnUsd !== undefined) {
+    checked.push(POOLS);
+    if (input.liquidityUsd === undefined) reasons.push({ level: "unknown", text: "We couldn't see how much money is in its markets.", source: POOLS });
+    else if (input.liquidityUsd < limits.liquidityWarnUsd) {
+      reasons.push({ level: "warn", text: `Small market: about $${Math.round(input.liquidityUsd).toLocaleString("en-US")} in its pools, so the price can jump.`, source: POOLS });
+    }
+  }
+  if (limits.sellRatioWarn !== undefined) {
+    if (input.last24h === undefined) reasons.push({ level: "unknown", text: "We couldn't see recent buying and selling.", source: POOLS });
+    else if (input.last24h.sells >= limits.sellRatioWarn * Math.max(1, input.last24h.buys)) {
+      reasons.push({
+        level: "warn",
+        text: `Heavy selling: ${input.last24h.sells.toLocaleString("en-US")} sells and ${input.last24h.buys.toLocaleString("en-US")} buys in the last 24 hours.`,
+        source: POOLS,
+      });
+    }
+  }
+  return reasons.length === 0 ? { kind: "no_warnings", checked } : { kind: "warnings", reasons };
 
   function authority(out: VettingReason[], value: string | null | undefined, warnText: string, label: string): void {
     if (value === undefined) out.push({ level: "unknown", text: `We couldn't check the ${label}.`, source: INFO });

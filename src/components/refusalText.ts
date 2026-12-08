@@ -25,6 +25,8 @@ export const REFUSAL_TEXT = {
   TRANSITION_NOT_ALLOWED: "That step can't happen now.",
   CG_PATH_NOT_ALLOWED: "That price lookup isn't allowed.",
   CG_UPSTREAM: "CoinGecko didn't answer. Try again.",
+  QUOTE_TOO_LARGE: "That's too big for this token's market right now. Try a smaller amount.",
+  LIQUIDITY_UNKNOWN: "We couldn't see how big this token's market is, so the dealer won't price it. Try again in a minute.",
   CG_SCHEMA: "CoinGecko answered in an unexpected way.",
   INVITE_MALFORMED: "This invite link is incomplete. Ask for the full link.",
   CLUB_KEY_LEAK: "Blocked a request that would have exposed your club key.",

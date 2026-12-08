@@ -17,6 +17,8 @@ const ServerEnv = z.object({
   DEALER_SPREAD_BPS: intFromText(0, 2_000),
   QUOTE_TTL_SEC: intFromText(10, 600),
   PRICE_MAX_AGE_SEC: intFromText(30, 3_600),
+  /** D10: the largest quote, as a share of the money in the token's pools (basis points). Default 1%. */
+  DEALER_MAX_POOL_SHARE_BPS: z.preprocess(blankIsMissing, z.coerce.number().int().min(1).max(10_000).default(100)),
 });
 
 export type ServerEnv = z.infer<typeof ServerEnv>;

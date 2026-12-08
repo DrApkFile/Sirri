@@ -61,3 +61,9 @@ Decision: the same small store interface, now async, with a Postgres backend (Ne
 Rejected: interactive transactions over WebSockets (more moving parts on serverless); per-store tables (the whole states are small: a club's ledger is ≤500 ciphertexts).
 Consequence: what the database holds is what the JSON files held: ciphertext, quotes, attachments, issued settlements and used sets. Never a club key or a holding. `DATABASE_URL` is server-only. Tested against a real Postgres (PGlite) with racing instances; not yet run against Neon itself.
 Where: `src/lib/store/persist.ts`, `tests/adversarial/store-postgres.test.ts`.
+
+## D10: The dealer's size limit from CoinGecko liquidity (8 Dec)
+Context: the dealer prices test mirrors with the real token's CoinGecko price. A quote far larger than the real token's market could never be hedged, and members should see when a token is thin or being sold off.
+Decision: `/api/dealer/quote` reads `/onchain/networks/solana/tokens/multi/{mint}?include=top_pools` and refuses a quote above `DEALER_MAX_POOL_SHARE_BPS` (default 100 = 1%) of `total_reserve_in_usd` (`QUOTE_TOO_LARGE`); no liquidity figure refuses (`LIQUIDITY_UNKNOWN`), never a guess. The buy screen shows the same data to every member before they vote ("Before you vote"): the market price on Solana next to the dealer's, buys and sells on the biggest pool in the last hour and 24 hours, money in its pools, and Sirri's own warnings (authorities, trust score, top-10 holders, small market under $100,000, heavy selling at 2× more sells than buys), each marked unknown when data is missing.
+Consequence: one more CoinGecko call per quote. The warnings are labelled as Sirri's checks on CoinGecko data, not CoinGecko ratings.
+Where: `src/lib/coingecko/market.ts`, `src/core/vetting.ts`, `src/app/api/dealer/quote/route.ts`, `src/components/buy/MarketCheck.tsx`.
