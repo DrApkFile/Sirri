@@ -1,7 +1,7 @@
 "use client";
 // Start a buy (PRD §3.3 steps 1-3): get the dealer's price with CoinGecko as referee, then
 // propose the club's private payment, approve it, and attach the price to it.
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { PublicKey } from "@solana/web3.js";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { attachQuote, buildBuyProposal, requestQuote, type QuoteOffer } from "@/lib/club/buy";
@@ -9,6 +9,7 @@ import type { ClubSnapshot } from "@/lib/club/snapshot";
 import type { StoredClub } from "@/lib/club/store";
 import { TEST_MIRRORS } from "@/lib/dealer/inventory";
 import { browserConnection, signAndSend } from "@/lib/solana/browser";
+import { proposalStatus } from "@/lib/squads/instructions";
 import { solscanTx } from "@/lib/network";
 import { REFUSAL_TEXT } from "@/components/refusalText";
 import { Refused } from "@/components/Refused";
@@ -66,12 +67,30 @@ export function BuyPanel({ club, seed, snap, onProposed }: { club: StoredClub; s
     }
   }
 
+  // The vote moves on in other browsers too: once this buy is done or cancelled, this note goes
+  // (re-checked on every club refresh: the 15 s poll and after each action).
+  const proposedIndex = phase.kind === "proposed" ? phase.index : undefined;
+  useEffect(() => {
+    if (proposedIndex === undefined) return;
+    let cancelled = false;
+    void proposalStatus(browserConnection(window.location.origin), new PublicKey(club.multisig), proposedIndex)
+      .then((status) => {
+        if (!cancelled && (status === "executed" || status === "cancelled" || status === "rejected")) setPhase({ kind: "form" });
+      })
+      .catch(() => {
+        // A failed read keeps the note; the next refresh tries again.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [proposedIndex, club.multisig, snap]);
+
   if (phase.kind === "proposed") {
     return (
       <section className="card">
         <h2>Buy for the club</h2>
         {phase.attached ? (
-          <p>Buy #{phase.index.toString()} is up for a vote, with your approval. Once enough members approve, anyone can complete it below.</p>
+          <p>Buy #{phase.index.toString()} is proposed, with your approval. Follow its votes under &ldquo;Buys waiting&rdquo;; once enough members approve, anyone can complete it there.</p>
         ) : (
           <p className="error">Buy #{phase.index.toString()} was proposed, but its price couldn&apos;t be attached: {phase.note} Don&apos;t approve it; start a new buy.</p>
         )}

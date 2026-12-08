@@ -40,10 +40,14 @@ export function OpenBuys({ club, seed, snap, onChange }: { club: StoredClub; see
       );
       setView({ kind: "ready", rows });
     } catch (e) {
-      setView({ kind: "error", message: e instanceof Error ? e.message : String(e) });
+      // A failed refresh keeps the last list; only a first read shows the error.
+      const message = e instanceof Error ? e.message : String(e);
+      setView((prev) => (prev.kind === "ready" ? prev : { kind: "error", message }));
     }
   }, [club.multisig, seed]);
 
+  // Re-read on every club refresh (the dashboard's 15 s poll, and after any action), so a buy
+  // another member completed or cancelled leaves this list.
   useEffect(() => {
     void load();
   }, [load, snap]);
@@ -75,7 +79,10 @@ export function OpenBuys({ club, seed, snap, onChange }: { club: StoredClub; see
       setAction({ index, text: "Sending…", busy: true });
       const outcome = await sendSigned(connection, signed.value, checked.value.lastValidBlockHeight);
       setAction({ index, text: "", busy: false, outcome, units: row.attached.quote.assetUnits, mint: row.attached.quote.assetMint });
-      if (outcome.kind === "landed") onChange();
+      if (outcome.kind === "landed") {
+        await load();
+        onChange();
+      }
     } catch (e) {
       const text = e instanceof Error ? e.message : String(e);
       setAction({ index, text: /user rejected|rejected the request/i.test(text) ? "You cancelled in your wallet. Nothing was sent." : text, busy: false });
