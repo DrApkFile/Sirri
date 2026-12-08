@@ -206,9 +206,9 @@ function CashOut({
     <div className="card">
       <h3>Cash out</h3>
       <p className="muted">You get your part of the club&apos;s value now, in SOL, paid privately to your own Gloam account after the club votes.</p>
-      <p>
+      <p className="choices">
         {PERCENTS.map((p) => (
-          <label key={p} style={{ marginRight: 12 }}>
+          <label key={p} className="choice">
             <input type="radio" name="cashout-percent" checked={percent === p} disabled={state.working || busy} onChange={() => setPercent(p)} /> {p === 100 ? "All of it" : `${p}%`}
           </label>
         ))}

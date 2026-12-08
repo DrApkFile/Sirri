@@ -54,7 +54,7 @@ export async function loadSnapshot(club: StoredClub, seed: Uint8Array, progress:
   return { client, view, solMint: rings.SOL_MINT, nav, prices, history, newestPriceSec: times.length > 0 ? Math.max(...times) : undefined, redemptions };
 }
 
-async function fetchPrices(seeds: Uint8Array[]): Promise<Map<string, PricePoint | Unpriced>> {
+export async function fetchPrices(seeds: Uint8Array[]): Promise<Map<string, PricePoint | Unpriced>> {
   const out = new Map<string, PricePoint | Unpriced>();
   const mainnetMints = TEST_MIRRORS.map((m) => m.pricedBy.mainnetMint);
   const [tokRes, solRes] = await Promise.all([

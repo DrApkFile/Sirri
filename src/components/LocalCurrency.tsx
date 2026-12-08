@@ -71,7 +71,7 @@ export function LocalAmount({ microUsd }: { microUsd: bigint | null | undefined 
 export function CurrencyPicker() {
   const { fx, currency, readAtSec, choose } = useContext(LocalContext);
   return (
-    <p className="muted">
+    <p className="muted picker">
       <label htmlFor="local-currency">Also show amounts in </label>
       <select id="local-currency" value={currency?.code ?? "usd"} onChange={(e) => choose(e.target.value)} disabled={fx === undefined}>
         <option value="usd">US dollars only</option>

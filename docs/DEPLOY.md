@@ -77,7 +77,35 @@ Vercel's limits page: with Fluid compute, **Hobby's maximum duration is 300 s** 
 
 **Verdict:** the settle route was never timed. Each wait has its own bound and their sum fits, but the worst case (cold instance + full dealer sync + new lookup table + a queued second settle) can approach or pass 300 s, and the dealer-first fallback (`deliver`) is in the same position. A 504 on settle is safe (it sends nothing; the member presses **Complete the buy** again, which returns the stored settlement if the first run finished, or starts over), so this doesn't block deploying. **Start-then-poll** (POST starts the work and returns `202 { job }`, the browser polls `GET /api/dealer/settle?job=…`, the job's state in Neon) is the fix if the first deployed buys show settle times above ~120 s or any 504. Measure first: the Vercel function log shows each settle's duration.
 
-## 6. After deploying
+## 6. Smoke test for the deployed app (https://sirri-ivory.vercel.app)
+
+About 10 minutes, after every deploy that changes the server, env vars or `NEXT_PUBLIC_*`. Nothing here moves money until step 8; steps 1–7 are read-only.
+
+1. `GET /api/status`: `settingsValid: true`, `network: "devnet"`, `ringsEnabled: true`, every key in `set` true.
+2. `GET /dev/wallet-signing`: 404.
+3. `/` loads with no console errors; `/community` loads (top holders from CoinGecko, or "—" if CoinGecko is down; never a zero).
+4. A club URL opened **without** its invite (private window: `/club/<multisig>`): "Open your invite link to see inside this club." No balance, no error. Both `/club/<multisig>` and `/join/<multisig>` answer **200** (`curl -s -o /dev/null -w '%{http_code}'`); before 8 Dec's fix they were 500 on Vercel.
+5. The demo link (`/demo`): "Demo: read-only" banner, club value, holdings, shares (once `demo:snapshot` is recorded), the CoinGecko cards, Solscan links; no button signs, votes or pays.
+6. A member's invite link in a fresh browser: the private balance loads through `/api/solana/*` (devnet can take up to a minute), "Prices by CoinGecko" with a time, the Shares card loads (Neon read). Network tab: no request carries the `#fragment` (A10).
+7. **Get a price** on the buy card: a quote with the dealer's address (dealer key and quote secret are read). Don't propose.
+8. Live (optional, costs devnet SOL): Add money from one member, or a cash-out (LIVE_RUN §8). Keep member B's page open and visible while A acts: B's votes list must change within ~15 s and the club value/shares once the vault read finishes, with no reload.
+9. Vercel → Logs: no 5xx from `/api/*` during the above; note any `/api/dealer/settle` duration.
+
+## 7. What differs on Vercel from local
+
+| Local (`npm run dev` / `next start`) | Vercel |
+|---|---|
+| `.env.local` is read at start; change it and restart | Env vars come from the project; `NEXT_PUBLIC_*` are **inlined at build**: change → redeploy without the build cache. A server-only var change also needs a redeploy to reach new instances |
+| One process | Many short-lived instances. Anything in memory is per instance: the RPC/relay rate counters (`shim/rateLimit.ts`, so limits are per instance, not global), the dealer's `exclusive` queue (two settles on two instances can run at once: F17, open problem 16), the `/community` chain-facts cache (60 s), the dealer's synced wallet |
+| Dealer wallet synced once, stays warm | A **cold instance re-syncs the dealer's whole private history** before its first quote or settle: the first settle after idle is the slowest (§5) |
+| No time limit | `maxDuration` per route, Hobby max 300 s; past it a 504 (safe for settle: nothing sent) |
+| Store: Neon from `.env.local` (`DATABASE_URL`) | Store: Neon via the integration's `DATABASE_URL`; same database, so local and deployed share bookkeeping. No writable disk (`.data/` doesn't exist there) |
+| `/dev/wallet-signing` works in dev | 404 (production build) |
+| Gloam relay's rebroadcast via `after()` runs in the process | `after()` runs inside the function's lifetime (counted against `maxDuration` 200) |
+| `http://localhost:3000` origin | The browser's RPC, prover and relay calls go to the deployed origin's `/api/solana/*`; the Helius key stays on the server either way |
+| Functions run next to you | Region iad1/cle1 next to Neon (us-east-2); the browser's devnet reads still go through it |
+
+## 8. After deploying
 
 - Put the URL in `docs/STATUS.md` (Proven live only with a landed transaction from it) and the README.
 - Keep the relayer and dealer funded on devnet (`npm run dealer:check`).

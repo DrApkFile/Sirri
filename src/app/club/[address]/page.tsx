@@ -1,10 +1,10 @@
-import { ClubDashboard } from "@/components/ClubDashboard";
+import { ClubDashboardInBrowser } from "@/components/BrowserOnly";
 
 export default async function Club({ params }: { params: Promise<{ address: string }> }) {
   const { address } = await params;
   return (
     <main>
-      <ClubDashboard multisig={address} />
+      <ClubDashboardInBrowser multisig={address} />
     </main>
   );
 }

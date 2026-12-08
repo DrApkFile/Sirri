@@ -1,10 +1,10 @@
-import { JoinClub } from "@/components/JoinClub";
+import { JoinClubInBrowser } from "@/components/BrowserOnly";
 
 export default async function Join({ params }: { params: Promise<{ multisig: string }> }) {
   const { multisig } = await params;
   return (
     <main>
-      <JoinClub multisig={multisig} />
+      <JoinClubInBrowser multisig={multisig} />
     </main>
   );
 }

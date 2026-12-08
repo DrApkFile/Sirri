@@ -12,6 +12,9 @@ export default function Home() {
       <p>
         <Link className="btn" href="/clubs/new">
           Start a club
+        </Link>{" "}
+        <Link className="btn secondary" href="/demo">
+          See a demo club
         </Link>
       </p>
       <MyClubs />

@@ -19,6 +19,7 @@
     "check:delivery": "tsx scripts/check-delivery.ts",
     "check:dealer-settlement": "tsx scripts/check-dealer-settlement.ts",
     "find:run": "tsx scripts/find-run.ts",
+    "demo:snapshot": "tsx scripts/demo-snapshot.ts",
     "db:migrate": "tsx --conditions=react-server scripts/db-migrate.ts",
     "db:restart-check": "tsx --conditions=react-server scripts/db-restart-check.ts"
   },
