@@ -52,7 +52,7 @@ describe("shares ledger sealing (D8)", () => {
 });
 
 describe("payment checks from the vault's private history", () => {
-  const row = (over: Partial<HistoryRow>): HistoryRow => ({ signature: SIG, direction: "inbound", kind: "privateTransfer", asset: entry.payMint, amount: 600n, ...over });
+  const row = (over: Partial<HistoryRow>): HistoryRow => ({ signature: SIG, direction: "inbound", kind: "privateTransfer", asset: entry.payMint, amount: 600n, slot: 1n, index: 0n, ...over });
 
   it("A12: confirms the inbound amount of a claimed payment", () => {
     const checks = paymentChecks([row({}), row({ amount: 400n })], [SIG]);

@@ -126,6 +126,9 @@ export interface HistoryRow {
   readonly kind: string;
   readonly asset: string;
   readonly amount: bigint;
+  /** Where it sits in the chain: slot, then the row's index within it. */
+  readonly slot: bigint;
+  readonly index: bigint;
 }
 
 /**

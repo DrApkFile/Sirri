@@ -9,6 +9,8 @@ import type { Refusal } from "@/core/errors";
 import { readLedger, type LedgerView } from "@/lib/club/ledgerClient";
 import { forgetUnrecorded, loadUnrecorded, type Unrecorded } from "@/lib/club/contribute";
 import { recordPayment } from "@/lib/club/recordPayment";
+import { findMyPayments } from "@/lib/club/findPayments";
+import { REFUSAL_TEXT } from "@/components/refusalText";
 import { shortAddress, type ClubSnapshot } from "@/lib/club/snapshot";
 import type { StoredClub } from "@/lib/club/store";
 import { Refused } from "@/components/Refused";
@@ -18,7 +20,7 @@ type View = { kind: "loading" } | { kind: "ready"; ledger: LedgerView } | { kind
 const percent = (bps: bigint) => `${bps / 100n}.${(bps % 100n).toString().padStart(2, "0")}%`;
 
 export function Shares({ club, seed, snap, onChange }: { club: StoredClub; seed: Uint8Array; snap: ClubSnapshot; onChange: () => void }) {
-  const { publicKey } = useWallet();
+  const { publicKey, signMessage } = useWallet();
   const me = publicKey?.toBase58();
   const [view, setView] = useState<View>({ kind: "loading" });
   const [unrecorded, setUnrecorded] = useState<Unrecorded[]>([]);
@@ -54,6 +56,27 @@ export function Shares({ club, seed, snap, onChange }: { club: StoredClub; seed:
     [club, seed, onChange],
   );
 
+  const find = useCallback(async () => {
+    if (publicKey === null || signMessage === undefined) return setRecording({ busy: false, message: "Connect your member wallet first." });
+    try {
+      setRecording({ busy: true, message: "Starting…" });
+      const found = await findMyPayments(club, seed, { address: publicKey.toBase58(), signMessage }, (step) => setRecording({ busy: true, message: step }));
+      if (!found.ok) return setRecording({ busy: false, message: <Refused code={found.code} detail={found.detail} /> });
+      const { recorded, alreadyRecorded, blocked, failed } = found.value;
+      for (const p of recorded) forgetUnrecorded(p.signature);
+      const lines: string[] = [];
+      lines.push(recorded.length === 0 ? "No missing payments of yours were found." : `Recorded ${recorded.length} payment${recorded.length === 1 ? "" : "s"} of yours.`);
+      if (alreadyRecorded > 0) lines.push(`${alreadyRecorded} already counted.`);
+      if (blocked.length > 0) lines.push(`${blocked.length} can't be counted yet: an earlier payment into the club isn't counted. The member who made it should use "Find my payments" first, then try again.`);
+      for (const f of failed) lines.push(`One payment couldn't be recorded: ${REFUSAL_TEXT[f.code]}`);
+      setRecording({ busy: false, message: lines.join(" ") });
+      if (recorded.length > 0) onChange();
+    } catch (e) {
+      const text = e instanceof Error ? e.message : String(e);
+      setRecording({ busy: false, message: /user rejected|rejected the request/i.test(text) ? "You cancelled in your wallet. Nothing changed." : text });
+    }
+  }, [club, seed, publicKey, signMessage, onChange]);
+
   const mine = unrecorded.filter((u) => u.member === me);
   return (
     <section className="card">
@@ -69,6 +92,14 @@ export function Shares({ club, seed, snap, onChange }: { club: StoredClub; seed:
           </button>
         </p>
       ))}
+      {me === undefined ? null : (
+        <p className="muted">
+          Paid from another browser, or a share missing?{" "}
+          <button className="btn secondary" type="button" disabled={recording.busy} onClick={() => void find()}>
+            Find my payments
+          </button>
+        </p>
+      )}
       {recording.message === null ? null : <p className="muted">{recording.message}</p>}
     </section>
   );

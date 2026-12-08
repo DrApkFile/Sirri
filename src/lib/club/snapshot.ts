@@ -40,7 +40,7 @@ export async function loadSnapshot(club: StoredClub, seed: Uint8Array, progress:
     { mint: SOL_KEY, amountBase: rings.balanceOf(view.wallet, rings.SOL_MINT), decimals: PAY_ASSET.decimals },
     ...TEST_MIRRORS.map((m) => ({ mint: m.devnetMint, amountBase: rings.balanceOf(view.wallet, m.devnetMint as never), decimals: m.decimals })),
   ].filter((h) => h.amountBase > 0n);
-  const history: HistoryRow[] = view.wallet.privateTransactions().map((t) => ({ signature: t.id.signature, direction: t.direction, kind: t.kind, asset: t.asset, amount: t.amount }));
+  const history: HistoryRow[] = view.wallet.privateTransactions().map((t) => ({ signature: t.id.signature, direction: t.direction, kind: t.kind, asset: t.asset, amount: t.amount, slot: t.id.slot, index: t.id.index }));
 
   progress("Getting CoinGecko prices…");
   const prices = await fetchPrices([seed]);
