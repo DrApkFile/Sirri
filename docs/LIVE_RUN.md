@@ -6,7 +6,7 @@ You follow this in two browser profiles. Each step says what to click, what you 
 
 Save signatures in a scratch note as `step=signature`, using the step names in **bold** (`contribute` twice, once per member). A signature is the long string at the end of a Solscan `/tx/` link.
 
-**Restarting the server is safe (since 8 Dec).** Share records, quotes, attached prices and issued settlements are saved in Neon Postgres when `DATABASE_URL` is set, else in `.data/` (JSON files, gitignored), and come back after a restart (F7, F16, F18). Don't delete `.data/` (or the database) during a run: that wipes the shares while the money stays in the vault. Files from before 8 Dec night are read as they are.
+**Restarting the server is safe (since 8 Dec).** Share records, quotes, attached prices and issued settlements are saved in Neon Postgres (`DATABASE_URL` in `.env.local`, then `npm run db:migrate` once; without it the server refuses to record anything), and come back after a restart (F7, F16, F18). Don't wipe the database during a run: that wipes the shares while the money stays in the vault. Records from the old `.data/` files can be copied in once with `npm run db:migrate -- --import .data` (existing rows are never overwritten).
 
 ## 0. Before you start
 
@@ -88,7 +88,7 @@ If it fails:
 - "The price expired. Get a new one.": you waited past the price's time. Get a new price.
 - A wallet prompt failed partway ("It didn't go through…" with a Solscan link): if it was the second of two prompts, the vote exists but has no price attached. Start a new buy; don't approve the old one.
 - "Buy #N was proposed, but its price couldn't be attached… Don't approve it; start a new buy.": do that.
-- B sees "No dealer price is attached to this vote. Don't approve it unless you know what it is.": the server lost the attachment (`.data/` deleted, or a different server). Don't approve it; start a new buy.
+- B sees "No dealer price is attached to this vote. Don't approve it unless you know what it is.": the server lost the attachment (database wiped, or a different database). Don't approve it; start a new buy.
 
 ## 5. Complete the buy (atomic)
 

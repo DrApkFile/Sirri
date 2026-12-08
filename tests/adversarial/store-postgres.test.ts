@@ -5,11 +5,17 @@
 import { PGlite } from "@electric-sql/pglite";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { Persisted, postgresBackend, type SqlClient } from "@/lib/store/persist";
+import { Persisted, forgetLoadedStores, postgresBackend, serverBackend, type SqlClient } from "@/lib/store/persist";
+import { STEPS, dropCheckTable, migrate } from "@/lib/store/migrations";
 
-async function database(): Promise<SqlClient> {
+async function bare(): Promise<SqlClient> {
   const db = new PGlite();
   return { query: async (text, params) => (await db.query<Record<string, unknown>>(text, params)).rows };
+}
+async function database(): Promise<SqlClient> {
+  const sql = await bare();
+  await migrate(sql);
+  return sql;
 }
 
 const Used = z.object({ used: z.record(z.string(), z.literal(true)) });
@@ -56,5 +62,44 @@ describe("Postgres store (Neon)", { timeout: 60_000 }, () => {
   it("rejects a store name that isn't one of ours", async () => {
     const backend = postgresBackend(await database());
     await expect(backend.load("x; DROP TABLE sirri_state")).rejects.toThrow(/bad store name/);
+  });
+
+  it("migrations run once, in order, and a second run applies nothing", async () => {
+    const sql = await bare();
+    expect(await migrate(sql)).toEqual(STEPS.map((s) => s.id));
+    expect(await migrate(sql)).toEqual([]);
+    const cols = await sql.query("SELECT column_name FROM information_schema.columns WHERE table_name = 'sirri_state' ORDER BY column_name", []);
+    expect(cols.map((c) => c.column_name)).toEqual(["name", "state", "updated_at", "version"]);
+  });
+
+  it("an unmigrated database refuses with the command to run, and creates nothing", async () => {
+    const sql = await bare();
+    await expect(new Persisted(postgresBackend(sql), "quotes", Used, () => ({ used: {} })).read()).rejects.toThrow(/npm run db:migrate/);
+    expect(await sql.query("SELECT to_regclass('sirri_state') AS t", [])).toEqual([{ t: null }]);
+  });
+
+  it("a check table is separate from the app's table, and only a check table can be dropped", async () => {
+    const sql = await bare();
+    await migrate(sql);
+    await migrate(sql, "sirri_state_check");
+    await new Persisted<z.infer<typeof Used>>(postgresBackend(sql, "sirri_state_check"), "quotes", Used, () => ({ used: {} })).update((s) => {
+      s.used.q = true;
+    });
+    expect(await new Persisted(postgresBackend(sql), "quotes", Used, () => ({ used: {} })).read()).toEqual({ used: {} });
+    await dropCheckTable(sql, "sirri_state_check");
+    await expect(dropCheckTable(sql, "sirri_state")).rejects.toThrow(/refusing/);
+    expect(await sql.query("SELECT to_regclass('sirri_state') IS NOT NULL AS t", [])).toEqual([{ t: true }]);
+  });
+
+  it("the app has no file fallback: without DATABASE_URL (and outside tests) the store refuses", async () => {
+    forgetLoadedStores();
+    const was = process.env.SIRRI_STORE;
+    delete process.env.SIRRI_STORE;
+    try {
+      await expect(serverBackend()).rejects.toThrow(/DATABASE_URL is not set/);
+    } finally {
+      process.env.SIRRI_STORE = was;
+      forgetLoadedStores();
+    }
   });
 });

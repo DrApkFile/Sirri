@@ -7,8 +7,8 @@
 // So two server processes (Vercel instances) can't both use one quote or both append at one
 // ledger position: the second write sees the new version, re-reads and decides again.
 //
-// Backends: Postgres (Neon, when DATABASE_URL is set: one row per store), or JSON files in
-// SIRRI_DATA_DIR (default `.data/`, gitignored; one process). A state that can't be read is an
+// Backends: Postgres (Neon, DATABASE_URL: one row per store; the app's only backend), or JSON
+// files in SIRRI_DATA_DIR (tests only, SIRRI_STORE=json; one process). A state that can't be read is an
 // error, never an empty store: an empty used-quote set would let a quote be filled twice.
 import "server-only";
 import { mkdirSync, readFileSync, renameSync, writeFileSync, existsSync } from "node:fs";
@@ -111,23 +111,30 @@ export interface SqlClient {
   query(text: string, params: unknown[]): Promise<readonly Record<string, unknown>[]>;
 }
 
-/** Postgres: one row per store. The update's `WHERE version = $n` is the compare-and-set. */
-export function postgresBackend(sql: SqlClient): StateBackend {
-  let ready: Promise<void> | undefined;
-  const table = () =>
-    (ready ??= sql
-      .query("CREATE TABLE IF NOT EXISTS sirri_state (name text PRIMARY KEY, version integer NOT NULL, state text NOT NULL)", [])
-      .then(() => undefined)
-      .catch((e: unknown) => {
-        ready = undefined; // try again on the next call
-        throw e;
-      }));
+/** The state table's name: `sirri_state`, or SIRRI_STATE_TABLE (the Neon restart check uses its own). */
+const TABLE = /^[a-z][a-z0-9_]{0,40}$/;
+export function stateTable(name: string | undefined = process.env.SIRRI_STATE_TABLE): string {
+  const table = name === undefined || name === "" ? "sirri_state" : name;
+  if (!TABLE.test(table)) throw new Error(`bad state table name ${table}`);
+  return table;
+}
+
+/**
+ * Postgres: one row per store. The update's `WHERE version = $n` is the compare-and-set.
+ * The table comes from the migrations (`npm run db:migrate`, `migrate` in ./migrations); a
+ * missing table is an error here, never created on the fly.
+ */
+export function postgresBackend(sql: SqlClient, table: string = stateTable()): StateBackend {
+  stateTable(table);
+  const missing = (e: unknown): never => {
+    const text = e instanceof Error ? e.message : String(e);
+    throw new Error(/does not exist/.test(text) ? `the database has no ${table} table: run npm run db:migrate` : text);
+  };
   return {
     durable: true,
     load: async (name) => {
       checkName(name);
-      await table();
-      const rows = await sql.query("SELECT version, state FROM sirri_state WHERE name = $1", [name]);
+      const rows = await sql.query(`SELECT version, state FROM ${table} WHERE name = $1`, [name]).catch(missing);
       const row = rows[0];
       if (row === undefined) return undefined;
       if (typeof row.version !== "number" || typeof row.state !== "string") throw new Error(`the ${name} store row has an unexpected shape`);
@@ -135,15 +142,21 @@ export function postgresBackend(sql: SqlClient): StateBackend {
     },
     save: async (name, state, expected) => {
       checkName(name);
-      await table();
       const text = encodeState(state);
-      const rows =
-        expected === undefined
-          ? await sql.query("INSERT INTO sirri_state (name, version, state) VALUES ($1, 1, $2) ON CONFLICT (name) DO NOTHING RETURNING version", [name, text])
-          : await sql.query("UPDATE sirri_state SET state = $2, version = version + 1 WHERE name = $1 AND version = $3 RETURNING version", [name, text, expected]);
+      const rows = await (expected === undefined
+        ? sql.query(`INSERT INTO ${table} (name, version, state) VALUES ($1, 1, $2) ON CONFLICT (name) DO NOTHING RETURNING version`, [name, text])
+        : sql.query(`UPDATE ${table} SET state = $2, version = version + 1, updated_at = now() WHERE name = $1 AND version = $3 RETURNING version`, [name, text, expected])
+      ).catch(missing);
       return rows.length === 1;
     },
   };
+}
+
+/** Neon's HTTP driver as a SqlClient (server and scripts). */
+export async function neonClient(url: string): Promise<SqlClient> {
+  const { neon } = await import("@neondatabase/serverless");
+  const sql = neon(url);
+  return { query: (text, params) => sql.query(text, params) as Promise<Record<string, unknown>[]> };
 }
 
 /** How often a change is retried when another writer got there first. */
@@ -201,16 +214,21 @@ type Cache = { backend?: StateBackend; cells: Map<string, Persisted<unknown>> };
 // On globalThis: a dev-server hot reload must not build a second backend.
 const cache: Cache = ((globalThis as { __sirriStores?: Cache }).__sirriStores ??= { cells: new Map() });
 
-/** Neon when DATABASE_URL is set (any number of instances), else JSON files in SIRRI_DATA_DIR (one process). */
+/**
+ * Neon when DATABASE_URL is set. JSON files in SIRRI_DATA_DIR only when SIRRI_STORE=json, which
+ * the tests set (tests/setup.ts): the app itself never falls back to files, because a second
+ * instance (Vercel) wouldn't see them. Neither set: every store call fails, so nothing is
+ * promised that isn't kept (STORE_UNAVAILABLE at the routes).
+ */
 export async function serverBackend(): Promise<StateBackend> {
   if (cache.backend !== undefined) return cache.backend;
   const url = process.env.DATABASE_URL;
   if (url !== undefined && url !== "") {
-    const { neon } = await import("@neondatabase/serverless");
-    const sql = neon(url);
-    cache.backend = postgresBackend({ query: (text, params) => sql.query(text, params) as Promise<Record<string, unknown>[]> });
-  } else {
+    cache.backend = postgresBackend(await neonClient(url));
+  } else if (process.env.SIRRI_STORE === "json") {
     cache.backend = jsonFileBackend(process.env.SIRRI_DATA_DIR ?? ".data");
+  } else {
+    throw new Error("DATABASE_URL is not set, so the server has nowhere to keep its records");
   }
   return cache.backend;
 }

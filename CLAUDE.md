@@ -23,7 +23,7 @@ Sirri is an investment club for friends where only the members can see what the 
 - `src/lib/dealer`: the guard (pure), proposal shape + payment preview (`preview.ts`, pure), the live dealer (`server.ts`, server-only: reads payments per T7, delivers per T6), quote signing and store, and inventory (test mirrors).
 - `src/lib/rings/transactDecode.ts`: decoder for the Rings `transact` instruction (the SDK ships only the encoder). Port of the T7 spike.
 - `src/lib/solanaRings` + `src/app/api/solana/*`: **vendored Gloam (MIT). Don't refactor.** See `VENDORED.md`.
-- `src/lib/store/persist.ts`: the server's durable bookkeeping (shares ciphertexts, quotes, attachments, issued settlements, single-use sets) behind `StateBackend`; JSON files in `.data/` until Neon.
+- `src/lib/store/persist.ts`: the server's durable bookkeeping (shares ciphertexts, quotes, attachments, issued settlements, single-use sets) behind `StateBackend`: Neon Postgres (`DATABASE_URL`, required; tables from `migrations.ts` via `npm run db:migrate`). JSON files only in tests (`SIRRI_STORE=json`).
 - `src/lib/club`: invite encode/parse, the key-leak guard, the browser club store, and vault setup (`setup.ts`: registration via proposal #1).
 - `spikes/`: the reality-test kit that proved T1–T7. Use it for new spikes (T8 onwards).
 
@@ -31,6 +31,7 @@ Sirri is an investment club for friends where only the members can see what the 
 - `npm run gate`: typecheck + tests + build. It must pass before every commit.
 - `npm run dev`, then http://localhost:3000.
 - `npm run verify:privacy -- <sig> [mint]`: the A09 evidence file.
+- `npm run db:migrate [-- --import .data]`: applies the Neon migrations (and copies old JSON stores in, never overwriting). `npm run db:restart-check`: the two-process restart test against Neon in its own table.
 - `npm run relay:key`: makes the devnet relayer key and prints the `.env.local` line.
 - `npm run find:run -- "<invite link>" [--buy <n>]`: rebuilds a run's signatures from the multisig's public history, the vault's private history (club key from the link, in memory only) and members' top-ups; prints a ready `record:run` command. Read-only.
 - `npm run check:delivery -- <sig> --expect <units>`: runs the browser's pre-sign delivery check on a landed settlement (club seed from the spike state). Read-only.

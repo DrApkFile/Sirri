@@ -17,7 +17,9 @@
     "dealer:check": "tsx scripts/dealer-check.ts",
     "check:delivery": "tsx scripts/check-delivery.ts",
     "check:dealer-settlement": "tsx scripts/check-dealer-settlement.ts",
-    "find:run": "tsx scripts/find-run.ts"
+    "find:run": "tsx scripts/find-run.ts",
+    "db:migrate": "tsx --conditions=react-server scripts/db-migrate.ts",
+    "db:restart-check": "tsx --conditions=react-server scripts/db-restart-check.ts"
   },
   "dependencies": {
     "@gloamtrade/sdk": "0.11.1",
