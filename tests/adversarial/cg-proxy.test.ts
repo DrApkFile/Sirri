@@ -28,6 +28,10 @@ describe("A07 CoinGecko proxy refuses paths outside the allowlist", () => {
     expect(allowCgCall(["simple", "token_price", "solana"], q(`contract_addresses=${SPYX}&vs_currencies=usd&include_last_updated_at=true`)).ok).toBe(true);
     expect(allowCgCall(["onchain", "networks", "solana", "tokens", SPYX, "info"], q("")).ok).toBe(true);
     expect(allowCgCall(["coins", "solana", "market_chart"], q("vs_currency=usd&days=30")).ok).toBe(true);
+    expect(allowCgCall(["onchain", "networks", "solana", "tokens", "multi", SPYX], q("include=top_pools")).ok).toBe(true);
+    expect(allowCgCall(["onchain", "networks", "solana", "tokens", SPYX, "top_holders"], q("")).ok).toBe(true);
+    expect(allowCgCall(["exchange_rates"], q("")).ok).toBe(true);
+    expect(allowCgCall(["exchange_rates"], q("vs=ngn")).ok).toBe(false);
   });
 });
 

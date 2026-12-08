@@ -12,6 +12,7 @@ import { Shares } from "@/components/Shares";
 import { AddMoney } from "@/components/contribute/AddMoney";
 import { BuyPanel } from "@/components/buy/BuyPanel";
 import { OpenBuys } from "@/components/buy/OpenBuys";
+import { CurrencyPicker, LocalAmount, LocalCurrencyProvider } from "@/components/LocalCurrency";
 
 /** How often an open club page re-reads the club, so one member sees another's money arrive. */
 const POLL_MS = 15_000;
@@ -87,8 +88,9 @@ export function ClubDashboard({ multisig }: { multisig: string }) {
   const { club, seed, snap } = load;
   const { nav } = snap;
   return (
-    <>
+    <LocalCurrencyProvider>
       <h1>{club.name}</h1>
+      <CurrencyPicker />
       {load.refreshError === undefined ? null : (
         <p className="notice">
           Couldn&apos;t refresh the club ({load.refreshError}). Showing what we read at {new Date(load.readAt).toLocaleTimeString()}; trying again shortly.
@@ -98,6 +100,7 @@ export function ClubDashboard({ multisig }: { multisig: string }) {
       <section className="card">
         <h2>Club value</h2>
         <p style={{ fontSize: 32, margin: 0 }}>{nav.kind === "complete" ? formatUsd(nav.navMicroUsd) : `${formatUsd(nav.partialMicroUsd)} + unpriced`}</p>
+        {nav.kind === "complete" ? <p style={{ margin: 0 }}><LocalAmount microUsd={nav.navMicroUsd} /></p> : null}
         {nav.kind === "incomplete" ? <p className="notice">Some holdings have no fresh price, so adding money is paused until they do.</p> : null}
         <table>
           <thead>
@@ -139,6 +142,6 @@ export function ClubDashboard({ multisig }: { multisig: string }) {
         </button>
       </section>
       <PrivacyPanel vault={club.vault} multisig={club.multisig} />
-    </>
+    </LocalCurrencyProvider>
   );
 }

@@ -28,6 +28,7 @@ export const CG_RULES: readonly Rule[] = [
   { name: "market_chart", segments: ["coins", SLUG, "market_chart"], query: { vs_currency: /^usd$/, days: /^(1|7|30|90|365)$/, interval: /^daily$/ } },
   { name: "rwa_issuer", segments: ["rwas", "issuers", "xstocks-ecosystem"], query: {} },
   { name: "rwa", segments: ["rwas", SLUG], query: {} },
+  { name: "exchange_rates", segments: ["exchange_rates"], query: {} },
 ];
 
 export interface AllowedCall {

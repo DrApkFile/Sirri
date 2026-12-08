@@ -14,6 +14,7 @@ import { REFUSAL_TEXT } from "@/components/refusalText";
 import { shortAddress, type ClubSnapshot } from "@/lib/club/snapshot";
 import type { StoredClub } from "@/lib/club/store";
 import { Refused } from "@/components/Refused";
+import { LocalAmount } from "@/components/LocalCurrency";
 
 type View = { kind: "loading" } | { kind: "ready"; ledger: LedgerView } | { kind: "error"; refusal: Refusal | { detail: string } };
 
@@ -128,7 +129,10 @@ function ShareTable({ ledger, snap, me }: { ledger: LedgerView; snap: ClubSnapsh
                   {s.member === me ? " (you)" : ""}
                 </td>
                 <td className="num">{percent(s.shareBps)}</td>
-                <td className="num">{s.valueMicroUsd === null ? "—" : formatUsd(s.valueMicroUsd)}</td>
+                <td className="num">
+                  {s.valueMicroUsd === null ? "—" : formatUsd(s.valueMicroUsd)}
+                  <LocalAmount microUsd={s.valueMicroUsd} />
+                </td>
               </tr>
             ))}
           </tbody>

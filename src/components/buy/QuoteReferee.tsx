@@ -5,6 +5,7 @@
 import { formatUsd, parseUsdPrice, usdPriceText, valueMicroUsd } from "@/core/money";
 import type { PricePoint, Unpriced } from "@/core/nav";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
+import { LocalAmount } from "@/components/LocalCurrency";
 import { formatAmount } from "@/lib/club/snapshot";
 import { PAY_ASSET, mirrorByMint } from "@/lib/dealer/inventory";
 
@@ -49,7 +50,8 @@ export function QuoteReferee({ offer, ownPrice }: { offer: RefereeTerms; ownPric
           <tr>
             <td>The club pays</td>
             <td className="num">
-              {formatAmount(BigInt(offer.quote.payUnits), PAY_ASSET.decimals)} SOL (for {formatUsd(BigInt(terms.usdMicro))} plus the dealer&apos;s {fee} fee)
+              {formatAmount(BigInt(offer.quote.payUnits), PAY_ASSET.decimals)} SOL (for {formatUsd(BigInt(terms.usdMicro))}
+              <LocalAmount microUsd={BigInt(terms.usdMicro)} /> plus the dealer&apos;s {fee} fee)
             </td>
           </tr>
           <tr>
