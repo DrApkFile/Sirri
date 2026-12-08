@@ -2,7 +2,7 @@
 // Build step 4 (PRD §12): create the Squads multisig (funding its vault for setup rent) and
 // the club key, then propose the vault's registration as proposal #1 (PRD §3.1.5). A
 // one-signature club finishes setup here; larger clubs finish it from the club page.
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { PublicKey } from "@solana/web3.js";
 import { useWallet } from "@solana/wallet-adapter-react";
@@ -13,6 +13,9 @@ import { saveClub, type StoredClub } from "@/lib/club/store";
 import { fundVault } from "@/lib/club/setup";
 import { outcomeText, runSetupStep } from "@/components/VaultSetup";
 import { solscanTx } from "@/lib/network";
+import { apiFetch } from "@/lib/club/apiFetch";
+import { CATEGORIES_PATH, DEFAULT_THEMES, parseCategories, type Category } from "@/lib/coingecko/themes";
+import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 
 type Phase =
   | { kind: "form" }
@@ -25,6 +28,24 @@ type SetupResult = { kind: "registered" } | { kind: "waiting"; approvalsNeeded: 
 export function CreateClubForm() {
   const { publicKey, signTransaction } = useWallet();
   const [phase, setPhase] = useState<Phase>({ kind: "form" });
+  const [categories, setCategories] = useState<Category[]>([]);
+
+  // Themes are CoinGecko categories, biggest first; the two defaults work without them.
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await apiFetch(`/api/cg${CATEGORIES_PATH}`, { method: "GET" }, []);
+        const list = res.ok ? parseCategories((await res.json()) as unknown, 40) : undefined;
+        if (!cancelled && list !== undefined) setCategories(list.filter((c) => !DEFAULT_THEMES.some((d) => d.id === c.id)));
+      } catch {
+        // no list: the two default themes remain
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -100,10 +121,23 @@ export function CreateClubForm() {
       <label htmlFor="name">Club name</label>
       <input id="name" name="name" required maxLength={40} placeholder="Lagos Five" />
       <label htmlFor="theme">What will you invest in?</label>
-      <select id="theme" name="theme" defaultValue="xstocks">
-        <option value="xstocks">US stocks (tokenized)</option>
-        <option value="solana-ecosystem">Solana tokens</option>
+      <select id="theme" name="theme" defaultValue="xstocks-ecosystem">
+        {DEFAULT_THEMES.map((t) => (
+          <option key={t.id} value={t.id}>
+            {t.name}
+          </option>
+        ))}
+        {categories.length === 0 ? null : (
+          <optgroup label="More themes (CoinGecko categories, biggest first)">
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
+            ))}
+          </optgroup>
+        )}
       </select>
+      {categories.length === 0 ? null : <CoinGeckoAttribution />}
       <label htmlFor="members">Members&apos; wallet addresses (optional now)</label>
       <textarea id="members" name="members" rows={3} placeholder="One per line. You're added automatically." />
       <p className="muted">Buys need a majority of members to approve.</p>

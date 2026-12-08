@@ -7,6 +7,8 @@ export interface MirrorAsset {
   readonly devnetMint: string;
   readonly decimals: number;
   readonly pricedBy: { readonly kind: "solana_mint"; readonly mainnetMint: string };
+  /** The real token's CoinGecko coin id, to find it in theme lists. */
+  readonly coingeckoId: string;
 }
 
 export const TEST_MIRRORS: readonly MirrorAsset[] = [
@@ -17,6 +19,8 @@ export const TEST_MIRRORS: readonly MirrorAsset[] = [
     decimals: 6,
     // SPYx (xStocks) mainnet mint, checked against Solscan/Solflare/KuCoin listings, 3 Dec 2026.
     pricedBy: { kind: "solana_mint", mainnetMint: "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W" },
+    // CoinGecko's coin id for that mint (its onchain token info, `coingecko_coin_id`, 8 Dec 2026).
+    coingeckoId: "sp500-xstock",
   },
 ];
 

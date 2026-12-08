@@ -12,6 +12,7 @@ import { Shares } from "@/components/Shares";
 import { AddMoney } from "@/components/contribute/AddMoney";
 import { BuyPanel } from "@/components/buy/BuyPanel";
 import { OpenBuys } from "@/components/buy/OpenBuys";
+import { ThemeCard } from "@/components/ThemeCard";
 import { CurrencyPicker, LocalAmount, LocalCurrencyProvider } from "@/components/LocalCurrency";
 
 /** How often an open club page re-reads the club, so one member sees another's money arrive. */
@@ -134,6 +135,7 @@ export function ClubDashboard({ multisig }: { multisig: string }) {
       <AddMoney club={club} seed={seed} snap={snap} onDone={reload} />
       <OpenBuys club={club} seed={seed} snap={snap} onChange={reload} />
       <BuyPanel club={club} seed={seed} snap={snap} onProposed={reload} />
+      <ThemeCard theme={club.theme} />
       <section className="card">
         <h2>Invite</h2>
         <p className="mono">{club.inviteUrl}</p>
