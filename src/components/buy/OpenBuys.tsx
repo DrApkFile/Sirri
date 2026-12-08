@@ -33,7 +33,7 @@ interface Row {
 type View = { kind: "loading" } | { kind: "ready"; rows: Row[] } | { kind: "error"; message: string };
 type Action = { index: bigint; text: ReactNode; busy: boolean; outcome?: SendOutcome; units?: string; mint?: string };
 
-export function OpenBuys({ club, seed, snap, entries, onChange }: { club: StoredClub; seed: Uint8Array; snap: ClubSnapshot; entries: readonly AnyEntry[] | undefined; onChange: () => void }) {
+export function OpenBuys({ club, seed, snap, entries, pulseTick, onChange }: { club: StoredClub; seed: Uint8Array; snap: ClubSnapshot; entries: readonly AnyEntry[] | undefined; pulseTick: number; onChange: () => void }) {
   const { publicKey, signTransaction } = useWallet();
   const me = publicKey?.toBase58();
   const [view, setView] = useState<View>({ kind: "loading" });
@@ -60,10 +60,12 @@ export function OpenBuys({ club, seed, snap, entries, onChange }: { club: Stored
       const message = e instanceof Error ? e.message : String(e);
       setView((prev) => (prev.kind === "ready" ? prev : { kind: "error", message }));
     }
-  }, [club.multisig, seed, snap, entries]);
+    // pulseTick: another member voted, proposed, cancelled or ran a vote; re-read without waiting for the club read.
+  }, [club.multisig, seed, snap, entries, pulseTick]);
 
-  // Re-read on every club refresh (the dashboard's 15 s poll, and after any action), so a buy
-  // another member completed or cancelled leaves this list.
+  // Re-read on every club refresh (the dashboard's 15 s poll, and after any action), and at once
+  // when the pulse sees a vote change, so a vote another member created, approved, cancelled or
+  // ran shows here within one poll.
   useEffect(() => {
     void load();
   }, [load]);
@@ -76,6 +78,7 @@ export function OpenBuys({ club, seed, snap, entries, onChange }: { club: Stored
       const sent = await signAndSend(connection, publicKey, [buildApprove(new PublicKey(club.multisig), index, publicKey)], signTransaction);
       setAction({ index, text: sent.kind === "landed" ? "Approved." : sent.kind === "failed" ? `It didn't go through: ${sent.error}. Nothing changed.` : "We couldn't confirm it. Check Solscan.", busy: false });
       await load();
+      if (sent.kind === "landed") onChange();
     } catch (e) {
       setAction({ index, text: e instanceof Error ? e.message : String(e), busy: false });
     }

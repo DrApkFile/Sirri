@@ -7,6 +7,8 @@ import { base64UrlToBytes, formatAmount, labelFor, loadSnapshot, SOL_KEY, type C
 import { formatUsd, valueMicroUsd } from "@/core/money";
 import { navNetOfOpen } from "@/core/shares";
 import { readLedger, type LedgerLoad } from "@/lib/club/ledgerClient";
+import { readPulse } from "@/lib/club/pulse";
+import { browserConnection } from "@/lib/solana/browser";
 import { PrivacyPanel } from "@/components/PrivacyPanel";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { VaultSetup } from "@/components/VaultSetup";
@@ -18,7 +20,12 @@ import { ThemeCard } from "@/components/ThemeCard";
 import { CommunityListing } from "@/components/CommunityListing";
 import { CurrencyPicker, LocalAmount, LocalCurrencyProvider } from "@/components/LocalCurrency";
 
-/** How often an open club page re-reads the club, so one member sees another's money arrive. */
+/**
+ * How often an open club page checks the club. Each tick reads the pulse (votes and share
+ * records, cheap); a change re-reads the votes at once and the whole club with the indexer at
+ * least at the slot the change was seen at, replacing any slower read already running. With no
+ * change, the club is re-read as before if no read is running (money arriving shows up there).
+ */
 const POLL_MS = 15_000;
 
 type Load =
@@ -30,8 +37,20 @@ type Load =
 export function ClubDashboard({ multisig }: { multisig: string }) {
   const [load, setLoad] = useState<Load>({ kind: "loading", step: "Opening club…" });
   const [version, setVersion] = useState(0);
-  const reload = useCallback(() => setVersion((v) => v + 1), []);
+  /** Bumped when the pulse sees another member act: the votes list re-reads straight away. */
+  const [pulseTick, setPulseTick] = useState(0);
   const inFlight = useRef(false);
+  /** The slot the next read must reach (set by a pulse change), so it can't miss what triggered it. */
+  const requireSlot = useRef<bigint | undefined>(undefined);
+  /** The last pulse seen; undefined = no baseline (the next pulse only records one). */
+  const lastPulse = useRef<string | undefined>(undefined);
+  const reload = useCallback(() => setVersion((v) => v + 1), []);
+  /** After this member's own action landed: re-read now and the votes too, and take a fresh pulse baseline. */
+  const afterAction = useCallback(() => {
+    lastPulse.current = undefined;
+    setPulseTick((t) => t + 1);
+    setVersion((v) => v + 1);
+  }, []);
 
   useEffect(() => {
     const found = findClub(multisig);
@@ -41,11 +60,18 @@ export function ClubDashboard({ multisig }: { multisig: string }) {
     void (async () => {
       try {
         const freshSeed = base64UrlToBytes(found.seedB64u);
+        const slot = requireSlot.current;
         // A refresh keeps showing the last view (and the cards' results) until the new read is in.
-        const snap = await loadSnapshot(found, freshSeed, (step) => {
-          if (!cancelled) setLoad((prev) => (prev.kind === "ready" ? prev : { kind: "loading", step }));
-        });
+        const snap = await loadSnapshot(
+          found,
+          freshSeed,
+          (step) => {
+            if (!cancelled) setLoad((prev) => (prev.kind === "ready" ? prev : { kind: "loading", step }));
+          },
+          slot,
+        );
         if (cancelled) return;
+        if (requireSlot.current === slot) requireSlot.current = undefined;
         // Keep the same club and key objects across reads so the cards keyed on them don't restart.
         setLoad((prev) =>
           prev.kind === "ready" && prev.club.seedB64u === found.seedB64u
@@ -67,16 +93,48 @@ export function ClubDashboard({ multisig }: { multisig: string }) {
     };
   }, [multisig, version]);
 
-  // Gentle on the indexer: one read at a time, none while the tab is hidden.
+  // Gentle on the indexer: one full read at a time, none while the tab is hidden; a tab coming
+  // back into view checks straight away (a covered browser window counts as hidden).
   useEffect(() => {
-    const timer = setInterval(() => {
-      if (!inFlight.current && document.visibilityState === "visible") reload();
-    }, POLL_MS);
-    return () => clearInterval(timer);
-  }, [reload]);
+    const found = findClub(multisig);
+    if (found === undefined) return;
+    const seed = base64UrlToBytes(found.seedB64u);
+    let checking = false;
+    async function tick() {
+      if (checking || document.visibilityState !== "visible") return;
+      checking = true;
+      try {
+        const pulse = await readPulse(browserConnection(window.location.origin), multisig, seed);
+        const changed = pulse !== undefined && lastPulse.current !== undefined && pulse.key !== lastPulse.current;
+        if (pulse !== undefined) lastPulse.current = pulse.key;
+        if (changed) {
+          requireSlot.current = BigInt(pulse.slot);
+          setPulseTick((t) => t + 1);
+          setVersion((v) => v + 1); // replaces a read already running: it may predate the change
+        } else if (!inFlight.current) {
+          setVersion((v) => v + 1);
+        }
+      } finally {
+        checking = false;
+      }
+    }
+    const timer = setInterval(() => void tick(), POLL_MS);
+    const onVisible = () => void tick();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [multisig]);
 
   if (load.kind === "not_member") {
-    return <p className="notice">This browser isn&apos;t in this club. Open the club&apos;s invite link to see inside.</p>;
+    return (
+      <section className="card">
+        <h1>Private club</h1>
+        <p>Open your invite link to see inside this club.</p>
+        <p className="muted">Only members can see what a club holds: the key that opens it travels in the invite link and stays in your browser. Sirri&apos;s server doesn&apos;t have it.</p>
+      </section>
+    );
   }
   if (load.kind === "loading") return <p className="muted">{load.step}</p>;
   if (load.kind === "error") {
@@ -89,11 +147,11 @@ export function ClubDashboard({ multisig }: { multisig: string }) {
     );
   }
 
-  return <ReadyClub club={load.club} seed={load.seed} snap={load.snap} readAt={load.readAt} refreshError={load.refreshError} reload={reload} />;
+  return <ReadyClub club={load.club} seed={load.seed} snap={load.snap} readAt={load.readAt} refreshError={load.refreshError} reload={afterAction} pulseTick={pulseTick} />;
 }
 
 
-function ReadyClub({ club, seed, snap, readAt, refreshError, reload }: { club: StoredClub; seed: Uint8Array; snap: ClubSnapshot; readAt: number; refreshError: string | undefined; reload: () => void }) {
+function ReadyClub({ club, seed, snap, readAt, refreshError, reload, pulseTick }: { club: StoredClub; seed: Uint8Array; snap: ClubSnapshot; readAt: number; refreshError: string | undefined; reload: () => void; pulseTick: number }) {
   const [ledger, setLedger] = useState<LedgerLoad>({ kind: "loading" });
   useEffect(() => {
     let cancelled = false;
@@ -166,7 +224,7 @@ function ReadyClub({ club, seed, snap, readAt, refreshError, reload }: { club: S
       </section>
       <Shares club={club} seed={seed} snap={snap} ledger={ledger} nav={nav} onChange={reload} />
       <AddMoney club={club} seed={seed} snap={snap} cashOutOpen={open !== undefined} onDone={reload} />
-      <OpenBuys club={club} seed={seed} snap={snap} entries={ledger.kind === "ready" ? ledger.ledger.entries : undefined} onChange={reload} />
+      <OpenBuys club={club} seed={seed} snap={snap} entries={ledger.kind === "ready" ? ledger.ledger.entries : undefined} pulseTick={pulseTick} onChange={reload} />
       <BuyPanel club={club} seed={seed} snap={snap} cashOutOpen={open !== undefined} onProposed={reload} />
       <ThemeCard theme={club.theme} />
       <section className="card">
