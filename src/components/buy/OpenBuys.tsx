@@ -9,7 +9,9 @@ import { fetchAttached, openProposals, requestCheckedSettlement, type AttachedBu
 import type { ClubSnapshot } from "@/lib/club/snapshot";
 import type { StoredClub } from "@/lib/club/store";
 import { browserConnection, sendSigned, signAndSend, signPresigned, type SendOutcome } from "@/lib/solana/browser";
-import { buildApprove } from "@/lib/squads/instructions";
+import { buildApprove, buildCancel, buildReject } from "@/lib/squads/instructions";
+import { cancelOption } from "@/lib/club/cancel";
+import { SETTLE_WINDOW_SEC } from "@/lib/dealer/guard";
 import { Refused } from "@/components/Refused";
 import { QuoteReferee } from "./QuoteReferee";
 import { SettleResult } from "./SettleResult";
@@ -62,6 +64,23 @@ export function OpenBuys({ club, seed, snap, onChange }: { club: StoredClub; see
       await load();
     } catch (e) {
       setAction({ index, text: e instanceof Error ? e.message : String(e), busy: false });
+    }
+  }
+
+  async function cancel(index: bigint, instruction: "reject" | "cancel") {
+    if (publicKey === null || signTransaction === undefined) return setAction({ index, text: "Connect a member wallet first.", busy: false });
+    try {
+      setAction({ index, text: "Confirm your cancel vote in your wallet…", busy: true });
+      const connection = browserConnection(window.location.origin);
+      const ms = new PublicKey(club.multisig);
+      const ix = instruction === "reject" ? buildReject(ms, index, publicKey) : buildCancel(ms, index, publicKey);
+      const sent = await signAndSend(connection, publicKey, [ix], signTransaction);
+      setAction({ index, text: sent.kind === "landed" ? "Your cancel vote is in." : sent.kind === "failed" ? `It didn't go through: ${sent.error}. Nothing changed.` : "We couldn't confirm it. Check Solscan.", busy: false });
+      await load();
+      if (sent.kind === "landed") onChange();
+    } catch (e) {
+      const text = e instanceof Error ? e.message : String(e);
+      setAction({ index, text: /user rejected|rejected the request/i.test(text) ? "You cancelled in your wallet. Nothing was sent." : text, busy: false });
     }
   }
 
@@ -122,10 +141,45 @@ export function OpenBuys({ club, seed, snap, onChange }: { club: StoredClub; see
                 </button>
               ) : null}
             </p>
+            <CancelLine
+              option={cancelOption({
+                status: proposal.status,
+                boundAtSec: attached?.boundAtSec,
+                nowSec: Math.floor(Date.now() / 1000),
+                windowSec: SETTLE_WINDOW_SEC,
+                threshold: proposal.threshold,
+                voters: proposal.voters,
+                rejectedBy: proposal.rejectedBy,
+                cancelledBy: proposal.cancelledBy,
+                me,
+              })}
+              busy={busy}
+              onCancel={(instruction) => void cancel(proposal.index, instruction)}
+            />
             {action !== null && action.index === proposal.index && action.text !== "" ? <p className="muted">{action.text}</p> : null}
           </div>
         );
       })}
     </section>
+  );
+}
+
+function CancelLine({ option, busy, onCancel }: { option: ReturnType<typeof cancelOption>; busy: boolean; onCancel: (instruction: "reject" | "cancel") => void }) {
+  if (option.kind === "no") return null;
+  if (option.kind === "voted") {
+    return (
+      <p className="muted">
+        You voted to cancel this buy ({option.have} of {option.need} votes needed).
+      </p>
+    );
+  }
+  return (
+    <p className="muted">
+      This buy can&apos;t complete: {option.why}.{" "}
+      <button className="btn secondary" type="button" disabled={busy} onClick={() => onCancel(option.instruction)}>
+        Cancel this buy
+      </button>{" "}
+      {option.need > 1 ? `(${option.have} of ${option.need} votes needed)` : null}
+    </p>
   );
 }

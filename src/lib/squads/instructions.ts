@@ -89,6 +89,16 @@ export function buildApprove(multisigPda: PublicKey, transactionIndex: bigint, m
   return multisig.instructions.proposalApprove({ multisigPda, transactionIndex, member });
 }
 
+/** A member's vote to end an open buy (Squads rejects it once approval can't reach the threshold). */
+export function buildReject(multisigPda: PublicKey, transactionIndex: bigint, member: PublicKey): TransactionInstruction {
+  return multisig.instructions.proposalReject({ multisigPda, transactionIndex, member });
+}
+
+/** A member's vote to cancel an approved buy (Squads cancels it at the threshold). V2 reallocates for member changes. */
+export function buildCancel(multisigPda: PublicKey, transactionIndex: bigint, member: PublicKey): TransactionInstruction {
+  return multisig.instructions.proposalCancelV2({ multisigPda, transactionIndex, member });
+}
+
 export async function buildExecute(connection: Connection, multisigPda: PublicKey, transactionIndex: bigint, member: PublicKey) {
   const { instruction, lookupTableAccounts } = await multisig.instructions.vaultTransactionExecute({ connection, multisigPda, transactionIndex, member });
   return { instructions: [ComputeBudgetProgram.setComputeUnitLimit({ units: EXECUTE_COMPUTE_UNITS }), instruction], lookupTableAccounts };

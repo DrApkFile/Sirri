@@ -52,6 +52,8 @@ export async function requestQuote(club: string, assetMint: string, usd: string,
 }
 
 const V0_LIMIT = 1_232;
+/** Squads permission bit for voting (Initiate 1, Vote 2, Execute 4). */
+const VOTE_PERMISSION = 2;
 
 function fitsOneTransaction(payer: PublicKey, instructions: TransactionInstruction[]): boolean {
   try {
@@ -104,20 +106,33 @@ export interface OpenProposal {
   readonly index: bigint;
   readonly status: ProposalStatus;
   readonly approvedBy: readonly string[];
+  readonly rejectedBy: readonly string[];
+  readonly cancelledBy: readonly string[];
   readonly threshold: number;
+  /** Members who can vote. */
+  readonly voters: number;
 }
 
 /** Proposals after setup that are still open for votes or approved and waiting, newest first. */
 export async function openProposals(connection: Connection, multisigPda: PublicKey, newest = 10n): Promise<OpenProposal[]> {
   const ms = await multisig.accounts.Multisig.fromAccountAddress(connection, multisigPda);
   const last = BigInt(ms.transactionIndex.toString());
+  const voters = ms.members.filter((m) => (m.permissions.mask & VOTE_PERMISSION) !== 0).length;
   const out: OpenProposal[] = [];
   for (let i = last; i > SETUP_INDEX && i > last - newest; i--) {
     const status = await proposalStatus(connection, multisigPda, i);
     if (status !== "active" && status !== "approved") continue;
     const [pda] = multisig.getProposalPda({ multisigPda, transactionIndex: i });
     const proposal = await multisig.accounts.Proposal.fromAccountAddress(connection, pda);
-    out.push({ index: i, status, approvedBy: proposal.approved.map((k) => k.toBase58()), threshold: ms.threshold });
+    out.push({
+      index: i,
+      status,
+      approvedBy: proposal.approved.map((k) => k.toBase58()),
+      rejectedBy: proposal.rejected.map((k) => k.toBase58()),
+      cancelledBy: proposal.cancelled.map((k) => k.toBase58()),
+      threshold: ms.threshold,
+      voters,
+    });
   }
   return out;
 }
