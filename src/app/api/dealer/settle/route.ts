@@ -13,7 +13,7 @@ import { TEST_MIRRORS } from "@/lib/dealer/inventory";
 import { quoteStore, verifyQuote } from "@/lib/dealer/quoteToken";
 import { ADDRESS, INDEX, configuredDealer, jsonBody, nowSec, problem } from "@/lib/dealer/routeKit";
 import { exclusive, readProposalPayment, vaultIsRegistered, type Dealer } from "@/lib/dealer/server";
-import { composeSettlement, perBuyAccounts, tableContents } from "@/lib/dealer/settle";
+import { composeSettlement, notYetCreated, perBuyAccounts, tableContents } from "@/lib/dealer/settle";
 import { checkSettlementTransaction } from "@/lib/dealer/settleCheck";
 import { settleStore } from "@/lib/dealer/settleIssue";
 import { deliveryInstructions, memberCanExecute, signAsDealer, simulateUnsigned } from "@/lib/dealer/settleServer";
@@ -83,7 +83,10 @@ async function settle(dealer: Dealer, req: SettleRequest, quoteSecret: string): 
   const delivery = await deliveryInstructions(dealer, vault, order.assetMint, order.assetUnits);
   const exec = await multisig.instructions.vaultTransactionExecute({ connection: dealer.connection, multisigPda, transactionIndex: req.transactionIndex, member });
   if (exec.lookupTableAccounts.length > 0) return problem(409, "PROPOSAL_WRONG_SHAPE", "the club's proposal uses lookup tables");
-  const never = [...NEVER_IN_TABLE, order.assetMint, ...perBuyAccounts(multisigPda, req.transactionIndex)];
+  const perBuy = [...NEVER_IN_TABLE, order.assetMint, ...perBuyAccounts(multisigPda, req.transactionIndex)];
+  const candidates = tableContents([exec.instruction, ...delivery], perBuy);
+  const infos = await dealer.connection.getMultipleAccountsInfo(candidates.map((a) => new PublicKey(a)), "confirmed");
+  const never = [...perBuy, ...notYetCreated(candidates, infos)];
   const table = await ensureClubTable(dealer, tableContents([exec.instruction, ...delivery], never));
 
   const { blockhash, lastValidBlockHeight } = await dealer.connection.getLatestBlockhash("confirmed");

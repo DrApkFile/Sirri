@@ -1,6 +1,6 @@
 // The run record must refuse incomplete or malformed input and never call an unknown a PASS.
 import { describe, expect, it } from "vitest";
-import { PRIVATE_LEGS, parseRunArgs, runVerdict, tableCheck } from "../../scripts/lib/runRecord";
+import { PRIVATE_LEGS, parseRunArgs, runVerdict, solChanges, tableCheck, type SolInput, type SystemMove } from "../../scripts/lib/runRecord";
 
 const sig = (c: string) => c.repeat(88);
 const full = [
@@ -86,5 +86,59 @@ describe("record-run verdict", () => {
   it("is inconclusive, never PASS, when a tx or a check is unknown", () => {
     expect(runVerdict([landed, { kind: "not_found" }], ["PASS"])).toBe("INCONCLUSIVE");
     expect(runVerdict([landed], ["UNKNOWN"])).toBe("INCONCLUSIVE");
+  });
+});
+
+describe("record-run public SOL changes (live run 3's settlement)", () => {
+  const TREE = "777pvSGe5LaBd9nCczvE2FXEauiwtfGJ5XRpjKyniGor";
+  const RINGS = "ring1GaLCuJnkUMVkX2JeZLTTX17wKsV4fZmPVzXANW";
+  const MEMBER = "AtQpGGfHydjU877goX2fAexeDTKQYj3a1xeakgDwxrGV";
+  const DEALER = "H1GBciCKUpcA2qM92wHDaFLvtAqU2Fov3EuXNeCJqyLz";
+  const VAULT = "CXUb85aJcEtr985Qec4q98DTh1PDYnHKnQFKgFY7LeD9";
+  const R1 = "7hPKi2PAVCbrFPtijgsuypGLWHoVyzN4BMJ2biXjegrm";
+  const R2 = "74kJUja1WUeCv1KoRAiVK13Bjmz5ZcuuAgCkRbBPpmVx";
+  // Balances as getTransaction reported them for 2oEXgrz7… (8 Dec).
+  const settlement = (vaultAfter = 4_407_900n, extra: SystemMove[] = []): SolInput => ({
+    accounts: [MEMBER, DEALER, VAULT, TREE, R1, R2],
+    pre: [1_449_340_000n, 145_058_400n, 4_412_900n, 772_176_090_220n, 0n, 0n],
+    post: [1_449_330_000n, 145_053_400n, vaultAfter, 772_175_384_370n, 357_925n, 357_925n],
+    fee: 10_000n,
+    feePayer: MEMBER,
+    tree: TREE,
+    ringsProgram: RINGS,
+    feePerNote: 5_000n,
+    moves: [
+      { kind: "transfer", source: VAULT, destination: TREE, lamports: 5_000n },
+      { kind: "assign", account: R1, owner: RINGS },
+      { kind: "transfer", source: DEALER, destination: TREE, lamports: 5_000n },
+      { kind: "assign", account: R2, owner: RINGS },
+      ...extra,
+    ],
+  });
+  it("explains every change by fixed fees: the member's network fee, 5,000 per note from the vault and the dealer", () => {
+    const r = solChanges(settlement());
+    expect(r).toMatchObject({ verdict: "PASS", notesSpent: 2, problems: [] });
+    expect(Object.fromEntries(r.changes.map((c) => [c.account, c.role]))).toEqual({
+      [MEMBER]: "network fee",
+      [DEALER]: "rings fee",
+      [VAULT]: "rings fee",
+      [TREE]: "rings tree",
+      [R1]: "rings record",
+      [R2]: "rings record",
+    });
+    expect(r.changes.every((c) => c.fixed)).toBe(true);
+  });
+  it("flags a vault change the fees don't explain (e.g. a public SOL leg sized by the trade)", () => {
+    const r = solChanges(settlement(4_407_900n - 2_775_000n));
+    expect(r.verdict).toBe("FAIL");
+    expect(r.changes.find((c) => c.account === VAULT)).toMatchObject({ role: "unexplained", fixed: false });
+  });
+  it("flags a public transfer that isn't Rings' fee per note", () => {
+    const r = solChanges(settlement(4_407_900n, [{ kind: "transfer", source: VAULT, destination: DEALER, lamports: 1n }]));
+    expect(r.verdict).toBe("FAIL");
+    expect(r.problems.join("|")).toMatch(/not Rings' fee per note/);
+  });
+  it("is UNKNOWN, never PASS, when balances don't line up", () => {
+    expect(solChanges({ ...settlement(), post: [] }).verdict).toBe("UNKNOWN");
   });
 });

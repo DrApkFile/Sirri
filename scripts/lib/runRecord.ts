@@ -107,3 +107,94 @@ export function runVerdict(chain: readonly OnChain[], checks: readonly PrivacyVe
   if (chain.some((c) => c.kind === "not_found") || checks.includes("UNKNOWN")) return "INCONCLUSIVE";
   return "PASS";
 }
+
+/** One System transfer or assign seen inside a transaction (parsed inner instructions). */
+export type SystemMove =
+  | { readonly kind: "transfer"; readonly source: string; readonly destination: string; readonly lamports: bigint }
+  | { readonly kind: "assign"; readonly account: string; readonly owner: string };
+
+export interface SolInput {
+  readonly accounts: readonly string[];
+  readonly pre: readonly bigint[];
+  readonly post: readonly bigint[];
+  readonly fee: bigint;
+  readonly feePayer: string;
+  readonly moves: readonly SystemMove[];
+  /** Rings tree 0: receives the fee per spent note and funds each note's record account. */
+  readonly tree: string;
+  readonly ringsProgram: string;
+  /** The tree's fee schedule, read from chain (`feePerNullifier`). */
+  readonly feePerNote: bigint;
+}
+
+export type SolRole = "network fee" | "rings fee" | "network fee + rings fee" | "rings tree" | "rings record" | "unexplained";
+
+export interface SolChange {
+  readonly account: string;
+  readonly change: string;
+  readonly role: SolRole;
+  /** False = this public SOL change could depend on the trade (amount or token). */
+  readonly fixed: boolean;
+}
+
+export interface SolReport {
+  readonly verdict: PrivacyVerdict;
+  readonly notesSpent: number;
+  readonly changes: readonly SolChange[];
+  readonly problems: readonly string[];
+}
+
+/**
+ * Explains every public SOL balance change of a private leg. Allowed, because they don't depend
+ * on the trade: the network fee (fee payer), Rings' fee per spent note (`feePerNote`, from the
+ * leg's payer to the tree), the tree itself and the record account Rings creates per spent note
+ * (all the same size). Anything else, or a fee that isn't the schedule's, is flagged: it could
+ * vary with the trade.
+ */
+export function solChanges(input: SolInput): SolReport {
+  const { accounts, pre, post } = input;
+  if (pre.length !== accounts.length || post.length !== accounts.length) {
+    return { verdict: "UNKNOWN", notesSpent: 0, changes: [], problems: ["balances don't line up with the accounts"] };
+  }
+  const problems: string[] = [];
+  const expected = new Map<string, bigint>(accounts.map((a) => [a, 0n]));
+  const add = (a: string, v: bigint) => expected.set(a, (expected.get(a) ?? 0n) + v);
+  add(input.feePayer, -input.fee);
+  const ringsFeePayers = new Set<string>();
+  let notesSpent = 0;
+  for (const m of input.moves) {
+    if (m.kind !== "transfer") continue;
+    if (m.destination === input.tree && m.lamports === input.feePerNote) {
+      add(m.source, -m.lamports);
+      ringsFeePayers.add(m.source);
+      notesSpent += 1;
+    } else {
+      problems.push(`public transfer of ${m.lamports} lamports from ${m.source} to ${m.destination} is not Rings' fee per note (${input.feePerNote})`);
+    }
+  }
+  const records = new Set(input.moves.flatMap((m) => (m.kind === "assign" && m.owner === input.ringsProgram ? [m.account] : [])));
+  const recordAmounts = new Set<bigint>();
+  const changes: SolChange[] = [];
+  accounts.forEach((account, i) => {
+    const change = (post[i] as bigint) - (pre[i] as bigint);
+    if (change === 0n) return;
+    let role: SolRole;
+    let fixed = true;
+    if (account === input.tree) role = "rings tree";
+    else if (records.has(account) && pre[i] === 0n) {
+      role = "rings record";
+      recordAmounts.add(change);
+    } else if (change === expected.get(account)) {
+      const payer = account === input.feePayer;
+      role = payer && ringsFeePayers.has(account) ? "network fee + rings fee" : payer ? "network fee" : "rings fee";
+    } else {
+      role = "unexplained";
+      fixed = false;
+      problems.push(`${account} changed by ${change} lamports; fees explain ${expected.get(account) ?? 0n}`);
+    }
+    changes.push({ account, change: change.toString(), role, fixed });
+  });
+  if (records.size !== notesSpent) problems.push(`${records.size} record accounts for ${notesSpent} notes spent`);
+  if (recordAmounts.size > 1) problems.push(`record accounts funded with different amounts: ${[...recordAmounts].join(", ")}`);
+  return { verdict: problems.length === 0 ? "PASS" : "FAIL", notesSpent, changes, problems };
+}

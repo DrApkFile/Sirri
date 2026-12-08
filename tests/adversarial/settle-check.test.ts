@@ -14,7 +14,7 @@ import {
   TransactionMessage,
   VersionedTransaction,
 } from "@solana/web3.js";
-import { composeSettlement, perBuyAccounts, tableContents } from "@/lib/dealer/settle";
+import { composeSettlement, notYetCreated, perBuyAccounts, tableContents } from "@/lib/dealer/settle";
 import { checkSettlementTransaction, sameMessage, type SettlementExpectation } from "@/lib/dealer/settleCheck";
 import { RINGS_SHIELDED_POOL } from "@/lib/squads/inspect";
 
@@ -105,6 +105,23 @@ describe("the club's lookup table", () => {
   it("asks for the same table on every buy of the club", () => {
     const later = tableContents([executeIx(9n, member.publicKey), deliveryIx()], [...perBuyAccounts(multisigPda, 9n), MINT]);
     expect(later).toEqual(honestTable().state.addresses.map((a) => a.toBase58()));
+  });
+  it("leaves out the record accounts each buy creates, so the next buy finds the same table (live run 3)", () => {
+    // Rings creates a new record account per private leg, at a new address every buy.
+    const forBuy = (index: bigint, records: PublicKey[]) => {
+      const ixs = [executeIx(index, member.publicKey), deliveryIx(records)];
+      const perBuy = [...perBuyAccounts(multisigPda, index), MINT];
+      const candidates = tableContents(ixs, perBuy);
+      const infos = candidates.map((a) => (records.some((r) => r.toBase58() === a) ? null : {}));
+      return tableContents(ixs, [...perBuy, ...notYetCreated(candidates, infos)]);
+    };
+    const first = forBuy(INDEX, [seeded(20).publicKey, seeded(21).publicKey]);
+    const second = forBuy(9n, [seeded(22).publicKey, seeded(23).publicKey]);
+    expect(second).toEqual(first);
+    expect(first).not.toContain(seeded(20).publicKey.toBase58());
+  });
+  it("refuses an account read that doesn't line up with the addresses", () => {
+    expect(() => notYetCreated(["a", "b"], [null])).toThrow();
   });
 });
 

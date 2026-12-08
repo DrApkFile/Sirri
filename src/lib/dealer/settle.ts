@@ -38,6 +38,16 @@ export function tableContents(instructions: readonly TransactionInstruction[], n
   return [...new Set(keys)].filter((k) => !programs.has(k) && !signers.has(k) && !excluded.has(k)).sort();
 }
 
+/**
+ * Accounts the settlement creates (Rings writes a new record account for each private leg,
+ * a different address every time). They don't exist before the buy, so a table listing them
+ * would only fit that one buy. `infos` is the chain's answer for `addresses`, in order.
+ */
+export function notYetCreated(addresses: readonly string[], infos: readonly (unknown | null)[]): string[] {
+  if (infos.length !== addresses.length) throw new Error("account read doesn't match the addresses asked for");
+  return addresses.filter((_, i) => infos[i] === null);
+}
+
 export interface SettlementParts {
   readonly member: PublicKey;
   readonly blockhash: string;
