@@ -1,1 +1,38 @@
-{ "recorded": false }
+{
+  "recorded": true,
+  "network": "devnet",
+  "club": {
+    "name": "lg",
+    "multisig": "4SMqm7SRtV8aFYy8XAaUxDFu7vWLX4cdHgw5rw12Z5jw",
+    "vault": "CXUb85aJcEtr985Qec4q98DTh1PDYnHKnQFKgFY7LeD9",
+    "theme": "solana-ecosystem"
+  },
+  "readAt": "2026-12-08T09:54:41.369Z",
+  "slot": "530784033",
+  "holdings": [
+    {
+      "mint": "SOL",
+      "amountBase": "53492810",
+      "decimals": 9
+    },
+    {
+      "mint": "DHtPJRHBmhujzbtaE623hamHHHQAGTvR4zj6761gPX1a",
+      "amountBase": "2780",
+      "decimals": 6
+    }
+  ],
+  "shares": [
+    {
+      "member": "FkpDiuhxF4RtLMvsbMdnYyWLsACafqM7u6zUErDrw3f3",
+      "units": "2952000"
+    },
+    {
+      "member": "AtQpGGfHydjU877goX2fAexeDTKQYj3a1xeakgDwxrGV",
+      "units": "2214000"
+    }
+  ],
+  "ledger": {
+    "contributions": 2,
+    "cashOutsPaid": 1
+  }
+}
