@@ -159,3 +159,10 @@ td.mono { word-break: normal; white-space: nowrap; }
 .chat-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .chat-form textarea { width: 100%; box-sizing: border-box; font: inherit; border-radius: 16px; border: 1px solid rgba(0, 0, 0, 0.15); padding: 10px 14px; resize: vertical; }
 .chat-send { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
+
+/* Live counts on /community (task 16). */
+.counts-row { list-style: none; margin: 0 0 8px; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.counts-row li { display: flex; flex-direction: column; gap: 2px; }
+.counts-value { font-size: 28px; font-weight: 600; line-height: 1.2; }
+.counts-label { font-size: 13px; color: var(--muted); }
+.tab .badge { margin-left: 2px; }

@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { Keypair } from "@solana/web3.js";
 import { createPrivateKey, sign } from "node:crypto";
 import { verifyWalletSignature } from "./verify";
-import { ACTIVE_LINE, activeDaysIn7, activeRanking, activityFeed, checkListing, clubRows, clubThemes, listingMessage, type ChainFacts, type ListingRequest } from "./listing";
+import { ACTIVE_LINE, activeDaysIn7, activeRanking, knownClubs, liveCounts, activityFeed, checkListing, clubRows, clubThemes, listingMessage, type ChainFacts, type ListingRequest } from "./listing";
 
 const NOW = 1_796_000_000;
 const MULTISIG = Keypair.generate().publicKey.toBase58();
@@ -136,5 +136,36 @@ describe("task 15: most active clubs", () => {
     const day0 = Math.floor(NOW / DAY) * DAY;
     expect(activeDaysIn7([day0 + 10, day0 + 20, day0 - DAY + 5, NOW - 8 * DAY], NOW)).toBe(2);
     expect(activeDaysIn7([], NOW)).toBe(0);
+  });
+});
+
+describe("task 16: live counts, honestly", () => {
+  const DAY = 86_400;
+  const midnight = Math.floor(NOW / DAY) * DAY;
+  const f = (members: number | null, createdAtSec: number | null): ChainFacts => ({ members, votes: 1, createdAtSec, lastActiveSec: null, activeDays7: null, buysCompleted: null });
+  const listed = [{ multisig: "A", name: "A", theme: "t", listedAtSec: 0 }];
+  const priced = [
+    { multisig: "B", transactionIndex: 2n, boundAtSec: midnight + 10 }, // today, executed
+    { multisig: "B", transactionIndex: 3n, boundAtSec: midnight + 20 }, // today, not executed
+    { multisig: "A", transactionIndex: 2n, boundAtSec: midnight - 10 }, // yesterday
+  ];
+
+  it("16: counts clubs formed this week, buys carried out today and members, over the clubs the server can see", () => {
+    const known = knownClubs(listed, priced);
+    expect(known).toEqual(["A", "B"]);
+    const facts = new Map([["A", f(3, NOW - 30 * DAY)], ["B", f(2, NOW - 2 * DAY)]]);
+    const executed = new Map([["A", new Set([2n])], ["B", new Set([2n])]]);
+    expect(liveCounts(known, priced, facts, executed, NOW)).toEqual({ clubsThisWeek: 1, privateBuysToday: 1, membersJoined: 5, clubsSeen: 2 });
+  });
+
+  it("16: anything unreadable is — (null), never a guess or a zero", () => {
+    const known = knownClubs(listed, priced);
+    const facts = new Map([["A", f(null, null)], ["B", f(2, NOW)]]);
+    const executed = new Map<string, Set<bigint> | null>([["A", new Set()], ["B", null]]);
+    expect(liveCounts(known, priced, facts, executed, NOW)).toEqual({ clubsThisWeek: null, privateBuysToday: null, membersJoined: null, clubsSeen: 2 });
+  });
+
+  it("16: no clubs known means real zeros", () => {
+    expect(liveCounts([], [], new Map(), new Map(), NOW)).toEqual({ clubsThisWeek: 0, privateBuysToday: 0, membersJoined: 0, clubsSeen: 0 });
   });
 });

@@ -202,3 +202,66 @@ export function activeRanking(listed: readonly Listed[], facts: ReadonlyMap<stri
       };
     });
 }
+
+// ---- live counts, honestly (task 16) ----
+
+/** A buy the dealer priced for a club: which vote, and when its price was attached. */
+export interface PricedBuy {
+  readonly multisig: string;
+  readonly transactionIndex: bigint;
+  readonly boundAtSec: number;
+}
+
+/**
+ * Counts over the clubs Sirri's server can see publicly: listed clubs and clubs its trading
+ * partner priced a buy for. A club that never listed or bought is invisible to the server and
+ * isn't counted (the page says so). Each count is null ("—") if any club it needs can't be read.
+ */
+export interface LiveCounts {
+  /** Known clubs whose multisig was created in the last 7 days. */
+  readonly clubsThisWeek: number | null;
+  /** Priced buys carried out on chain whose price was attached since 00:00 UTC today. */
+  readonly privateBuysToday: number | null;
+  /** Members across the known clubs. */
+  readonly membersJoined: number | null;
+  /** How many clubs the counts cover. */
+  readonly clubsSeen: number;
+}
+
+export function knownClubs(listed: readonly Listed[], priced: readonly PricedBuy[]): string[] {
+  return [...new Set([...listed.map((l) => l.multisig), ...priced.map((p) => p.multisig)])].sort();
+}
+
+export function liveCounts(
+  known: readonly string[],
+  priced: readonly PricedBuy[],
+  facts: ReadonlyMap<string, ChainFacts>,
+  executed: ReadonlyMap<string, ReadonlySet<bigint> | null>,
+  nowSec: number,
+): LiveCounts {
+  const weekAgo = nowSec - 7 * 86_400;
+  const midnight = Math.floor(nowSec / 86_400) * 86_400;
+  let clubsThisWeek: number | null = 0;
+  let membersJoined: number | null = 0;
+  for (const m of known) {
+    const f = facts.get(m);
+    if (f === undefined || f.members === null) {
+      clubsThisWeek = null;
+      membersJoined = null;
+      break;
+    }
+    membersJoined += f.members;
+    // A readable club without a creation time has over 1,000 transactions of history: not new.
+    if (clubsThisWeek !== null && f.createdAtSec !== null && f.createdAtSec > weekAgo) clubsThisWeek += 1;
+  }
+  let privateBuysToday: number | null = 0;
+  for (const p of priced.filter((x) => x.boundAtSec >= midnight)) {
+    const done = executed.get(p.multisig);
+    if (done === undefined || done === null) {
+      privateBuysToday = null;
+      break;
+    }
+    if (done.has(p.transactionIndex)) privateBuysToday += 1;
+  }
+  return { clubsThisWeek, privateBuysToday, membersJoined, clubsSeen: known.length };
+}

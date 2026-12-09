@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { clubFeed, type FeedItem, type VoteEvent } from "@/lib/club/activity";
 import { readClubVotes } from "@/lib/club/activityRead";
+import { unseenOpenVotes } from "@/lib/club/badges";
+import { markVotesSeen } from "@/components/shell/useBadges";
 import { apiFetch } from "@/lib/club/apiFetch";
 import { loadClubs } from "@/lib/club/store";
 import type { ActivityItem } from "@/lib/community/listing";
@@ -30,6 +32,7 @@ export function ActivityFeed() {
         const connection = browserConnection(window.location.origin);
         const reads = await Promise.all(clubs.map((c) => readClubVotes(connection, c)));
         const events: VoteEvent[] = reads.flatMap((r) => r ?? []);
+        if (!cancelled) markVotesSeen(unseenOpenVotes(events, new Set()));
         if (!cancelled) setMine({ items: clubFeed(events, Math.floor(Date.now() / 1000)), unreadable: reads.filter((r) => r === undefined).length, clubs: clubs.length });
         const res = await apiFetch("/api/community", { method: "GET" }, []);
         if (!res.ok) throw new Error(String(res.status));

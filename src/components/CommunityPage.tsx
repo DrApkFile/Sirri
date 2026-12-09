@@ -7,12 +7,13 @@ import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { apiFetch } from "@/lib/club/apiFetch";
 import { holdersPath, parseHolders, type Holder } from "@/lib/coingecko/market";
 import { CATEGORIES_PATH, DEFAULT_THEMES, trendingCategories, type Category } from "@/lib/coingecko/themes";
-import { ACTIVE_LINE, type ActiveRow, type ActivityItem, type ClubRow } from "@/lib/community/listing";
+import { ACTIVE_LINE, type ActiveRow, type ActivityItem, type ClubRow, type LiveCounts } from "@/lib/community/listing";
 import { TEST_MIRRORS } from "@/lib/dealer/inventory";
 
 interface Listing {
   readonly clubs: ClubRow[];
   readonly active: ActiveRow[];
+  readonly counts: LiveCounts;
   readonly activity: ActivityItem[];
   readonly themes: { theme: string; clubs: number }[];
 }
@@ -68,6 +69,7 @@ export function CommunityPage() {
     <>
       <h1>Community</h1>
       <p className="lede">On a normal blockchain anyone can see who holds what. Sirri clubs show that they exist, never what they own.</p>
+      <LiveCountsStrip counts={typeof listing === "object" ? listing.counts : undefined} />
 
       {EXAMPLE === undefined ? null : (
         <section className="card">
@@ -216,5 +218,32 @@ export function CommunityPage() {
         <CoinGeckoAttribution />
       </section>
     </>
+  );
+}
+
+const shown = (n: number | null | undefined) => (n === null || n === undefined ? "—" : n.toLocaleString("en-US"));
+
+/** Task 16: real counts from the chain, labelled as test-network figures; "—" when unreadable. */
+function LiveCountsStrip({ counts }: { counts: LiveCounts | undefined }) {
+  const items = [
+    { label: "clubs formed this week", value: shown(counts?.clubsThisWeek) },
+    { label: "private buys today", value: shown(counts?.privateBuysToday) },
+    { label: "members joined", value: shown(counts?.membersJoined) },
+  ];
+  return (
+    <section className="card counts" aria-label="Live counts on the test network">
+      <ul className="counts-row">
+        {items.map((i) => (
+          <li key={i.label}>
+            <span className="counts-value">{i.value}</span>
+            <span className="counts-label">{i.label}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="muted">
+        On the test network, read from Solana just now. Counted over the {counts?.clubsSeen === 1 ? "1 club" : `${shown(counts?.clubsSeen)} clubs`} Sirri can see publicly: those listed here or that bought
+        through its trading partner. Other clubs stay invisible, so they aren&apos;t counted. &ldquo;Today&rdquo; is UTC.
+      </p>
+    </section>
   );
 }

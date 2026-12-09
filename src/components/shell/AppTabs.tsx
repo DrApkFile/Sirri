@@ -3,6 +3,8 @@
 // (the same links, styled by `.tabs-top` / `.tabs-bottom`).
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { badgeText } from "@/lib/club/badges";
+import { useBadges } from "./useBadges";
 
 const TABS = [
   { href: "/app", label: "Clubs", icon: "M3 11.5 12 4l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" },
@@ -20,6 +22,9 @@ export function tabFor(path: string): (typeof TABS)[number]["href"] | undefined 
 
 export function AppTabs({ placement }: { placement: "top" | "bottom" }) {
   const active = tabFor(usePathname());
+  const badges = useBadges();
+  const count = { "/app": badges.messages, "/community": 0, "/app/activity": badges.votes } as const;
+  const what = { "/app": "new messages", "/community": "", "/app/activity": "new votes" } as const;
   return (
     <nav className={placement === "top" ? "tabs tabs-top" : "tabs tabs-bottom"} aria-label="App">
       {TABS.map((t) => (
@@ -28,6 +33,11 @@ export function AppTabs({ placement }: { placement: "top" | "bottom" }) {
             <path d={t.icon} />
           </svg>
           <span>{t.label}</span>
+          {badgeText(count[t.href]) === undefined ? null : (
+            <span className="badge" aria-label={`${count[t.href]} ${what[t.href]}`}>
+              {badgeText(count[t.href])}
+            </span>
+          )}
         </Link>
       ))}
     </nav>

@@ -13,6 +13,8 @@ const CACHE_MS = 60_000;
 export interface ClubChain {
   readonly facts: Map<string, ChainFacts>;
   readonly recent: Map<string, number[]>;
+  /** The dealer-priced buys whose vote was carried out, as transaction indices (null: unreadable). */
+  readonly executedBuys: Map<string, ReadonlySet<bigint> | null>;
 }
 
 export function serverConnection(): Connection | undefined {
@@ -31,17 +33,19 @@ export async function multisigMembers(connection: Connection, address: string): 
   }
 }
 
-/** How many of these buys' votes were carried out on chain, or null if any can't be read. */
-async function executedCount(connection: Connection, key: PublicKey, indices: readonly bigint[]): Promise<number | null> {
-  if (indices.length === 0) return 0;
+/** Which of these buys' votes were carried out on chain, or null if they can't be read. */
+async function executedOf(connection: Connection, key: PublicKey, indices: readonly bigint[]): Promise<Set<bigint> | null> {
+  const executed = new Set<bigint>();
+  if (indices.length === 0) return executed;
   const pdas = indices.map((transactionIndex) => multisig.getProposalPda({ multisigPda: key, transactionIndex })[0]);
   try {
-    let executed = 0;
     for (let i = 0; i < pdas.length; i += 100) {
-      for (const info of await connection.getMultipleAccountsInfo(pdas.slice(i, i + 100))) {
-        if (info === null) continue; // a proposal that was closed or never made: not counted
-        if (multisig.accounts.Proposal.fromAccountInfo(info)[0].status.__kind === "Executed") executed += 1;
-      }
+      const infos = await connection.getMultipleAccountsInfo(pdas.slice(i, i + 100));
+      infos.forEach((info, j) => {
+        const index = indices[i + j];
+        // A proposal that was closed or never made isn't counted.
+        if (info !== null && index !== undefined && multisig.accounts.Proposal.fromAccountInfo(info)[0].status.__kind === "Executed") executed.add(index);
+      });
     }
     return executed;
   } catch {
@@ -49,12 +53,12 @@ async function executedCount(connection: Connection, key: PublicKey, indices: re
   }
 }
 
-async function factsOf(connection: Connection, address: string, buyIndices: readonly bigint[]): Promise<{ facts: ChainFacts; recent: number[] }> {
+async function factsOf(connection: Connection, address: string, buyIndices: readonly bigint[]): Promise<{ facts: ChainFacts; recent: number[]; executed: Set<bigint> | null }> {
   const key = new PublicKey(address);
-  const [ms, sigs, buysCompleted] = await Promise.all([
+  const [ms, sigs, executed] = await Promise.all([
     multisig.accounts.Multisig.fromAccountAddress(connection, key).catch(() => undefined),
     connection.getSignaturesForAddress(key, { limit: PAGE }).catch(() => undefined),
-    executedCount(connection, key, buyIndices),
+    executedOf(connection, key, buyIndices),
   ]);
   const times = (sigs ?? []).map((s) => s.blockTime).filter((t): t is number => typeof t === "number");
   return {
@@ -66,24 +70,26 @@ async function factsOf(connection: Connection, address: string, buyIndices: read
       lastActiveSec: times.length > 0 ? Math.max(...times) : null,
       // Within one page of history: a club with over 1,000 transactions in a week counts only those.
       activeDays7: sigs === undefined ? null : activeDaysIn7(times, Math.floor(Date.now() / 1000)),
-      buysCompleted,
+      buysCompleted: executed === null ? null : executed.size,
     },
     recent: times.slice(0, 3),
+    executed,
   };
 }
 
 let cached: { at: number; key: string; value: ClubChain } | undefined;
 
-export async function readClubChain(listed: readonly Listed[], buyIndices: ReadonlyMap<string, readonly bigint[]> = new Map()): Promise<ClubChain> {
-  const key = listed.map((l) => l.multisig).sort().join(",");
+export async function readClubChain(listed: readonly Pick<Listed, "multisig">[], buyIndices: ReadonlyMap<string, readonly bigint[]> = new Map()): Promise<ClubChain> {
+  const key = [...listed.map((l) => l.multisig).sort(), ...[...buyIndices].map(([m, i]) => `${m}:${i.join("/")}`).sort()].join(",");
   if (cached !== undefined && cached.key === key && Date.now() - cached.at < CACHE_MS) return cached.value;
-  const value: ClubChain = { facts: new Map(), recent: new Map() };
+  const value: ClubChain = { facts: new Map(), recent: new Map(), executedBuys: new Map() };
   const connection = serverConnection();
   if (connection !== undefined) {
     const read = await Promise.all(listed.map(async (l) => [l.multisig, await factsOf(connection, l.multisig, buyIndices.get(l.multisig) ?? [])] as const));
     for (const [m, r] of read) {
       value.facts.set(m, r.facts);
       value.recent.set(m, r.recent);
+      value.executedBuys.set(m, r.executed);
     }
   }
   cached = { at: Date.now(), key, value };

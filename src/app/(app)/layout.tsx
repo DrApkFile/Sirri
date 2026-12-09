@@ -5,10 +5,12 @@ import type { ReactNode } from "react";
 import { LogoIcon } from "@/components/brand/Logo";
 import { ConnectButton } from "@/components/ConnectButton";
 import { AppTabs } from "@/components/shell/AppTabs";
+import { BadgeProvider } from "@/components/shell/useBadges";
 import { NETWORK } from "@/lib/network";
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
+    <BadgeProvider>
     <div className="app">
       <header className="top">
         <Link href="/" className="brand" aria-label="Sirri home">
@@ -32,5 +34,6 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       </footer>
       <AppTabs placement="bottom" />
     </div>
+    </BadgeProvider>
   );
 }

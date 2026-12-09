@@ -9,6 +9,7 @@ import { forgetSession, lastSeen, markSeen, openChatSession, readChat, savedSess
 import { shortAddress } from "@/lib/club/snapshot";
 import type { StoredClub } from "@/lib/club/store";
 import { REFUSAL_TEXT } from "@/components/refusalText";
+import { badgesChanged } from "@/components/shell/useBadges";
 import { REFUSAL_CODES, type RefusalCode } from "@/core/errors";
 
 const POLL_MS = 5_000;
@@ -71,6 +72,7 @@ export function ChatPanel({ club, seed, visible, onUnread }: { club: StoredClub;
     onUnread(0);
     if (messages.length === 0) return;
     markSeen(club.multisig, lastId.current);
+    badgesChanged();
     listRef.current?.lastElementChild?.scrollIntoView({ block: "nearest" });
   }, [messages, visible, club.multisig, me, onUnread]);
 
