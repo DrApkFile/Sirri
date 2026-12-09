@@ -58,6 +58,7 @@ Sirri is an investment club for friends where only the members can see what the 
 - SDK transactions are version 1. Extract instructions with `instructionsOf` (kit decoder), not web3.js.
 - Squads execute needs a 1.4M CU limit. Squads stores no memo on chain.
 - Browsers have no `Buffer`. Import it from `buffer`, or use `btoa`/`atob`.
+- Never confirm over a WebSocket (`sendAndConfirmTransaction`, `confirmTransaction`): our proxy has none. Send, then `pollSignature` (`src/lib/solana/confirm.ts`). Save a signature before sending and read the chain before any retry.
 - The browser RPC goes through `/api/solana/rpc`. Only Gloam's allowed methods pass (no `getProgramAccounts` except the asset scan, no websockets). Poll `getSignatureStatuses`.
 
 ## Conventions

@@ -5,6 +5,7 @@ import * as multisig from "@sqds/multisig";
 import { createHash } from "node:crypto";
 import { Connection, Keypair, PublicKey, TransactionMessage, VersionedTransaction, ComputeBudgetProgram,
   TransactionInstruction, type AddressLookupTableAccount } from "@solana/web3.js";
+import { confirmByPolling } from "./common.js";
 
 const PROGRAM_ID = multisig.PROGRAM_ID;
 const MAX_TX = 1232;
@@ -18,8 +19,8 @@ export async function sendWeb3(connection: Connection, ixs: TransactionInstructi
   tx.sign(signers);
   const size = tx.serialize().length;
   const signature = await connection.sendTransaction(tx, { skipPreflight: false });
-  const res = await connection.confirmTransaction({ signature, blockhash, lastValidBlockHeight }, "confirmed");
-  if (res.value.err) throw new Error(`tx ${signature} failed: ${JSON.stringify(res.value.err)}`);
+  const res = await confirmByPolling(connection, signature, lastValidBlockHeight);
+  if (res.err) throw new Error(`tx ${signature} failed: ${JSON.stringify(res.err)}`);
   return { signature, size };
 }
 

@@ -10,6 +10,7 @@ import {
   TransactionMessage,
   VersionedTransaction,
 } from "@solana/web3.js";
+import { pollSignature } from "@/lib/solana/confirm";
 import type { Dealer } from "./server";
 import { signAsDealer } from "./settleServer";
 import { SLOT_HASHES_READ_BYTES, chooseRecentSlot, parseSlotHashes, withRecentSlotRetry } from "./recentSlot";
@@ -65,8 +66,9 @@ async function createWithSlot(dealer: Dealer, contents: readonly string[], recen
   const tx = new VersionedTransaction(new TransactionMessage({ payerKey: authority, recentBlockhash: blockhash, instructions: [createIx, extendIx] }).compileToV0Message());
   await signAsDealer(dealer, tx);
   const signature = await dealer.connection.sendTransaction(tx);
-  const confirmed = await dealer.connection.confirmTransaction({ signature, blockhash, lastValidBlockHeight }, "confirmed");
-  if (confirmed.value.err !== null) throw new Error(`creating the club's lookup table failed: ${JSON.stringify(confirmed.value.err)}`);
+  const confirmed = await pollSignature(dealer.connection, signature, lastValidBlockHeight);
+  if (confirmed.kind === "failed") throw new Error(`creating the club's lookup table failed: ${confirmed.error}`);
+  if (confirmed.kind === "unknown") throw new Error(`creating the club's lookup table wasn't confirmed (${signature}); its blockhash expired`);
   return key;
 }
 

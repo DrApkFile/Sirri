@@ -6,6 +6,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { z } from "zod";
+import { FundingRecord } from "./funding";
 
 export const ClubState = z.strictObject({
   multisig: z.string(),
@@ -32,7 +33,8 @@ export const SeedState = z.strictObject({
   started: z.record(z.string(), z.strictObject({ at: z.number().int(), signatures: z.array(z.string()) })),
   /** Data a later step needs: a payment's signature and slot, a buy's vote number and its quote. */
   notes: z.record(z.string(), z.record(z.string(), z.string())),
-  funded: z.record(z.string(), z.strictObject({ lamports: z.string(), signature: z.string() })),
+  /** Per wallet: the funder's transfers, one maybe in flight, and whether funding is complete. */
+  funded: z.record(z.string(), FundingRecord),
 });
 export type SeedState = z.infer<typeof SeedState>;
 

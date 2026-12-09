@@ -1,7 +1,8 @@
 // Real demo activity on devnet (task 18 step 6): five demo clubs made through the app's own code.
 //   npm run seed:demo -- --funder <keypair.json>            dry run: checks and cost, sends nothing
 //   npm run seed:demo -- --funder <keypair.json> --run      funds the wallets and runs the steps due
-// Options: --origin <url> (default the deployed site), --days <1-7> (spread over days; rerun each
+// Options: --funding-sent <signature> (a funding transfer an earlier run sent but didn't record;
+// checked on chain and recorded if it landed; repeatable), --origin <url> (default the deployed site), --days <1-7> (spread over days; rerun each
 // day), --gap-min <minutes between steps> (default 3), --wallets <dir> (default ~/.sirri-demo-wallets).
 // Devnet only. Resumable: a rerun continues from the state file and never repeats a sent step.
 // Writes evidence/seed-demo.json with every signature. Never writes rows to the database directly.
@@ -13,6 +14,7 @@ import { Keypair } from "@solana/web3.js";
 import { DEMO_OPERATOR } from "../src/lib/demo/operator";
 import { installBrowserShim, keyWallet, type KeyWallet } from "./lib/seedDemo/browserShim";
 import { checkClubFunds, DEMO_CLUBS, estimateCost, nextStep, planSteps, seedDay, WALLETS, type WalletName } from "./lib/seedDemo/plan";
+import { emptyFunding, fundWallet, transferToWallet } from "./lib/seedDemo/funding";
 import { insideRepo, loadState, REPO, saveState, solscan, solscanAccount, writeEvidence, type SeedState } from "./lib/seedDemo/state";
 import { readDealer } from "./lib/dealerRead";
 
@@ -68,7 +70,8 @@ const { CATEGORIES_PATH } = await import("../src/lib/coingecko/themes");
 const { baseForMicroUsd, valueMicroUsd } = await import("../src/core/money");
 const { TEST_MIRRORS } = await import("../src/lib/dealer/inventory");
 const multisig = await import("@sqds/multisig");
-const { PublicKey, SystemProgram, Transaction, sendAndConfirmTransaction } = await import("@solana/web3.js");
+const { PublicKey, SystemProgram, TransactionMessage, VersionedTransaction } = await import("@solana/web3.js");
+const bs58 = (await import("bs58")).default;
 
 const problems: string[] = [];
 const connection = browserConnection(origin);
@@ -107,8 +110,12 @@ const creationFee = BigInt((await multisig.accounts.ProgramConfig.fromAccountAdd
 const rents = new Map<number, bigint>();
 for (const n of [2, 3, 4]) rents.set(n, BigInt(await connection.getMinimumBalanceForRentExemption(ref.data.length + (n - refMembers) * MEMBER_BYTES)) + creationFee);
 const estimate = estimateCost(DEMO_CLUBS, (n) => rents.get(n) ?? fail(`no rent for ${n} members`), unitsPerBuy);
+// The state file (read here so the dry run shows what a rerun would send; written only with --run).
+const statePath = join(walletDir, "state.json");
+const saved = loadState(statePath);
 const balances = Object.fromEntries(await Promise.all(WALLETS.map(async (w) => [w, BigInt(await connection.getBalance(wallets[w].keypair.publicKey, "confirmed"))] as const))) as Record<WalletName, bigint>;
-const shortfall = (w: WalletName) => (estimate.perWallet[w] > balances[w] ? estimate.perWallet[w] - balances[w] : 0n);
+// Funding is checked once, before the first step: a wallet marked complete is never topped up again.
+const shortfall = (w: WalletName) => (saved?.funded[w]?.complete !== true && estimate.perWallet[w] > balances[w] ? estimate.perWallet[w] - balances[w] : 0n);
 const toSend = WALLETS.reduce((a, w) => a + shortfall(w), 0n);
 
 const funder = funderPath === undefined ? undefined : readKey(funderPath);
@@ -153,8 +160,7 @@ if (problems.length > 0) fail("fix the problems above first");
 if (funder === undefined) fail("--funder is required");
 
 // ---- run ----
-const statePath = join(walletDir, "state.json");
-const state: SeedState = loadState(statePath) ?? { version: 1, network: "devnet", origin, startedAtSec: Math.floor(Date.now() / 1000), days, clubs: {}, done: {}, started: {}, notes: {}, funded: {} };
+const state: SeedState = saved ?? { version: 1, network: "devnet", origin, startedAtSec: Math.floor(Date.now() / 1000), days, clubs: {}, done: {}, started: {}, notes: {}, funded: {} };
 if (state.origin !== origin) fail(`this seed started against ${state.origin}; rerun with --origin ${state.origin}`);
 const save = () => saveState(statePath, state);
 const commit = execSync("git rev-parse HEAD", { cwd: REPO, encoding: "utf8" }).trim();
@@ -173,7 +179,7 @@ const evidence = () =>
       const s = state.clubs[c.id]!;
       return { id: c.id, name: c.name, theme: c.theme, multisig: s.multisig, vault: s.vault, members: c.members.map((m) => wallets[m].address), solscan: solscanAccount(s.multisig) };
     }),
-    funding: Object.entries(state.funded).map(([w, f]) => ({ wallet: wallets[w as WalletName].address, lamports: f.lamports, signature: f.signature, solscan: solscan(f.signature) })),
+    funding: Object.entries(state.funded).flatMap(([w, f]) => f.transfers.map((t) => ({ wallet: wallets[w as WalletName].address, lamports: t.lamports, signature: t.signature, solscan: solscan(t.signature) }))),
     steps: steps
       .filter((s) => state.done[s.id] !== undefined)
       .map((s) => {
@@ -183,14 +189,40 @@ const evidence = () =>
       .sort((a, b) => a.at.localeCompare(b.at)),
   });
 
-for (const w of WALLETS) {
-  const lamports = shortfall(w);
-  if (state.funded[w] !== undefined || lamports === 0n) continue;
-  const tx = new Transaction().add(SystemProgram.transfer({ fromPubkey: funder.publicKey, toPubkey: wallets[w].keypair.publicKey, lamports }));
-  const signature = await sendAndConfirmTransaction(connection, tx, [funder], { commitment: "confirmed" });
-  state.funded[w] = { lamports: lamports.toString(), signature };
+// A transfer an earlier run sent without recording it (--funding-sent): recorded if the chain shows it landed.
+const byAddress = new Map(WALLETS.map((w) => [wallets[w].address, w] as const));
+for (const signature of args.flatMap((a, i) => (args[i - 1] === "--funding-sent" ? [a] : []))) {
+  const tx = await connection.getParsedTransaction(signature, { commitment: "confirmed", maxSupportedTransactionVersion: 0 });
+  const t = transferToWallet(tx, funder.publicKey.toBase58(), byAddress);
+  if (t === undefined) {
+    console.log(`--funding-sent ${signature}: not a landed transfer from the funder to a demo wallet${tx === null ? " (not on chain)" : ""}; ignored`);
+    continue;
+  }
+  const rec = (state.funded[t.wallet] ??= emptyFunding());
+  if (!rec.transfers.some((x) => x.signature === signature)) rec.transfers.push({ lamports: t.lamports.toString(), signature });
   save();
-  console.log(`funded ${w}: ${sol(lamports)} ${solscan(signature)}`);
+  console.log(`--funding-sent ${signature}: landed, ${sol(t.lamports)} to ${t.wallet}; recorded`);
+}
+
+for (const w of WALLETS) {
+  const rec = (state.funded[w] ??= emptyFunding());
+  const to = wallets[w].keypair.publicKey;
+  await fundWallet(rec, estimate.perWallet[w], {
+    rpc: connection,
+    balance: async () => BigInt(await connection.getBalance(to, "confirmed")),
+    sign: async (lamports) => {
+      const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash("confirmed");
+      const message = new TransactionMessage({ payerKey: funder.publicKey, recentBlockhash: blockhash, instructions: [SystemProgram.transfer({ fromPubkey: funder.publicKey, toPubkey: to, lamports })] }).compileToV0Message();
+      const tx = new VersionedTransaction(message);
+      tx.sign([funder]);
+      const signature = bs58.encode(tx.signatures[0]!);
+      return { signature, lastValidBlockHeight, send: () => connection.sendRawTransaction(tx.serialize(), { skipPreflight: false, preflightCommitment: "confirmed", maxRetries: 5 }) };
+    },
+    save,
+    log: (l) => console.log(`   ${w}: ${l}`),
+  });
+  const sent = rec.transfers.map((t) => `${sol(BigInt(t.lamports))} ${solscan(t.signature)}`);
+  console.log(`funded ${w}${sent.length === 0 ? ": already held enough" : `: ${sent.join(", ")}`}`);
 }
 evidence();
 

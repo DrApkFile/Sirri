@@ -77,6 +77,27 @@ export function instructionsOf(tx: Transaction): TransactionInstruction[] {
   }));
 }
 
+/**
+ * Confirms a web3.js send over plain HTTP: polls getSignatureStatuses until confirmed, failed, or
+ * the blockhash expires (then one last full-history read). Never a WebSocket subscription.
+ */
+export async function confirmByPolling(
+  connection: { getSignatureStatuses(s: string[], c?: { searchTransactionHistory: boolean }): Promise<{ value: ({ err: unknown; confirmationStatus?: string } | null)[] }>; getBlockHeight(c: "confirmed"): Promise<number> },
+  signature: string,
+  lastValidBlockHeight: number,
+): Promise<{ err: unknown }> {
+  for (;;) {
+    let st = (await connection.getSignatureStatuses([signature])).value[0];
+    if (st == null && (await connection.getBlockHeight("confirmed")) > lastValidBlockHeight) {
+      st = (await connection.getSignatureStatuses([signature], { searchTransactionHistory: true })).value[0];
+      if (st == null) throw new Error(`tx ${signature} not on chain and its blockhash expired; check before sending again`);
+    }
+    if (st != null && st.err !== null) return { err: st.err };
+    if (st != null && (st.confirmationStatus === "confirmed" || st.confirmationStatus === "finalized")) return { err: null };
+    await new Promise((r) => setTimeout(r, 1_500));
+  }
+}
+
 /** Signs a kit transaction with kit signers and waits for confirmation. */
 export async function sendKit(client: SprClient, tx: Transaction, signers: KeyPairSigner[]): Promise<string> {
   const signed = await signTransactionWithSigners(signers, tx);

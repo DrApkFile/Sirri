@@ -31,7 +31,7 @@ import { ShieldedKeypair, SigningKey, bytes32 } from "@heliuslabs/spr/keypair";
 import { buildRegistrationTransaction, isWalletRegistered } from "@heliuslabs/spr/wallet";
 import { openSolanaAccount, solanaKeypairWallet, registerSolanaAccount, addToSolanaPrivate, paySolanaPrivately,
   isSolanaAccountRegistered, solanaBalances, solanaRelayStatus } from "@gloamtrade/sdk/solana";
-import { rpcUrl, ringsClient, loadSecret, instructionsOf, explorer, Evidence, errText, PATIENT_POLL } from "./common.js";
+import { rpcUrl, ringsClient, loadSecret, instructionsOf, explorer, Evidence, errText, PATIENT_POLL, confirmByPolling } from "./common.js";
 
 // The app keeps HELIUS_API_KEY and the CoinGecko key in the root .env.local; spikes/.env (if any) wins.
 loadEnv({ path: resolve(import.meta.dirname, "..", "..", ".env.local"), quiet: true });
@@ -227,8 +227,8 @@ async function send(name: string, ixs: TransactionInstruction[], units: number, 
   const signature = await connection.sendTransaction(tx, { skipPreflight: true, maxRetries: 5 });
   state.sigs[name] = signature; // recorded before confirming: a rerun checks it instead of sending again
   save();
-  const res = await connection.confirmTransaction({ signature, blockhash, lastValidBlockHeight }, "confirmed");
-  if (res.value.err) throw new Error(`${name}: ${signature} failed on chain: ${JSON.stringify(res.value.err)}`);
+  const res = await confirmByPolling(connection, signature, lastValidBlockHeight);
+  if (res.err) throw new Error(`${name}: ${signature} failed on chain: ${JSON.stringify(res.err)}`);
   ev.step(name, { tx: explorer(signature, NET) });
   return signature;
 }
