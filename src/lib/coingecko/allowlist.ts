@@ -19,6 +19,9 @@ interface Rule {
 
 const BOOL = /^(true|false)$/;
 const CSV_SLUGS = /^[a-z0-9-]{1,80}(,[a-z0-9-]{1,80}){0,49}$/;
+/** A page cursor CoinGecko returned (opaque base64 text), passed back unchanged. */
+const CURSOR = /^[A-Za-z0-9+/=_-]{1,2000}$/;
+const UNIX_SEC = /^\d{9,10}$/;
 
 export const CG_RULES: readonly Rule[] = [
   { name: "simple_price", segments: ["simple", "price"], query: { ids: CSV_SLUGS, vs_currencies: /^usd$/, include_last_updated_at: BOOL, include_24hr_change: BOOL } },
@@ -33,6 +36,11 @@ export const CG_RULES: readonly Rule[] = [
   { name: "exchange_rates", segments: ["exchange_rates"], query: {} },
   { name: "token_ohlcv_day", segments: ["onchain", "networks", "solana", "tokens", ADDR, "ohlcv", "day"], query: { limit: /^31$/, currency: /^usd$/ } },
   { name: "holders_chart", segments: ["onchain", "networks", "solana", "tokens", ADDR, "holders_chart"], query: { days: /^30$/ } },
+  // The token trail (/trail/<mint>): 30 days of hourly candles, one hour's trades, the main pool's removals, top sellers.
+  { name: "token_ohlcv_hour", segments: ["onchain", "networks", "solana", "tokens", ADDR, "ohlcv", "hour"], query: { limit: /^720$/, currency: /^usd$/ } },
+  { name: "token_trades_range", segments: ["onchain", "networks", "solana", "tokens", ADDR, "trades", "range"], query: { from: UNIX_SEC, to: UNIX_SEC, per_page: /^300$/, cursor: CURSOR } },
+  { name: "pool_liquidity_events", segments: ["onchain", "networks", "solana", "pools", ADDR, "liquidity_events"], query: { kind: /^remove$/, per_page: /^50$/, cursor: CURSOR } },
+  { name: "token_top_traders", segments: ["onchain", "networks", "solana", "tokens", ADDR, "top_traders"], query: { traders: /^10$/, sort: /^total_sell_usd_desc$/ } },
   {
     name: "pools_megafilter",
     segments: ["onchain", "pools", "megafilter"],

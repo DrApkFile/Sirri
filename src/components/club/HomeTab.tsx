@@ -3,6 +3,8 @@
 // CoinGecko prices), what it holds with each holding's last 30 days, the member's own share and
 // how it has done since they joined (worked out here, never sent), and the three actions.
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { mirrorByMint } from "@/lib/dealer/inventory";
 import { formatUsd } from "@/core/money";
 import { formatChangeBps, sinceJoined } from "@/core/performance";
 import type { Nav } from "@/core/nav";
@@ -92,7 +94,20 @@ export function HomeTab({ snap, nav, ledger, me, open, owed, onAction }: { snap:
             ) : (
               snap.nav.lines.map((line) => (
                 <tr key={line.holding.mint}>
-                  <td>{labelFor(line.holding.mint)}</td>
+                  <td>
+                    {labelFor(line.holding.mint)}
+                    {(() => {
+                      const m = mirrorByMint(line.holding.mint);
+                      return m === undefined ? null : (
+                        <>
+                          {" "}
+                          <Link className="muted" href={`/trail/${m.pricedBy.mainnetMint}`}>
+                            trail
+                          </Link>
+                        </>
+                      );
+                    })()}
+                  </td>
                   <td className="num">{formatAmount(line.holding.amountBase, line.holding.decimals)}</td>
                   <td className="num">{line.value.kind === "valued" ? formatUsd(line.value.microUsd) : "—"}</td>
                   <td className="num">{charts === "loading" ? <span className="muted">…</span> : <Sparkline points={charts.get(line.holding.mint)} label={labelFor(line.holding.mint)} />}</td>

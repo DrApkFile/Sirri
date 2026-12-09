@@ -105,8 +105,9 @@ export function vetToken(input: VettingInput, limits: VettingLimits): Vetting {
     else if (Number(pct) > warnPct) out.push({ level: "warn", text: `Its developer holds ${Number(pct).toFixed(1)}% of the supply.`, source: INFO });
   }
 
+  /** CoinGecko's token info answers "yes" or "no" (checked live, 9 Dec); null or anything else is not known. */
   function authority(out: VettingReason[], value: string | null | undefined, warnText: string, label: string): void {
-    if (value === undefined) out.push({ level: "unknown", text: `We couldn't check the ${label}.`, source: INFO });
-    else if (value !== null && value !== "") out.push({ level: "warn", text: warnText, source: INFO });
+    if (value === "yes") out.push({ level: "warn", text: warnText, source: INFO });
+    else if (value !== "no") out.push({ level: "unknown", text: `We couldn't check the ${label}.`, source: INFO });
   }
 }

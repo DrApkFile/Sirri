@@ -3,6 +3,7 @@
 // filter (at least 1,000 holders, the 10 largest holding at most half). The reply has no
 // per-token holder numbers, so the card states the filter rather than showing any.
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { apiFetch } from "@/lib/club/apiFetch";
 import { parsePicks, PICK_FILTER, PICKS_PATH, type ThemePick } from "@/lib/coingecko/picks";
@@ -66,7 +67,7 @@ export function ThemePicks() {
               return (
                 <tr key={p.address}>
                   <td>
-                    {p.symbol}
+                    <Link href={`/trail/${p.address}`}>{p.symbol}</Link>
                     {stocked === undefined ? null : <span className="muted"> · the club can buy it ({stocked.symbol}, as a test mirror)</span>}
                   </td>
                   <td className="num">{volume(p.volume24hUsd)}</td>

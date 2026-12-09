@@ -2,6 +2,7 @@
 // "Your theme today": the biggest tokens in the club's CoinGecko category, with price and 24 h
 // change, and which of them the dealer can sell the club (as a devnet test mirror).
 import { useEffect, useState, type ReactNode } from "react";
+import Link from "next/link";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { apiFetch } from "@/lib/club/apiFetch";
 import { DEFAULT_THEMES, marketsPath, parseMarkets, themeCategory, type ThemeToken } from "@/lib/coingecko/themes";
@@ -62,7 +63,12 @@ export function ThemeCard({ theme, title = "Your theme today", note }: { theme: 
                 <tr key={t.id}>
                   <td>
                     {t.name}
-                    {stocked === undefined ? null : <span className="muted"> · the club can buy it ({stocked.symbol}, as a test mirror)</span>}
+                    {stocked === undefined ? null : (
+                      <span className="muted">
+                        {" "}
+                        · the club can buy it ({stocked.symbol}, as a test mirror) · <Link href={`/trail/${stocked.pricedBy.mainnetMint}`}>trail</Link>
+                      </span>
+                    )}
                   </td>
                   <td className="num">{price(t.priceUsd)}</td>
                   <td className="num">{change(t.change24hPct)}</td>

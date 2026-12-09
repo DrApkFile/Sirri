@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { loadMarketCheck, type MarketCheck as Facts } from "@/lib/club/marketCheck";
 import { mirrorByMint } from "@/lib/dealer/inventory";
+import Link from "next/link";
 
 const count = (n: number) => n.toLocaleString("en-US");
 const usd = (text: string, digits = 2) => `$${Number(text).toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
@@ -101,7 +102,8 @@ export function MarketCheck({ assetMint, dealerUsd }: { assetMint: string; deale
         </ul>
       )}
       <p className="muted">
-        These are the real numbers for {name}. On the test network the club buys a test mirror of it. The warnings are Sirri&apos;s own checks on CoinGecko data, not CoinGecko ratings.
+        These are the real numbers for {name}. On the test network the club buys a test mirror of it. The warnings are Sirri&apos;s own checks on CoinGecko data, not CoinGecko ratings.{" "}
+        <Link href={`/trail/${mirror.pricedBy.mainnetMint}`}>See its trail</Link>
       </p>
       <CoinGeckoAttribution pricedAtSec={facts.readAtSec} />
       <details>
