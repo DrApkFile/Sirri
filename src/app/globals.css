@@ -324,3 +324,17 @@ fieldset.choices { border: 0; padding: 0; margin: 8px 0; min-width: 0; }
 .holding-chart { display: flex; align-items: center; gap: 12px; }
 .contrast h2 { color: #fff; }
 .contrast a.btn:not(.secondary), .contrast a.btn:not(.secondary):hover { background: #fff; color: var(--brand); }
+
+/* Paste a token (top bar and Buy sheet). */
+.token-search { margin: 0; }
+.token-search-row { display: flex; gap: 8px; align-items: center; }
+.token-search-row input { min-width: 0; flex: 1; }
+.token-search-row button { flex-shrink: 0; margin: 0; }
+.token-search .error { margin: 6px 0 0; font-size: 14px; }
+header.top .token-search.compact { flex: 0 1 300px; }
+header.top .token-search.compact input { background: #fff; padding: 9px 14px; border-radius: 9999px; font-size: 14px; }
+header.top .token-search.compact button { padding: 8px 16px; font-size: 14px; background: #fff; }
+@media (max-width: 720px) {
+  header.top { flex-wrap: wrap; }
+  header.top .token-search.compact { order: 3; flex: 1 1 100%; }
+}

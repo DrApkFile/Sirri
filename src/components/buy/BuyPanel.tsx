@@ -18,6 +18,7 @@ import { QuoteReferee } from "./QuoteReferee";
 import { MarketCheck } from "./MarketCheck";
 import { ThemeCard } from "@/components/ThemeCard";
 import { ThemePicks } from "@/components/ThemePicks";
+import { TokenSearch } from "@/components/trail/TokenSearch";
 import { Steps } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
 import { rejectedText } from "@/components/club/walletText";
@@ -162,6 +163,7 @@ export function BuyPanel({ club, seed, snap, cashOutOpen, onProposed, onBusy, on
   }
 
   return (
+    <>
     <form onSubmit={(e) => void getPrice(e)}>
       <Steps steps={STEPS} at={0} />
       <p className="muted">The club buys from its trading partner: a seller run by Sirri that charges the CoinGecko price plus a small fee, shown before anyone votes.</p>
@@ -193,5 +195,11 @@ export function BuyPanel({ club, seed, snap, cashOutOpen, onProposed, onBusy, on
       <ThemeCard theme={club.theme} />
       <ThemePicks />
     </form>
+    <section className="card buy-paste">
+      <h2>Look up any token</h2>
+      <p className="muted">Paste a Solana token address to see what CoinGecko&apos;s data shows about it.</p>
+      <TokenSearch label="Token address" />
+    </section>
+    </>
   );
 }
