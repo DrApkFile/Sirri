@@ -12,7 +12,8 @@ import { forgetUnrecorded, loadUnrecorded, type Unrecorded } from "@/lib/club/co
 import { recordPayment } from "@/lib/club/recordPayment";
 import { findMyPayments } from "@/lib/club/findPayments";
 import { REFUSAL_TEXT } from "@/components/refusalText";
-import { shortAddress, type ClubSnapshot } from "@/lib/club/snapshot";
+import type { ClubSnapshot } from "@/lib/club/snapshot";
+import { useNameOf } from "@/components/club/NamesContext";
 import type { StoredClub } from "@/lib/club/store";
 import { Refused } from "@/components/Refused";
 import { LocalAmount } from "@/components/LocalCurrency";
@@ -97,6 +98,7 @@ export function Shares({ club, seed, snap, ledger: view, nav, onChange }: { club
 }
 
 function ShareTable({ ledger, nav, me }: { ledger: LedgerView; nav: Nav; me: string | undefined }) {
+  const nameOf = useNameOf();
   if (!ledger.checked.ok) return <p className="error">Shares: — <Refused code={ledger.checked.code} detail={ledger.checked.detail} /></p>;
   const shares = sharesOf(ledger.checked.value, nav);
   return (
@@ -114,8 +116,8 @@ function ShareTable({ ledger, nav, me }: { ledger: LedgerView; nav: Nav; me: str
           <tbody>
             {shares.map((s) => (
               <tr key={s.member}>
-                <td className="mono">
-                  {shortAddress(s.member)}
+                <td>
+                  <span title={s.member}>{nameOf(s.member)}</span>
                   {s.member === me ? " (you)" : ""}
                 </td>
                 <td className="num">{percent(s.shareBps)}</td>

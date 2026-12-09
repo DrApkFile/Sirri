@@ -10,6 +10,7 @@ import { unseenOpenVotes } from "@/lib/club/badges";
 import { markVotesSeen } from "@/components/shell/useBadges";
 import { apiFetch } from "@/lib/club/apiFetch";
 import { loadClubs } from "@/lib/club/store";
+import { displayName, loadNames, type Names } from "@/lib/club/names";
 import type { ActivityItem } from "@/lib/community/listing";
 import { browserConnection } from "@/lib/solana/browser";
 
@@ -32,8 +33,10 @@ export function ActivityFeed() {
         const connection = browserConnection(window.location.origin);
         const reads = await Promise.all(clubs.map((c) => readClubVotes(connection, c)));
         const events: VoteEvent[] = reads.flatMap((r) => r ?? []);
+        const names = new Map<string, Names>(clubs.map((c) => [c.multisig, loadNames(c.multisig)]));
+        const namesByClub = (club: string): Names => names.get(club) ?? new Map();
         if (!cancelled) markVotesSeen(unseenOpenVotes(events, new Set()));
-        if (!cancelled) setMine({ items: clubFeed(events, Math.floor(Date.now() / 1000)), unreadable: reads.filter((r) => r === undefined).length, clubs: clubs.length });
+        if (!cancelled) setMine({ items: clubFeed(events, Math.floor(Date.now() / 1000), 30, (club, address) => displayName(namesByClub(club), address)), unreadable: reads.filter((r) => r === undefined).length, clubs: clubs.length });
         const res = await apiFetch("/api/community", { method: "GET" }, []);
         if (!res.ok) throw new Error(String(res.status));
         const body = (await res.json()) as { activity?: ActivityItem[] };

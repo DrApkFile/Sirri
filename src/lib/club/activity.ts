@@ -11,6 +11,8 @@ export interface VoteEvent {
   readonly status: string;
   /** Unix seconds of the status change; null when Squads keeps none (Executing). */
   readonly atSec: number | null;
+  /** Who created the vote, when its transaction account could be read. */
+  readonly creator?: string | undefined;
 }
 
 export interface FeedItem {
@@ -34,7 +36,7 @@ const WORDS: Readonly<Record<string, string>> = {
 };
 
 /** Newest first; events with no time go last. Unknown statuses are left out rather than guessed. */
-export function clubFeed(events: readonly VoteEvent[], nowSec: number, limit = 30): FeedItem[] {
+export function clubFeed(events: readonly VoteEvent[], nowSec: number, limit = 30, nameOf: (club: string, address: string) => string = (_c, a) => a): FeedItem[] {
   return events
     .filter((e) => WORDS[e.status] !== undefined && e.index > 0n)
     .sort((a, b) => (b.atSec ?? -1) - (a.atSec ?? -1))
@@ -43,7 +45,7 @@ export function clubFeed(events: readonly VoteEvent[], nowSec: number, limit = 3
       key: `${e.club}-${e.index}`,
       club: e.club,
       clubName: e.clubName,
-      text: `Vote #${e.index.toString()} ${WORDS[e.status]}`,
+      text: `Vote #${e.index.toString()}${e.creator === undefined ? "" : ` by ${nameOf(e.club, e.creator)}`} ${WORDS[e.status]}`,
       when: ago(e.atSec, nowSec),
       open: e.status === "Active" || e.status === "Draft",
     }));

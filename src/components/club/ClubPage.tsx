@@ -25,6 +25,10 @@ import { CashOutFlow } from "./CashOutFlow";
 import { DemoTag } from "@/components/DemoTag";
 import { readIsDemo } from "@/lib/club/demoCheck";
 import { browserConnection } from "@/lib/solana/browser";
+import { loadNames, saveNames, sameNames, type Names } from "@/lib/club/names";
+import { NamesProvider } from "./NamesContext";
+import { PastVotes } from "./PastVotes";
+import { useClubEvents } from "./useClubEvents";
 
 const SHEET_TITLE: Record<ClubAction, string> = { add: "Add money", buy: "Buy for the club", cashout: "Cash out" };
 
@@ -38,6 +42,36 @@ export function ClubPage({ club, seed, snap, readAt, refreshError, reload, pulse
   const [unreadChat, setUnreadChat] = useState(0);
   const [openVotes, setOpenVotes] = useState<string[]>([]);
   const [demo, setDemo] = useState(false);
+  const [names, setNames] = useState<Names>(() => loadNames(club.multisig));
+  const entries = ledger.kind === "ready" ? ledger.ledger.entries : undefined;
+  const { events, votes } = useClubEvents(club.multisig, seed, entries, pulseTick);
+
+  // Names from the chat override this browser's cache, which keeps them for the other tabs.
+  const onNames = useCallback(
+    (incoming: Names) =>
+      setNames((old) => {
+        const merged = new Map([...old, ...incoming]);
+        if (sameNames(old, merged)) return old;
+        saveNames(club.multisig, merged);
+        return merged;
+      }),
+    [club.multisig],
+  );
+
+  /** From a chat line to its vote: the Votes tab, scrolled to the vote and briefly highlighted. */
+  const showVote = useCallback(
+    (index: bigint) => {
+      setTab("votes");
+      window.setTimeout(() => {
+        const el = document.getElementById(`vote-${index.toString()}`);
+        if (el === null) return;
+        el.scrollIntoView({ behavior: "smooth", block: "center" });
+        el.classList.add("flash");
+        window.setTimeout(() => el.classList.remove("flash"), 1_600);
+      }, 80);
+    },
+    [setTab],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -87,6 +121,7 @@ export function ClubPage({ club, seed, snap, readAt, refreshError, reload, pulse
   const panel = (t: ClubTab) => ({ id: `panel-${t}`, role: "tabpanel", "aria-labelledby": `tab-${t}`, hidden: tab !== t });
 
   return (
+    <NamesProvider names={names}>
     <LocalCurrencyProvider>
       <div className="club-head">
         <div>
@@ -106,10 +141,11 @@ export function ClubPage({ club, seed, snap, readAt, refreshError, reload, pulse
         <HomeTab snap={snap} nav={nav} ledger={ledger} me={me} open={open} owed={owed} onAction={setSheet} />
       </div>
       <div {...panel("votes")}>
-        <OpenBuys club={club} seed={seed} snap={snap} entries={ledger.kind === "ready" ? ledger.ledger.entries : undefined} pulseTick={pulseTick} onChange={reload} onOpenVotes={onOpenVotes} />
+        <OpenBuys club={club} seed={seed} snap={snap} entries={entries} votes={votes} pulseTick={pulseTick} onChange={reload} onOpenVotes={onOpenVotes} />
+        <PastVotes events={events} votes={votes} />
       </div>
       <div {...panel("chat")}>
-        <ChatPanel club={club} seed={seed} visible={tab === "chat"} onUnread={setUnreadChat} />
+        <ChatPanel club={club} seed={seed} visible={tab === "chat"} events={events} names={names} onUnread={setUnreadChat} onNames={onNames} onShowVote={showVote} />
       </div>
       <div {...panel("members")}>
         <MembersTab club={club} seed={seed} snap={snap} ledger={ledger} nav={nav} onChange={reload} />
@@ -120,5 +156,6 @@ export function ClubPage({ club, seed, snap, readAt, refreshError, reload, pulse
         {sheet === "cashout" ? <CashOutFlow club={club} seed={seed} snap={snap} ledger={ledger} nav={nav} onDone={reload} onBusy={setBusy} onSeeVotes={seeVotes} /> : null}
       </Sheet>
     </LocalCurrencyProvider>
+    </NamesProvider>
   );
 }

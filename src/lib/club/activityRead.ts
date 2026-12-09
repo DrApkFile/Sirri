@@ -2,9 +2,19 @@
 // Reads the newest votes of each club this browser is in, straight from the Squads accounts
 // (public, no club key needed). A club that can't be read is left out and reported, never guessed.
 import * as multisig from "@sqds/multisig";
-import { PublicKey, type Connection } from "@solana/web3.js";
+import { PublicKey, type AccountInfo, type Connection } from "@solana/web3.js";
 import type { VoteEvent } from "@/lib/club/activity";
 import { watchedIndexes } from "@/lib/club/pulse";
+
+/** A vote's creator, from its vault transaction account; undefined for any other kind of vote. */
+export function creatorOf(info: AccountInfo<Buffer> | null | undefined): string | undefined {
+  if (info === null || info === undefined) return undefined;
+  try {
+    return multisig.accounts.VaultTransaction.fromAccountInfo(info)[0].creator.toBase58();
+  } catch {
+    return undefined; // a config or batch vote, or an account we can't parse: no name shown
+  }
+}
 
 export async function readClubVotes(connection: Connection, club: { multisig: string; name: string }): Promise<VoteEvent[] | undefined> {
   try {
@@ -15,7 +25,8 @@ export async function readClubVotes(connection: Connection, club: { multisig: st
     const indexes = watchedIndexes(BigInt(ms.transactionIndex.toString()));
     if (indexes.length === 0) return [];
     const pdas = indexes.map((transactionIndex) => multisig.getProposalPda({ multisigPda, transactionIndex })[0]);
-    const infos = await connection.getMultipleAccountsInfo(pdas, "confirmed");
+    const txPdas = indexes.map((index) => multisig.getTransactionPda({ multisigPda, index })[0]);
+    const infos = await connection.getMultipleAccountsInfo([...pdas, ...txPdas], "confirmed");
     const out: VoteEvent[] = [];
     indexes.forEach((index, i) => {
       const p = infos[i];
@@ -23,7 +34,7 @@ export async function readClubVotes(connection: Connection, club: { multisig: st
       const [proposal] = multisig.accounts.Proposal.fromAccountInfo(p);
       const s = proposal.status;
       const atSec = "timestamp" in s ? Number(s.timestamp.toString()) : null;
-      out.push({ club: club.multisig, clubName: club.name, index, status: s.__kind, atSec });
+      out.push({ club: club.multisig, clubName: club.name, index, status: s.__kind, atSec, creator: creatorOf(infos[indexes.length + i]) });
     });
     return out;
   } catch (e) {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { badgeText, unreadMessages, unseenOpenVotes, voteKey } from "./badges";
 
 const vote = (index: bigint, status: string) => ({ club: "C", clubName: "c", index, status, atSec: 1 });
-const msg = (id: number, sender: string) => ({ id, sender, atSec: 1, iv: "A".repeat(16), ct: "B".repeat(30) });
+const msg = (id: number, sender: string, kind: "text" | "name" | "unreadable" = "text") => ({ id, sender, kind });
 
 describe("task 16: tab badges", () => {
   it("16: counts open votes not yet seen on the Activity tab", () => {
@@ -13,6 +13,7 @@ describe("task 16: tab badges", () => {
   it("16: counts other members' messages after the last one seen", () => {
     expect(unreadMessages([msg(1, "A"), msg(2, "B"), msg(3, "A")], 1, "A")).toBe(1);
     expect(unreadMessages([msg(1, "A")], 0, undefined)).toBe(1);
+    expect(unreadMessages([msg(1, "B", "name"), msg(2, "B", "unreadable")], 0, "A")).toBe(1); // a name change isn't a message
   });
   it("16: badge text", () => {
     expect(badgeText(0)).toBeUndefined();

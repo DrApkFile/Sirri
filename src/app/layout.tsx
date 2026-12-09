@@ -8,7 +8,7 @@ export const metadata: Metadata = {
   description: "Pool money with friends and invest together. Only members can see what the club owns.",
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#F5F5F5" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#F5F5F5", interactiveWidget: "resizes-content" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

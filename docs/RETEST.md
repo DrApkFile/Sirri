@@ -41,6 +41,10 @@ signature of anything that sends a transaction. Stop at the first ✗ and send m
 
 ## 7. New in tasks 14–16
 - [ ] **Chat** (A, then B): Chat tab → **Open the chat** → wallet signs a message (no transaction). Send a message; it appears for the other member within about 5 s. While B is on another club tab, B's **Chat** tab and **Clubs** shell tab show a badge; opening Chat clears both.
+- [ ] **Chat room** (phone, 390 px, and desktop): the chat fills the screen under the club tabs, opens at the newest message, and the composer stays at the bottom with the keyboard open. Enter sends, Shift+Enter makes a new line, the box grows to about 5 lines, Send is off while empty. B's messages on the left with a coloured initial, A's on the right; consecutive messages grouped; "Today"/"Yesterday" separators; a red "New" divider before what arrived since you last looked; tap a message to see its time. Scroll up, have B send: a "New messages ↓" pill appears instead of jumping.
+- [ ] **Names**: "Set your name" (24 characters max) → the name shows in Chat, on Members, on the Votes cards ("proposed by", approvals) and in Activity ("Vote #n by …"); the other member sees it after their next chat read.
+- [ ] **Club events in chat**: "X added money", "X proposed a $1 buy of tokenized S&P 500 (SPYx, test mirror)", "Buy completed", "X proposed a 25% cash-out", "Cash-out paid". Each vote line opens the Votes tab at that vote (open votes, or **Past votes** once finished).
+- [ ] Turn the network off and send: the message shows "Not sent. Retry · Delete"; Retry with the network back sends it once.
 - [ ] Chat refuses 1,001 characters (counter turns red, Send disabled). A wallet that isn't a member gets "Only the club's members can read and write in its chat."
 - [ ] List the club from its **Members** tab, then **Community**: the live counts strip ("clubs formed this week", "private buys today", "members joined", labelled test network), the club in **Most active clubs** with members, buys, active days, age, and "Clubs are private, so we rank activity, not returns." No dollar figure anywhere for clubs.
 

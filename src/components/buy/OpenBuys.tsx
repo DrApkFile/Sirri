@@ -18,7 +18,9 @@ import { formatUsd } from "@/core/money";
 import { isRedemption, type AnyEntry, type RedemptionEntry } from "@/core/shares";
 import { approveCashOut, checkCashOutVote, payOutCashOut } from "@/lib/club/cashOut";
 import type { CashOutVerdict } from "@/lib/club/cashOutCheck";
-import { formatAmount, shortAddress } from "@/lib/club/snapshot";
+import { formatAmount } from "@/lib/club/snapshot";
+import type { VoteRecord } from "@/lib/club/clubEvents";
+import { useNameOf } from "@/components/club/NamesContext";
 import { QuoteReferee } from "./QuoteReferee";
 import { MarketCheck } from "./MarketCheck";
 import { SettleResult } from "./SettleResult";
@@ -42,6 +44,7 @@ export function OpenBuys({
   seed,
   snap,
   entries,
+  votes,
   pulseTick,
   onChange,
   onOpenVotes,
@@ -50,6 +53,8 @@ export function OpenBuys({
   seed: Uint8Array;
   snap: ClubSnapshot;
   entries: readonly AnyEntry[] | undefined;
+  /** The club's votes as read for its events: who created each one. */
+  votes: readonly VoteRecord[];
   pulseTick: number;
   onChange: () => void;
   /** The votes still waiting on members (for the Votes tab's badge), after every read. */
@@ -58,6 +63,8 @@ export function OpenBuys({
   const { publicKey, signTransaction } = useWallet();
   const toast = useToast();
   const me = publicKey?.toBase58();
+  const nameOf = useNameOf(me);
+  const creatorOf = (index: bigint) => votes.find((v) => v.index === index)?.creator;
   const [view, setView] = useState<View>({ kind: "loading" });
   const [action, setAction] = useState<Action | null>(null);
 
@@ -219,6 +226,7 @@ export function OpenBuys({
               entry={cashOut.entry}
               check={cashOut.check}
               me={me}
+              nameOf={nameOf}
               busy={busy}
               onApprove={() => void cashOutStep(cashOut.entry, "approve")}
               onPay={() => void cashOutStep(cashOut.entry, "pay")}
@@ -228,8 +236,11 @@ export function OpenBuys({
           );
         }
         return (
-          <div key={proposal.index.toString()} className="card">
-            <h3>Buy #{proposal.index.toString()}</h3>
+          <div key={proposal.index.toString()} id={`vote-${proposal.index.toString()}`} className="card">
+            <h3>
+              Buy #{proposal.index.toString()}
+              <ProposedBy creator={creatorOf(proposal.index)} nameOf={nameOf} />
+            </h3>
             {attached === undefined ? (
               <p className="notice">No price from the trading partner is attached to this vote. Don&apos;t approve it unless you know what it is.</p>
             ) : (
@@ -239,7 +250,7 @@ export function OpenBuys({
               </>
             )}
             <p>
-              {proposal.approvedBy.length} of {proposal.threshold} approvals.{" "}
+              <Approvals proposal={proposal} nameOf={nameOf} />{" "}
               {proposal.status === "active" && !mine && attached !== undefined ? (
                 <button className="btn" type="button" disabled={busy} onClick={() => void approve(proposal.index)}>
                   Approve this buy
@@ -280,6 +291,7 @@ function CashOutVote({
   entry,
   check,
   me,
+  nameOf,
   busy,
   onApprove,
   onPay,
@@ -290,6 +302,7 @@ function CashOutVote({
   entry: RedemptionEntry;
   check: Result<CashOutVerdict>;
   me: string | undefined;
+  nameOf: (address: string) => string;
   busy: boolean;
   onApprove: () => void;
   onPay: () => void;
@@ -298,10 +311,10 @@ function CashOutVote({
 }) {
   const mine = me !== undefined && proposal.approvedBy.includes(me);
   return (
-    <div className="card">
+    <div className="card" id={`vote-${proposal.index.toString()}`}>
       <h3>Cash-out #{proposal.index.toString()}</h3>
       <p>
-        {entry.member === me ? "You" : shortAddress(entry.member)} cash{entry.member === me ? "" : "es"} out {formatAmount(entry.amountBase, entry.decimals)} SOL ({formatUsd(entry.payoutMicroUsd)} at the club&apos;s value when proposed), paid privately to {entry.member === me ? "your" : "their"} private account.
+        {nameOf(entry.member)} cash{entry.member === me ? "" : "es"} out {formatAmount(entry.amountBase, entry.decimals)} SOL ({formatUsd(entry.payoutMicroUsd)} at the club&apos;s value when proposed), paid privately to {entry.member === me ? "your" : "their"} private account.
       </p>
       {check.ok ? (
         <p className="muted">
@@ -313,7 +326,7 @@ function CashOutVote({
         </p>
       )}
       <p>
-        {proposal.approvedBy.length} of {proposal.threshold} approvals.{" "}
+        <Approvals proposal={proposal} nameOf={nameOf} />{" "}
         {proposal.status === "active" && !mine && check.ok ? (
           <button className="btn" type="button" disabled={busy} onClick={onApprove}>
             Approve this cash-out
@@ -365,5 +378,20 @@ function CancelLine({ option, busy, onCancel, what = "buy" }: { option: ReturnTy
       </button>{" "}
       {option.need > 1 ? `(${option.have} of ${option.need} votes needed)` : null}
     </p>
+  );
+}
+
+function ProposedBy({ creator, nameOf }: { creator: string | undefined; nameOf: (address: string) => string }) {
+  if (creator === undefined) return null;
+  return <span className="muted"> · proposed by {nameOf(creator)}</span>;
+}
+
+/** "1 of 2 approvals (Ana)." */
+function Approvals({ proposal, nameOf }: { proposal: OpenProposal; nameOf: (address: string) => string }) {
+  const who = proposal.approvedBy.map(nameOf).join(", ");
+  return (
+    <>
+      {proposal.approvedBy.length} of {proposal.threshold} approvals{who === "" ? "" : ` (${who})`}.
+    </>
   );
 }

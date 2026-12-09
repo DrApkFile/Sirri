@@ -6,7 +6,9 @@ import { createContext, createElement, useContext, useEffect, useState, type Rea
 import { useWallet } from "@solana/wallet-adapter-react";
 import { readClubVotes } from "@/lib/club/activityRead";
 import { unreadMessages, unseenOpenVotes } from "@/lib/club/badges";
+import { chatKey, openMessage } from "@/lib/club/chat";
 import { anySavedSession, lastSeen, readChat } from "@/lib/club/chatClient";
+import { loadNames, namesFrom, saveNames, sameNames } from "@/lib/club/names";
 import { base64UrlToBytes } from "@/lib/club/snapshot";
 import { loadClubs } from "@/lib/club/store";
 import { browserConnection } from "@/lib/solana/browser";
@@ -64,8 +66,15 @@ function usePolledBadges(): Badges {
               const token = anySavedSession(c.multisig);
               if (token === undefined) return 0;
               const after = lastSeen(c.multisig);
-              const r = await readChat(token, after, base64UrlToBytes(c.seedB64u));
-              return r.ok ? unreadMessages(r.value.messages, after, me) : 0;
+              const seed = base64UrlToBytes(c.seedB64u);
+              const r = await readChat(token, after, seed);
+              if (!r.ok) return 0;
+              const key = await chatKey(seed);
+              const opened = await Promise.all(r.value.messages.map((m) => openMessage(key, c.multisig, m)));
+              const names = loadNames(c.multisig);
+              const updated = namesFrom(opened, names);
+              if (!sameNames(names, updated)) saveNames(c.multisig, updated);
+              return unreadMessages(opened, after, me);
             }),
           ),
         ]);

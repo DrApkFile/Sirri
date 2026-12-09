@@ -17,6 +17,11 @@ describe("club activity feed", () => {
     expect(feed[1]?.when).toBe("—");
   });
 
+  it("names who created the vote: their display name, else what nameOf gives", () => {
+    const feed = clubFeed([{ ...ev(2n, "Active", 10), creator: "ANA" }, ev(1n, "Executed", 5)], 20, 30, (_c, a) => (a === "ANA" ? "Ana" : a));
+    expect(feed.map((f) => f.text)).toEqual(["Vote #2 by Ana is open for votes", "Vote #1 was completed"]);
+  });
+
   it("leaves out unknown statuses and index 0 rather than guessing", () => {
     expect(clubFeed([ev(1n, "Mystery", 10), ev(0n, "Executed", 10)], 20)).toEqual([]);
   });

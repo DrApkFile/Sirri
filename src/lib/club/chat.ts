@@ -30,7 +30,11 @@ export type StoredMessage = z.infer<typeof StoredMessage>;
 
 export type OpenedMessage =
   | { readonly kind: "text"; readonly id: number; readonly sender: string; readonly atSec: number; readonly text: string }
+  /** The sender's display name in this club (the newest one counts). Sealed like a message, so only members read it. */
+  | { readonly kind: "name"; readonly id: number; readonly sender: string; readonly atSec: number; readonly name: string }
   | { readonly kind: "unreadable"; readonly id: number; readonly sender: string; readonly atSec: number };
+
+const Plain = z.union([z.strictObject({ v: z.literal(1), text: z.string().min(1) }), z.strictObject({ v: z.literal(1), name: z.string().min(1) })]);
 
 const enc = new TextEncoder();
 const dec = new TextDecoder("utf-8", { fatal: true });
@@ -72,16 +76,38 @@ export function checkChatText(raw: string): CheckedText {
   return { ok: true, text };
 }
 
+/** Longest display name, in characters. */
+export const NAME_MAX_CHARS = 24;
+
+/** A display name: 1-24 characters once trimmed and its spaces collapsed, no control or text-direction characters (which could disguise one member as another). */
+export function checkDisplayName(raw: string): CheckedText {
+  const name = raw.normalize("NFC").replace(/\s+/g, " ").trim();
+  if (name === "") return { ok: false, reason: "Write a name first." };
+  if (/[\p{Cc}\u200E\u200F\u202A-\u202E\u2066-\u2069]/u.test(name)) return { ok: false, reason: "Use letters, numbers, spaces and emoji." };
+  if ([...name].length > NAME_MAX_CHARS) return { ok: false, reason: `Keep it to ${NAME_MAX_CHARS} characters.` };
+  return { ok: true, text: name };
+}
+
 export async function sealMessage(key: CryptoKey, multisig: string, sender: string, text: string): Promise<SealedMessage> {
   const checked = checkChatText(text);
   if (!checked.ok) throw new RangeError(checked.reason);
+  return seal(key, multisig, sender, { v: 1, text: checked.text });
+}
+
+/** Seals the sender's display name for the club, with the same key and binding as a message. */
+export async function sealName(key: CryptoKey, multisig: string, sender: string, name: string): Promise<SealedMessage> {
+  const checked = checkDisplayName(name);
+  if (!checked.ok) throw new RangeError(checked.reason);
+  return seal(key, multisig, sender, { v: 1, name: checked.text });
+}
+
+async function seal(key: CryptoKey, multisig: string, sender: string, body: z.infer<typeof Plain>): Promise<SealedMessage> {
   const iv = crypto.getRandomValues(new Uint8Array(IV_BYTES));
-  const plain = enc.encode(JSON.stringify({ v: 1, text: checked.text }));
+  const plain = enc.encode(JSON.stringify(body));
   const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: buf(iv), additionalData: aad(multisig, sender) }, key, buf(plain)));
   return { iv: b64u(iv), ct: b64u(ct) };
 }
 
-const Plain = z.strictObject({ v: z.literal(1), text: z.string().min(1) });
 
 /** Opens one stored message. Anything that doesn't decrypt and parse is "unreadable", never guessed. */
 export async function openMessage(key: CryptoKey, multisig: string, m: StoredMessage): Promise<OpenedMessage> {
@@ -89,7 +115,12 @@ export async function openMessage(key: CryptoKey, multisig: string, m: StoredMes
   try {
     const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: buf(fromB64u(m.iv)), additionalData: aad(multisig, m.sender) }, key, buf(fromB64u(m.ct)));
     const parsed = Plain.safeParse(JSON.parse(dec.decode(plain)));
-    if (!parsed.success || !checkChatText(parsed.data.text).ok) return { kind: "unreadable", ...meta };
+    if (!parsed.success) return { kind: "unreadable", ...meta };
+    if ("name" in parsed.data) {
+      const name = checkDisplayName(parsed.data.name);
+      return name.ok && name.text === parsed.data.name ? { kind: "name", ...meta, name: name.text } : { kind: "unreadable", ...meta }; // only a clean name is shown
+    }
+    if (!checkChatText(parsed.data.text).ok) return { kind: "unreadable", ...meta };
     return { kind: "text", ...meta, text: parsed.data.text };
   } catch {
     return { kind: "unreadable", ...meta }; // wrong key, tampered, moved or relabelled: shown as unreadable

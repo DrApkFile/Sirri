@@ -8,7 +8,8 @@ import { formatUsd } from "@/core/money";
 import type { Nav } from "@/core/nav";
 import { redemptionPayout, type CheckedLedger } from "@/core/shares";
 import { proposeCashOut } from "@/lib/club/cashOut";
-import { formatAmount, SOL_KEY, shortAddress, type ClubSnapshot } from "@/lib/club/snapshot";
+import { formatAmount, SOL_KEY, type ClubSnapshot } from "@/lib/club/snapshot";
+import { useNameOf } from "./NamesContext";
 import type { StoredClub } from "@/lib/club/store";
 import type { LedgerLoad } from "@/lib/club/ledgerClient";
 import { PAY_ASSET } from "@/lib/dealer/inventory";
@@ -44,6 +45,7 @@ export function CashOutFlow({
 }) {
   const { publicKey, signMessage, signTransaction } = useWallet();
   const me = publicKey?.toBase58();
+  const nameOf = useNameOf();
   const toast = useToast();
   const [percent, setPercent] = useState<number>(25);
   const [state, setState] = useState<State>({ kind: "form" });
@@ -75,7 +77,7 @@ export function CashOutFlow({
     const o = checked.open;
     return (
       <p className="notice">
-        Cash-out #{o.transactionIndex.toString()} by {o.member === me ? "you" : shortAddress(o.member)} is waiting: {formatAmount(o.amountBase, o.decimals)} SOL ({formatUsd(o.payoutMicroUsd)} when proposed). New cash-outs wait until it is paid or cancelled on the Votes tab.
+        Cash-out #{o.transactionIndex.toString()} by {o.member === me ? "you" : nameOf(o.member)} is waiting: {formatAmount(o.amountBase, o.decimals)} SOL ({formatUsd(o.payoutMicroUsd)} when proposed). New cash-outs wait until it is paid or cancelled on the Votes tab.
       </p>
     );
   }
