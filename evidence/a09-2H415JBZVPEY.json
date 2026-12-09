@@ -1,0 +1,19 @@
+{
+  "test": "A09",
+  "signature": "2H415JBZVPEYdHZKivGKDjMvCKfGjV67wfgTTMevuMNRi9SVT7prwTivSMbfWYHPwp8ZQ7D5WeUgK9zjrRScsYGi",
+  "network": "devnet",
+  "slot": 531166537,
+  "checkedAt": "2026-12-09T11:26:07.783Z",
+  "accounts": 6,
+  "tokenBalanceEntries": 0,
+  "mintsLookedFor": [
+    "DHtPJRHBmhujzbtaE623hamHHHQAGTvR4zj6761gPX1a",
+    "54mq8qRAAH5D8U4uvmjhyzQDSkYKzRsdCmcyqKqHwKAc",
+    "Fe7mkxi1YJviXdCVNyYECnjP6EnAgsf8YUvehRGewSx4",
+    "4iebAj9aeZWYtfdsFQbnBFX4wBdWGL5GzAuDCujPwFJu",
+    "AtqaPf1WRSyRaR3wzS5h2tznGjR9MmFwdR5cubKGfBE7",
+    "So11111111111111111111111111111111111111112"
+  ],
+  "mintsNamed": [],
+  "verdict": "PASS"
+}

@@ -1,0 +1,166 @@
+{
+  "test": "mirror-buy",
+  "class": "real (devnet)",
+  "network": "devnet",
+  "origin": "http://localhost:3000",
+  "asset": {
+    "symbol": "tNVDAx",
+    "devnetMint": "54mq8qRAAH5D8U4uvmjhyzQDSkYKzRsdCmcyqKqHwKAc",
+    "mainnetMint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+    "coingeckoId": "nvidia-xstock"
+  },
+  "club": {
+    "multisig": "2ZUfaSq6NVd6oYdGz1RoaFRzBRM4nVj6f2D8X2ZEGrNU",
+    "vault": "FCGHYyYUX2CzdmHWedVN5SWBZp3RtKAEezhbAJsqAfRr",
+    "solscan": "https://solscan.io/account/2ZUfaSq6NVd6oYdGz1RoaFRzBRM4nVj6f2D8X2ZEGrNU?cluster=devnet"
+  },
+  "members": [
+    "2CVSFWBM9N8yemuVnx5BdrvtbE8Jmj3mFPf9KxUzJQNG",
+    "Ae6Cswgr7P4cudwUF56xYUDT4PvAEy3XQxeUzCqDfY48"
+  ],
+  "funding": [
+    {
+      "lamports": "29945350",
+      "signature": "2PUJtKAzW4jVkYyLdpWRQsVuqbP51vy82g7t3vXQ41g3ws9Daao9628CVWbEQC1tsNwMRkpYKgjQK6bxyrAmdBFw"
+    },
+    {
+      "lamports": "21820750",
+      "signature": "4Yf3zDFZCvxcr5m5xGdh7DKNNHHZ9PPZ6LJPVFrDwC88pEJmLNjJpQVa7gRUwtF2ynv5Qb4CurKzLMNaaQQGnPV5"
+    }
+  ],
+  "steps": [
+    {
+      "id": "m1:create",
+      "kind": "create",
+      "actor": "2CVSFWBM9N8yemuVnx5BdrvtbE8Jmj3mFPf9KxUzJQNG",
+      "at": "2026-12-09T11:20:24.000Z",
+      "signatures": [
+        "21rfGLHFHZycVcgfSyDc43qTPt1ceKL8TYhVxjRfpXRaLPW35PmyxfqQwfqnHWQ8re42xmc6BB5AxF8MMYZZDWV1"
+      ],
+      "solscan": [
+        "https://solscan.io/tx/21rfGLHFHZycVcgfSyDc43qTPt1ceKL8TYhVxjRfpXRaLPW35PmyxfqQwfqnHWQ8re42xmc6BB5AxF8MMYZZDWV1?cluster=devnet"
+      ]
+    },
+    {
+      "id": "m1:setup-propose",
+      "kind": "setup-propose",
+      "actor": "2CVSFWBM9N8yemuVnx5BdrvtbE8Jmj3mFPf9KxUzJQNG",
+      "at": "2026-12-09T11:20:28.000Z",
+      "signatures": [
+        "2cHun9pkNhPsfg5Y7Cwc4W4sGqUZnRiZK4gjTyJgVD4eZip8GPZJRgWseWhrhmb3kkzU6Nm3YjFJGsEthoJj6MSC"
+      ],
+      "solscan": [
+        "https://solscan.io/tx/2cHun9pkNhPsfg5Y7Cwc4W4sGqUZnRiZK4gjTyJgVD4eZip8GPZJRgWseWhrhmb3kkzU6Nm3YjFJGsEthoJj6MSC?cluster=devnet"
+      ]
+    },
+    {
+      "id": "m1:setup-approve:ana",
+      "kind": "setup-approve",
+      "actor": "Ae6Cswgr7P4cudwUF56xYUDT4PvAEy3XQxeUzCqDfY48",
+      "at": "2026-12-09T11:20:32.000Z",
+      "signatures": [
+        "7wV2sfcWawWXbw2H4wgL6VKQCkjAkKfb9tCPAAzvEY2uG76chizYYckfEToVD26ViPvmeeVWhzNRpaJTYQRVaVB"
+      ],
+      "solscan": [
+        "https://solscan.io/tx/7wV2sfcWawWXbw2H4wgL6VKQCkjAkKfb9tCPAAzvEY2uG76chizYYckfEToVD26ViPvmeeVWhzNRpaJTYQRVaVB?cluster=devnet"
+      ]
+    },
+    {
+      "id": "m1:setup-execute",
+      "kind": "setup-execute",
+      "actor": "2CVSFWBM9N8yemuVnx5BdrvtbE8Jmj3mFPf9KxUzJQNG",
+      "at": "2026-12-09T11:20:40.000Z",
+      "signatures": [
+        "31zKXfEsfAvewrrftRARcZAvYKYZXcaY4hPYfrNBE1WpEpYzTcLGoLDn4wTGRSS789EUJ1vUogFR3onUYP8YiRNi"
+      ],
+      "solscan": [
+        "https://solscan.io/tx/31zKXfEsfAvewrrftRARcZAvYKYZXcaY4hPYfrNBE1WpEpYzTcLGoLDn4wTGRSS789EUJ1vUogFR3onUYP8YiRNi?cluster=devnet"
+      ]
+    },
+    {
+      "id": "m1:pay:operator",
+      "kind": "pay",
+      "actor": "2CVSFWBM9N8yemuVnx5BdrvtbE8Jmj3mFPf9KxUzJQNG",
+      "at": "2026-12-09T11:21:02.000Z",
+      "signatures": [
+        "2H415JBZVPEYdHZKivGKDjMvCKfGjV67wfgTTMevuMNRi9SVT7prwTivSMbfWYHPwp8ZQ7D5WeUgK9zjrRScsYGi"
+      ],
+      "solscan": [
+        "https://solscan.io/tx/2H415JBZVPEYdHZKivGKDjMvCKfGjV67wfgTTMevuMNRi9SVT7prwTivSMbfWYHPwp8ZQ7D5WeUgK9zjrRScsYGi?cluster=devnet"
+      ]
+    },
+    {
+      "id": "m1:record:operator",
+      "kind": "record",
+      "actor": "2CVSFWBM9N8yemuVnx5BdrvtbE8Jmj3mFPf9KxUzJQNG",
+      "at": "2026-12-09T11:21:12.000Z",
+      "signatures": [],
+      "solscan": []
+    },
+    {
+      "id": "m1:pay:ana",
+      "kind": "pay",
+      "actor": "Ae6Cswgr7P4cudwUF56xYUDT4PvAEy3XQxeUzCqDfY48",
+      "at": "2026-12-09T11:21:27.000Z",
+      "signatures": [
+        "2AZVaNXQAnoUAYRd9DYtFUyi3hN7R2PTxY5ahc6WV8QcszcyxvZwcjkW8J7yELd3n9ZuTMHQEkz5B1KNzGhNJw6H"
+      ],
+      "solscan": [
+        "https://solscan.io/tx/2AZVaNXQAnoUAYRd9DYtFUyi3hN7R2PTxY5ahc6WV8QcszcyxvZwcjkW8J7yELd3n9ZuTMHQEkz5B1KNzGhNJw6H?cluster=devnet"
+      ]
+    },
+    {
+      "id": "m1:record:ana",
+      "kind": "record",
+      "actor": "Ae6Cswgr7P4cudwUF56xYUDT4PvAEy3XQxeUzCqDfY48",
+      "at": "2026-12-09T11:21:31.000Z",
+      "signatures": [],
+      "solscan": []
+    },
+    {
+      "id": "m1:buy-propose:1",
+      "kind": "buy-propose",
+      "actor": "Ae6Cswgr7P4cudwUF56xYUDT4PvAEy3XQxeUzCqDfY48",
+      "at": "2026-12-09T11:21:38.000Z",
+      "signatures": [
+        "4NK3ubJVYz8cVD1kGCNZPtrLndir76tdazBHDBCeABhaapgVBJNuWdfvo2rrnhBkQBoqMMwMaZepvTWuccQ8MFJD"
+      ],
+      "solscan": [
+        "https://solscan.io/tx/4NK3ubJVYz8cVD1kGCNZPtrLndir76tdazBHDBCeABhaapgVBJNuWdfvo2rrnhBkQBoqMMwMaZepvTWuccQ8MFJD?cluster=devnet"
+      ]
+    },
+    {
+      "id": "m1:buy-attach:1",
+      "kind": "buy-attach",
+      "actor": "Ae6Cswgr7P4cudwUF56xYUDT4PvAEy3XQxeUzCqDfY48",
+      "at": "2026-12-09T11:21:42.000Z",
+      "signatures": [],
+      "solscan": []
+    },
+    {
+      "id": "m1:buy-approve:1:operator",
+      "kind": "buy-approve",
+      "actor": "2CVSFWBM9N8yemuVnx5BdrvtbE8Jmj3mFPf9KxUzJQNG",
+      "at": "2026-12-09T11:21:45.000Z",
+      "signatures": [
+        "5ttG9ycqjtKQfyzbL4NNwArWVE43CWsMiryZs93XBywxKYqNEk2w34L9v4dbgqk8pn1AHYr5hLA3rKdq4vxf2Juy"
+      ],
+      "solscan": [
+        "https://solscan.io/tx/5ttG9ycqjtKQfyzbL4NNwArWVE43CWsMiryZs93XBywxKYqNEk2w34L9v4dbgqk8pn1AHYr5hLA3rKdq4vxf2Juy?cluster=devnet"
+      ]
+    },
+    {
+      "id": "m1:buy-complete:1",
+      "kind": "buy-complete",
+      "actor": "2CVSFWBM9N8yemuVnx5BdrvtbE8Jmj3mFPf9KxUzJQNG",
+      "at": "2026-12-09T11:22:15.000Z",
+      "signatures": [
+        "5hdNDgF4gxedqtFzmdawejbS4Cj7xtdAWdfieHMZB53tvH66UULYb7VCKbiz95SMBgunfZK3URkCKPr4VEzajx4P"
+      ],
+      "solscan": [
+        "https://solscan.io/tx/5hdNDgF4gxedqtFzmdawejbS4Cj7xtdAWdfieHMZB53tvH66UULYb7VCKbiz95SMBgunfZK3URkCKPr4VEzajx4P?cluster=devnet"
+      ]
+    }
+  ],
+  "updatedAt": "2026-12-09T11:22:15.705Z"
+}

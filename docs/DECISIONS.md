@@ -39,7 +39,7 @@ Where: `src/lib/club/invite.ts`.
 Context: xStocks and Jupiter don't exist on devnet.
 Decision: dealer-minted devnet mirrors (tSPYx…) priced by the mainnet asset's CoinGecko price, labelled "test mirror".
 Rejected: mainnet for the demo (real money; Gloam/xStocks interface setup costs); a mainnet fork (Rings indexer/prover don't follow forks).
-Where: `src/lib/dealer/inventory.ts`.
+Where: `src/lib/dealer/inventory.ts`. 9 Dec: four more, tNVDAx, tTSLAx, tAAPLx, tQQQx (`npm run mirror:add`): classic SPL Token mints at the dealer's seed-derived addresses (`mirror-<symbol>`), dealer as mint authority, 8 decimals like the mainnet xStocks (Token-2022 there); each added only after its mainnet mint, CoinGecko coin id and a fresh CoinGecko price were checked. tSPYx stays first: the demo seed buys the first mirror.
 
 ## D7: Atomic settlement replaces dealer-first for buys (7 Dec 2026)
 Context: T9 (v1, dealer pays), T9 check C and T9b (v0, member pays) passed on devnet: the club's approved payment and the dealer's private delivery land in one transaction or not at all, and the member can't lift the delivery out. The owner's Solflare run of `/dev/wallet-signing` (W1): with another signature already present the wallet hands the message back unchanged; as the only signer it changes it. v1 can't go through web3.js 1.99 or the wallet adapter.

@@ -139,17 +139,26 @@ export interface SolChange {
 
 export interface SolReport {
   readonly verdict: PrivacyVerdict;
+  /** Record accounts Rings created: one per spent note. */
   readonly notesSpent: number;
+  /** Rings' fee transfers: one per private leg (transact), however many notes it spends. */
+  readonly legs?: number;
+  /** Facts worth reading that aren't failures (a leg that spent several notes). */
+  readonly notes?: readonly string[];
   readonly changes: readonly SolChange[];
   readonly problems: readonly string[];
 }
 
 /**
  * Explains every public SOL balance change of a private leg. Allowed, because they don't depend
- * on the trade: the network fee (fee payer), Rings' fee per spent note (`feePerNote`, from the
- * leg's payer to the tree), the tree itself and the record account Rings creates per spent note
- * (all the same size). Anything else, or a fee that isn't the schedule's, is flagged: it could
- * vary with the trade.
+ * on the trade's token or amount: the network fee (fee payer), Rings' fee (`feePerNote`, the
+ * tree's `feePerNullifier`, from each leg's payer to the tree), the tree itself and the record
+ * account Rings creates per spent note (all the same size). Anything else, or a fee that isn't
+ * the schedule's, is flagged: it could vary with the trade.
+ * Measured 9 Dec (mirror buy `5hdNDgF4…`): the fee is charged once per leg, not per note; a vault
+ * leg that spent two notes paid 5,000 once and made two records. So records ≥ legs, and more
+ * records than legs is reported as a note (the note count is public and can loosely track a
+ * payment's size), not a failure.
  */
 export function solChanges(input: SolInput): SolReport {
   const { accounts, pre, post } = input;
@@ -161,13 +170,13 @@ export function solChanges(input: SolInput): SolReport {
   const add = (a: string, v: bigint) => expected.set(a, (expected.get(a) ?? 0n) + v);
   add(input.feePayer, -input.fee);
   const ringsFeePayers = new Set<string>();
-  let notesSpent = 0;
+  let legs = 0;
   for (const m of input.moves) {
     if (m.kind !== "transfer") continue;
     if (m.destination === input.tree && m.lamports === input.feePerNote) {
       add(m.source, -m.lamports);
       ringsFeePayers.add(m.source);
-      notesSpent += 1;
+      legs += 1;
     } else {
       problems.push(`public transfer of ${m.lamports} lamports from ${m.source} to ${m.destination} is not Rings' fee per note (${input.feePerNote})`);
     }
@@ -194,7 +203,8 @@ export function solChanges(input: SolInput): SolReport {
     }
     changes.push({ account, change: change.toString(), role, fixed });
   });
-  if (records.size !== notesSpent) problems.push(`${records.size} record accounts for ${notesSpent} notes spent`);
+  if (records.size < legs) problems.push(`${records.size} record accounts for ${legs} private legs (each leg spends at least one note)`);
   if (recordAmounts.size > 1) problems.push(`record accounts funded with different amounts: ${[...recordAmounts].join(", ")}`);
-  return { verdict: problems.length === 0 ? "PASS" : "FAIL", notesSpent, changes, problems };
+  const notes = records.size > legs ? [`${records.size} notes spent in ${legs} private legs: a leg spent more than one note (fee once per leg, one record per note); the note count is public`] : [];
+  return { verdict: problems.length === 0 ? "PASS" : "FAIL", notesSpent: records.size, legs, notes, changes, problems };
 }

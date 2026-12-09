@@ -1,7 +1,8 @@
 // Records the devnet club run (docs/LIVE_RUN.md) as evidence/g1-devnet-club-run.json.
 //   npm run record:run -- create=<sig> setup-propose=<sig> [setup-approve=<sig>] setup-execute=<sig> \
 //     [topup=<sig> ...] contribute=<sig> contribute=<sig> buy-propose=<sig> [buy-propose=<sig>] \
-//     [buy-approve=<sig> ...] [table-create=<sig>] settle=<sig> [--mint <asset mint>]
+//     [buy-approve=<sig> ...] [table-create=<sig>] settle=<sig> [--mint <asset mint>] [--out <file>]
+// (--out: another evidence file, for a run other than live run 3; default as above.)
 // (dealer-first fallback: deliver=<sig> pay-execute=<sig> in place of settle.)
 // Every signature is checked on chain. Each contribution and the settlement go through A09
 // (scripts/verify-privacy.ts). The settlement's size, compute and lookup table are read too:
@@ -16,11 +17,16 @@ import { SYSTEM_PROGRAM, chainFromEnv, explorer as explorerOn, feePerNote as rea
 import { PRIVATE_LEGS, RUN_STEPS, parseRunArgs, runVerdict, tableCheck, type OnChain, type PrivacyVerdict, type RunEntry, type SolReport, type TableRead } from "./lib/runRecord";
 
 const WSOL = "So11111111111111111111111111111111111111112";
-const OUT = "evidence/g1-devnet-club-run.json";
-
 const { network, rpcUrl } = chainFromEnv();
 
-const argv = process.argv.slice(2);
+const allArgs = process.argv.slice(2);
+const outAt = allArgs.indexOf("--out");
+const OUT = outAt >= 0 ? allArgs[outAt + 1] : "evidence/g1-devnet-club-run.json";
+if (OUT === undefined || !OUT.startsWith("evidence/") || !OUT.endsWith(".json")) {
+  console.error("--out needs a file under evidence/ ending in .json");
+  process.exit(2);
+}
+const argv = outAt >= 0 ? allArgs.filter((_, i) => i !== outAt && i !== outAt + 1) : allArgs;
 const mintAt = argv.indexOf("--mint");
 const extraMint = mintAt >= 0 ? argv[mintAt + 1] : undefined;
 const stepArgs = mintAt >= 0 ? argv.filter((_, i) => i !== mintAt && i !== mintAt + 1) : argv;
@@ -110,6 +116,7 @@ for (const entry of parsed.entries) {
   console.log(`${entry.step}: ${chain.kind}${a09 === undefined ? "" : `, A09 ${a09}`}${publicSol === undefined ? "" : `, public SOL ${publicSol.verdict}`}`);
   for (const c of publicSol?.changes ?? []) console.log(`  ${c.account}: ${c.change} lamports (${c.role}${c.fixed ? "" : ", COULD VARY WITH THE TRADE"})`);
   for (const p of publicSol?.problems ?? []) console.log(`  ! ${p}`);
+  for (const n of publicSol?.notes ?? []) console.log(`  note: ${n}`);
 }
 /** Every record account Rings created in the run got the same amount (it doesn't scale with the trade). */
 const recordAmounts = new Set(steps.flatMap((s) => (s.publicSol?.changes ?? []).filter((c) => c.role === "rings record").map((c) => c.change)));

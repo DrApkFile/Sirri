@@ -19,7 +19,7 @@ import { isRedemption, type RedemptionEntry } from "@/core/shares";
 import { chatKey, openMessage, sealMessage } from "@/lib/club/chat";
 import { openChatSession, readChat, sendChat } from "@/lib/club/chatClient";
 import { sendListing } from "@/lib/community/listClient";
-import { TEST_MIRRORS } from "@/lib/dealer/inventory";
+import { TEST_MIRRORS, type MirrorAsset } from "@/lib/dealer/inventory";
 import { NETWORK } from "@/lib/network";
 import { BUY_USD, thresholdOf, type ClubPlan, type Step, type WalletName } from "./plan";
 import type { KeyWallet } from "./browserShim";
@@ -31,6 +31,8 @@ export interface RunCtx {
   readonly save: () => void;
   readonly wallets: Readonly<Record<WalletName, KeyWallet>>;
   readonly log: (line: string) => void;
+  /** What the club's buys buy; the demo seed leaves it out and buys the first mirror (tSPYx). */
+  readonly buyAsset?: MirrorAsset;
 }
 
 /** Stops the run: a human must look before anything else is sent (an unknown private payment, say). */
@@ -197,10 +199,11 @@ async function buyPropose(ctx: RunCtx, plan: ClubPlan, step: Step, w: KeyWallet)
   const club = storedClub(ctx, plan);
   const connection = conn(ctx);
   if (n.index !== undefined && (await proposalStatus(connection, msPda(club), BigInt(n.index))) !== "missing") return [];
-  if (BUY_ASSET === undefined) throw new Error("the dealer sells nothing");
+  const asset = ctx.buyAsset ?? BUY_ASSET;
+  if (asset === undefined) throw new Error("the dealer sells nothing");
   // As on the Buy screen: the club is read first, then the price, then the vote is built and sent.
   const snap = await loadSnapshot(club, club.seed, ctx.log);
-  const offer = await requestQuote(club.multisig, BUY_ASSET.devnetMint, BUY_USD, [club.seed]);
+  const offer = await requestQuote(club.multisig, asset.devnetMint, BUY_USD, [club.seed]);
   if (!offer.ok) throw new Error(`${plan.name}: no price (${offer.code}: ${offer.detail})`);
   const built = await buildBuyProposal(connection, snap.client, snap.view, msPda(club), w.keypair.publicKey, offer.value);
   n.index = built.transactionIndex.toString();

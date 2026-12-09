@@ -117,7 +117,7 @@ describe("record-run public SOL changes (live run 3's settlement)", () => {
   });
   it("explains every change by fixed fees: the member's network fee, 5,000 per note from the vault and the dealer", () => {
     const r = solChanges(settlement());
-    expect(r).toMatchObject({ verdict: "PASS", notesSpent: 2, problems: [] });
+    expect(r).toMatchObject({ verdict: "PASS", notesSpent: 2, legs: 2, notes: [], problems: [] });
     expect(Object.fromEntries(r.changes.map((c) => [c.account, c.role]))).toEqual({
       [MEMBER]: "network fee",
       [DEALER]: "rings fee",
@@ -137,6 +137,25 @@ describe("record-run public SOL changes (live run 3's settlement)", () => {
     const r = solChanges(settlement(4_407_900n, [{ kind: "transfer", source: VAULT, destination: DEALER, lamports: 1n }]));
     expect(r.verdict).toBe("FAIL");
     expect(r.problems.join("|")).toMatch(/not Rings' fee per note/);
+  });
+  it("passes a leg that spent two notes: one fee, two records (mirror buy 5hdNDgF4…, 9 Dec), and says so", () => {
+    const R3 = "3xR9tCvgTkhneQStSfgmgtbJamYbHAYdDR2nBn2EJVYL";
+    const base = settlement();
+    const r = solChanges({
+      ...base,
+      accounts: [...base.accounts, R3],
+      pre: [...base.pre, 0n],
+      post: [...base.post.slice(0, 3), (base.post[3] as bigint) - 357_925n, ...base.post.slice(4), 357_925n],
+      moves: [...base.moves, { kind: "assign", account: R3, owner: RINGS }],
+    });
+    expect(r).toMatchObject({ verdict: "PASS", notesSpent: 3, legs: 2, problems: [] });
+    expect(r.notes?.join("|")).toMatch(/3 notes spent in 2 private legs/);
+  });
+  it("flags fewer records than legs (a leg always spends a note)", () => {
+    const base = settlement();
+    const r = solChanges({ ...base, moves: base.moves.filter((m) => !(m.kind === "assign" && m.account === R2)) });
+    expect(r.verdict).toBe("FAIL");
+    expect(r.problems.join("|")).toMatch(/1 record accounts for 2 private legs/);
   });
   it("is UNKNOWN, never PASS, when balances don't line up", () => {
     expect(solChanges({ ...settlement(), post: [] }).verdict).toBe("UNKNOWN");

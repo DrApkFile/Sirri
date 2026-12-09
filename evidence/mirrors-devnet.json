@@ -1,0 +1,81 @@
+{
+  "mirrors": {
+    "tNVDAx": {
+      "devnetMint": "54mq8qRAAH5D8U4uvmjhyzQDSkYKzRsdCmcyqKqHwKAc",
+      "signatures": {
+        "createAndMint": "2zUKE4HTPd7sV24WyLeBDhc4aPEcGYuYb7AY1ajoG8MonEHarx6wekXumaaKsGPFeev31D7UKEK2gkxybmKstt7h",
+        "deposit": "66vbQxe9Fbz45kw9FkLesBCSZQgzk54qxeKKZvtqRi8DAhDNCZ4T6LMx3TAiAFxW6H1tcyDUJZZJTfGJLhQdw7Ri"
+      },
+      "mainnetMint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+      "coingeckoCheck": {
+        "at": "2026-12-09T11:10:13.417Z",
+        "ok": true,
+        "usd": 129.04,
+        "priceUpdatedAt": "2026-12-09T11:09:41.000Z",
+        "coingeckoName": "NVIDIA xStock",
+        "coingeckoId": "nvidia-xstock",
+        "mainnetDecimals": 8,
+        "mainnetProgram": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+      }
+    },
+    "tTSLAx": {
+      "devnetMint": "Fe7mkxi1YJviXdCVNyYECnjP6EnAgsf8YUvehRGewSx4",
+      "signatures": {
+        "createAndMint": "5UdujduQDxr8Ta9JHA3D2g4zpWWDNRicE53bswSPYuGVKAe1pidgs9iEEEeamnc4VGB9UZbjoCwYRtknTwXezfvy",
+        "deposit": "XX3HsnbFeDmUuyrrDDFEozfYBK53ZQwVR8rx6LiY1EiKd9oj8tsVedo7okogJg2W86cymXQYz7qNxYnVbtQNmk4"
+      },
+      "mainnetMint": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+      "coingeckoCheck": {
+        "at": "2026-12-09T11:10:25.078Z",
+        "ok": true,
+        "usd": 357.76,
+        "priceUpdatedAt": "2026-12-09T11:10:10.000Z",
+        "coingeckoName": "Tesla xStock",
+        "coingeckoId": "tesla-xstock",
+        "mainnetDecimals": 8,
+        "mainnetProgram": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+      }
+    },
+    "tAAPLx": {
+      "devnetMint": "4iebAj9aeZWYtfdsFQbnBFX4wBdWGL5GzAuDCujPwFJu",
+      "signatures": {
+        "createAndMint": "2j8oQmn3tn7mXBEZZv9XmmccHymR9q7zvG4QUwtwByP1pwNhH8rsxhaNF4DyzXE3PB5ToLQ3HxQwZkJQq69mJoq5",
+        "deposit": "3h5AU48rTzNL3q4zaiPeLvYrFTcDbMprEZfdg9thTjJ135g361zDCWkMRj7zzLVtvcraQC9qU2myPRdKMq7zsowq"
+      },
+      "mainnetMint": "XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp",
+      "coingeckoCheck": {
+        "at": "2026-12-09T11:10:36.804Z",
+        "ok": true,
+        "usd": 353.55,
+        "priceUpdatedAt": "2026-12-09T11:10:10.000Z",
+        "coingeckoName": "Apple xStock",
+        "coingeckoId": "apple-xstock",
+        "mainnetDecimals": 8,
+        "mainnetProgram": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+      }
+    },
+    "tQQQx": {
+      "devnetMint": "AtqaPf1WRSyRaR3wzS5h2tznGjR9MmFwdR5cubKGfBE7",
+      "signatures": {
+        "createAndMint": "3ueg26YHfqDN2U6XEg7rmtyaEL8RwdopbzYW9eRx4vFcvkoZk7pZk6Y1aHL2qgaWLNp5svT4mHMC5ybc8w7Ci2mS",
+        "deposit": "44Qxeb73yK5uYnWi3hz7oSZL7Esd9ZEBTKrdN3HWtMxQFPVoYQACJansm2basDPAb5JAgirpxjfSgEMfGTwmmVCt"
+      },
+      "mainnetMint": "Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ",
+      "coingeckoCheck": {
+        "at": "2026-12-09T11:10:48.147Z",
+        "ok": true,
+        "usd": 644.25,
+        "priceUpdatedAt": "2026-12-09T11:10:26.000Z",
+        "coingeckoName": "Nasdaq xStock",
+        "coingeckoId": "nasdaq-xstock",
+        "mainnetDecimals": 8,
+        "mainnetProgram": "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb"
+      }
+    }
+  },
+  "test": "mirrors-devnet",
+  "class": "real (devnet)",
+  "network": "devnet",
+  "dealer": "H1GBciCKUpcA2qM92wHDaFLvtAqU2Fov3EuXNeCJqyLz",
+  "updatedAt": "2026-12-09T11:10:58.354Z"
+}
