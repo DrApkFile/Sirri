@@ -70,6 +70,8 @@ export interface ChainFacts {
   readonly activeDays7: number | null;
   /** Buys the dealer priced for this club whose vote was carried out on chain. */
   readonly buysCompleted: number | null;
+  /** Its members on chain include Sirri's demo operator (src/lib/demo/operator.ts); null if unread. */
+  readonly demo: boolean | null;
 }
 
 export interface ClubRow {
@@ -80,11 +82,14 @@ export interface ClubRow {
   readonly age: string;
   readonly votes: string;
   readonly holdings: "Private";
+  /** Only true when read from chain; unread counts as not a demo. */
+  readonly demo: boolean;
 }
 
 export interface ActivityItem {
   readonly name: string;
   readonly when: string;
+  readonly demo: boolean;
 }
 
 const DASH = "—";
@@ -120,18 +125,25 @@ export function clubRows(listed: readonly Listed[], facts: ReadonlyMap<string, C
         age: age(f?.createdAtSec ?? null, nowSec),
         votes: count(f?.votes ?? null),
         holdings: "Private",
+        demo: f?.demo === true,
       };
     });
 }
 
 /** Latest activity across listed clubs: a name and a time, never what happened inside. */
-export function activityFeed(listed: readonly Listed[], recent: ReadonlyMap<string, readonly number[]>, nowSec: number, limit = 12): ActivityItem[] {
-  const items: { name: string; at: number }[] = [];
-  for (const l of listed) for (const at of recent.get(l.multisig) ?? []) items.push({ name: l.name, at });
+export function activityFeed(
+  listed: readonly Listed[],
+  recent: ReadonlyMap<string, readonly number[]>,
+  nowSec: number,
+  limit = 12,
+  facts: ReadonlyMap<string, ChainFacts> = new Map(),
+): ActivityItem[] {
+  const items: { name: string; at: number; demo: boolean }[] = [];
+  for (const l of listed) for (const at of recent.get(l.multisig) ?? []) items.push({ name: l.name, at, demo: facts.get(l.multisig)?.demo === true });
   return items
     .sort((a, b) => b.at - a.at)
     .slice(0, limit)
-    .map((i) => ({ name: i.name, when: ago(i.at, nowSec) }));
+    .map((i) => ({ name: i.name, when: ago(i.at, nowSec), demo: i.demo }));
 }
 
 /** Themes of listed clubs, most clubs first. */
@@ -155,6 +167,7 @@ export interface ActiveRow {
   readonly buys: string;
   readonly activeDays: string;
   readonly age: string;
+  readonly demo: boolean;
 }
 
 /** Distinct UTC days in the 7 days up to `nowSec` that have at least one of `times`. */
@@ -199,6 +212,7 @@ export function activeRanking(listed: readonly Listed[], facts: ReadonlyMap<stri
         buys: count(x?.buysCompleted ?? null),
         activeDays: days === null ? DASH : `${days} of 7`,
         age: age(x?.createdAtSec ?? null, nowSec),
+        demo: x?.demo === true,
       };
     });
 }

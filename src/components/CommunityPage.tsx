@@ -7,6 +7,7 @@ import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { apiFetch } from "@/lib/club/apiFetch";
 import { holdersPath, parseHolders, type Holder } from "@/lib/coingecko/market";
 import { CATEGORIES_PATH, DEFAULT_THEMES, trendingCategories, type Category } from "@/lib/coingecko/themes";
+import { DemoTag } from "@/components/DemoTag";
 import { ACTIVE_LINE, type ActiveRow, type ActivityItem, type ClubRow, type LiveCounts } from "@/lib/community/listing";
 import { TEST_MIRRORS } from "@/lib/dealer/inventory";
 
@@ -126,6 +127,7 @@ export function CommunityPage() {
                 <tr key={c.multisig}>
                   <td>
                     {c.rank}. {c.name}
+                    {c.demo ? <DemoTag /> : null}
                     <br />
                     <span className="muted">{themeName(c.theme)}</span>
                   </td>
@@ -162,6 +164,7 @@ export function CommunityPage() {
                 <tr key={c.multisig}>
                   <td>
                     {c.name}
+                    {c.demo ? <DemoTag /> : null}
                     <br />
                     <span className="muted">{themeName(c.theme)}</span>
                   </td>
@@ -183,7 +186,8 @@ export function CommunityPage() {
           <ul>
             {listing.activity.map((a, i) => (
               <li key={`${a.name}-${i}`}>
-                {a.name} <span className="muted">· {a.when}</span>
+                {a.name}
+                {a.demo ? <DemoTag /> : null} <span className="muted">· {a.when}</span>
               </li>
             ))}
           </ul>

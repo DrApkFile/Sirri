@@ -6,6 +6,7 @@ import * as multisig from "@sqds/multisig";
 import { Connection, PublicKey } from "@solana/web3.js";
 import { readServerEnv } from "@/config/env";
 import { activeDaysIn7, type ChainFacts, type Listed } from "./listing";
+import { isDemoClub } from "@/lib/demo/operator";
 
 const PAGE = 1000;
 const CACHE_MS = 60_000;
@@ -71,6 +72,7 @@ async function factsOf(connection: Connection, address: string, buyIndices: read
       // Within one page of history: a club with over 1,000 transactions in a week counts only those.
       activeDays7: sigs === undefined ? null : activeDaysIn7(times, Math.floor(Date.now() / 1000)),
       buysCompleted: executed === null ? null : executed.size,
+      demo: ms === undefined ? null : isDemoClub(ms.members.map((m) => m.key.toBase58())),
     },
     recent: times.slice(0, 3),
     executed,

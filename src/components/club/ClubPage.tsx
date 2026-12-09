@@ -22,6 +22,9 @@ import { ClubSettings } from "./ClubSettings";
 import { HomeTab, type ClubAction } from "./HomeTab";
 import { MembersTab } from "./MembersTab";
 import { CashOutFlow } from "./CashOutFlow";
+import { DemoTag } from "@/components/DemoTag";
+import { readIsDemo } from "@/lib/club/demoCheck";
+import { browserConnection } from "@/lib/solana/browser";
 
 const SHEET_TITLE: Record<ClubAction, string> = { add: "Add money", buy: "Buy for the club", cashout: "Cash out" };
 
@@ -34,6 +37,17 @@ export function ClubPage({ club, seed, snap, readAt, refreshError, reload, pulse
   const [busy, setBusy] = useState(false);
   const [unreadChat, setUnreadChat] = useState(0);
   const [openVotes, setOpenVotes] = useState<string[]>([]);
+  const [demo, setDemo] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void readIsDemo(browserConnection(window.location.origin), club.multisig).then((d) => {
+      if (!cancelled) setDemo(d === true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [club.multisig]);
 
   useEffect(() => {
     let cancelled = false;
@@ -75,7 +89,10 @@ export function ClubPage({ club, seed, snap, readAt, refreshError, reload, pulse
   return (
     <LocalCurrencyProvider>
       <div className="club-head">
-        <h1>{club.name}</h1>
+        <div>
+          <h1>{club.name}</h1>
+          {demo ? <DemoTag /> : null}
+        </div>
         <ClubSettings />
       </div>
       <ClubTabs tab={tab} onChange={setTab} badges={{ votes: unseenVotes, chat: unreadChat }} />

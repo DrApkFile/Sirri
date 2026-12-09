@@ -252,3 +252,5 @@ fieldset.choices { border: 0; padding: 0; margin: 8px 0; min-width: 0; }
   .step:not(.now) span:last-child { display: none; }
   .step:not(.now) { padding: 4px; }
 }
+.demo-tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 9999px; background: #ece9f7; color: var(--brand); font-size: 12px; font-weight: 600; line-height: 18px; vertical-align: middle; white-space: nowrap; }
+.club-head .demo-tag { margin: 0 0 4px; }

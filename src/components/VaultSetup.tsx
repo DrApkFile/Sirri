@@ -3,12 +3,14 @@
 // Until it does, nobody can pay the club privately and the dealer refuses (VAULT_NOT_REGISTERED).
 // Shows where setup stands on chain and offers only the next step for this wallet.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PublicKey } from "@solana/web3.js";
 import { useWallet } from "@solana/wallet-adapter-react";
 import type { StoredClub } from "@/lib/club/store";
 import type { SetupState } from "@/lib/club/setup";
-import { browserConnection, signAndSend, type SendOutcome } from "@/lib/solana/browser";
-import { NETWORK, solscanTx } from "@/lib/network";
+import { clubContext, runSetupStep } from "@/lib/club/setupSteps";
+
+export { runSetupStep };
+import type { SendOutcome } from "@/lib/solana/browser";
+import { solscanTx } from "@/lib/network";
 
 /** How often the card re-reads setup while it is showing, so one member sees another's step. */
 const POLL_MS = 5_000;
@@ -156,42 +158,10 @@ function SetupStep({ state, me, onAct }: { state: SetupState; me: string | undef
   }
 }
 
-async function clubContext(club: StoredClub, seed: Uint8Array) {
-  const rings = await import("@/lib/rings/vault");
-  const connection = browserConnection(window.location.origin);
-  const client = await rings.browserRingsClient(window.location.origin, NETWORK);
-  const view = await rings.vaultView(client, club.vault, seed);
-  return { connection, client, view, multisigPda: new PublicKey(club.multisig), vaultPda: new PublicKey(club.vault) };
-}
-
 async function loadSetup(club: StoredClub, seed: Uint8Array): Promise<SetupState> {
   const setup = await import("@/lib/club/setup");
   const ctx = await clubContext(club, seed);
   return setup.readSetup(ctx.connection, ctx.client, ctx.view, ctx.multisigPda);
-}
-
-/** One wallet transaction for this member's next setup step. Shared with the create form. */
-export async function runSetupStep(
-  step: "propose" | "approve" | "execute",
-  club: StoredClub,
-  seed: Uint8Array,
-  member: PublicKey,
-  signTransaction: Parameters<typeof signAndSend>[3],
-): Promise<SendOutcome> {
-  const setup = await import("@/lib/club/setup");
-  const squads = await import("@/lib/squads/instructions");
-  const ctx = await clubContext(club, seed);
-  if (step === "approve") return signAndSend(ctx.connection, member, [squads.buildApprove(ctx.multisigPda, setup.SETUP_INDEX, member)], signTransaction);
-  if (step === "propose") {
-    const inner = await setup.expectedRegistration(ctx.client, ctx.view);
-    if (inner === "registered") throw new Error("The club's private account is already set up.");
-    const ixs = await setup.proposeRegistration(ctx.connection, ctx.multisigPda, ctx.vaultPda, member, inner);
-    return signAndSend(ctx.connection, member, ixs, signTransaction);
-  }
-  const exec = await squads.buildExecute(ctx.connection, ctx.multisigPda, setup.SETUP_INDEX, member);
-  if (exec.lookupTableAccounts.length > 0) throw new Error("The setup vote isn't the one Sirri builds, so it wasn't run.");
-  const topUp = (await ctx.connection.getBalance(ctx.vaultPda, "confirmed")) < setup.VAULT_SETUP_LAMPORTS ? [setup.fundVault(member, ctx.vaultPda)] : [];
-  return signAndSend(ctx.connection, member, [...topUp, ...exec.instructions], signTransaction);
 }
 
 export function outcomeText(sent: SendOutcome): string {

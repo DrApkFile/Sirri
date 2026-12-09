@@ -19,7 +19,7 @@ export async function GET(): Promise<Response> {
     return Response.json({
       clubs: clubRows(listed, chain.facts, now),
       active: activeRanking(listed, chain.facts, now),
-      activity: activityFeed(listed, chain.recent, now),
+      activity: activityFeed(listed, chain.recent, now, 12, chain.facts),
       themes: clubThemes(listed),
       counts: liveCounts(known, priced, chain.facts, chain.executedBuys, now),
     });

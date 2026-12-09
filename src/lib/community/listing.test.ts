@@ -64,12 +64,12 @@ describe("/community page rows", () => {
     { multisig: "A", name: "Lagos Five", theme: "xstocks-ecosystem", listedAtSec: NOW - 100 },
     { multisig: "B", name: "Accra Bulls", theme: "solana-ecosystem", listedAtSec: NOW - 10 },
   ];
-  const facts = new Map<string, ChainFacts>([["A", { members: 3, votes: 7, createdAtSec: NOW - 3 * 86_400, lastActiveSec: NOW - 120, activeDays7: 2, buysCompleted: 1 }]]);
+  const facts = new Map<string, ChainFacts>([["A", { members: 3, votes: 7, createdAtSec: NOW - 3 * 86_400, lastActiveSec: NOW - 120, activeDays7: 2, buysCompleted: 1, demo: true }]]);
 
   it("never carries a holdings figure: holdings are always Private", () => {
     const rows = clubRows(listed, facts, NOW);
     for (const r of rows) {
-      expect(Object.keys(r).sort()).toEqual(["age", "holdings", "members", "multisig", "name", "theme", "votes"]);
+      expect(Object.keys(r).sort()).toEqual(["age", "demo", "holdings", "members", "multisig", "name", "theme", "votes"]);
       expect(r.holdings).toBe("Private");
     }
     expect(JSON.stringify(rows)).not.toMatch(/\$|usd|value|nav|units|amount|return/i);
@@ -83,10 +83,17 @@ describe("/community page rows", () => {
   it("the activity feed has a club name and a time only", () => {
     const feed = activityFeed(listed, new Map([["A", [NOW - 120, NOW - 7200]], ["B", [NOW - 30]]]), NOW);
     expect(feed).toEqual([
-      { name: "Accra Bulls", when: "just now" },
-      { name: "Lagos Five", when: "2 min ago" },
-      { name: "Lagos Five", when: "2 h ago" },
+      { name: "Accra Bulls", when: "just now", demo: false },
+      { name: "Lagos Five", when: "2 min ago", demo: false },
+      { name: "Lagos Five", when: "2 h ago", demo: false },
     ]);
+  });
+  it("labels a club a demo only when the chain says its members include Sirri's operator", () => {
+    const rows = clubRows(listed, facts, NOW);
+    expect(rows.find((r) => r.multisig === "A")?.demo).toBe(true);
+    expect(rows.find((r) => r.multisig === "B")?.demo).toBe(false); // unread: not a demo
+    const feed = activityFeed(listed, new Map([["A", [NOW - 120]]]), NOW, 12, facts);
+    expect(feed).toEqual([{ name: "Lagos Five", when: "2 min ago", demo: true }]);
   });
   it("counts listed clubs per theme", () => {
     expect(clubThemes([...listed, { ...listed[0]!, multisig: "C" }])).toEqual([
@@ -106,6 +113,7 @@ describe("task 15: most active clubs", () => {
     lastActiveSec: NOW,
     activeDays7,
     buysCompleted,
+    demo: false,
   });
 
   it("15: ranks by members, then buys completed, then active days, then age (older first); unknown last", () => {
@@ -127,7 +135,7 @@ describe("task 15: most active clubs", () => {
   it("15: listed clubs only, and never performance or holdings", () => {
     const rows = activeRanking([club("A", "Lagos Five")], new Map([["A", fact(3, 2, 5, 9)]]), NOW);
     expect(rows).toHaveLength(1);
-    for (const r of rows) expect(Object.keys(r).sort()).toEqual(["activeDays", "age", "buys", "members", "multisig", "name", "rank", "theme"]);
+    for (const r of rows) expect(Object.keys(r).sort()).toEqual(["activeDays", "age", "buys", "demo", "members", "multisig", "name", "rank", "theme"]);
     expect(JSON.stringify(rows)).not.toMatch(/\$|usd|value|nav|units|amount|return|profit|gain|%/i);
     expect(ACTIVE_LINE).toBe("Clubs are private, so we rank activity, not returns.");
   });
@@ -142,7 +150,7 @@ describe("task 15: most active clubs", () => {
 describe("task 16: live counts, honestly", () => {
   const DAY = 86_400;
   const midnight = Math.floor(NOW / DAY) * DAY;
-  const f = (members: number | null, createdAtSec: number | null): ChainFacts => ({ members, votes: 1, createdAtSec, lastActiveSec: null, activeDays7: null, buysCompleted: null });
+  const f = (members: number | null, createdAtSec: number | null): ChainFacts => ({ members, votes: 1, createdAtSec, lastActiveSec: null, activeDays7: null, buysCompleted: null, demo: null });
   const listed = [{ multisig: "A", name: "A", theme: "t", listedAtSec: 0 }];
   const priced = [
     { multisig: "B", transactionIndex: 2n, boundAtSec: midnight + 10 }, // today, executed
