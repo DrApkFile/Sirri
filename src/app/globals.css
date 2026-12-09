@@ -144,3 +144,18 @@ td.mono { word-break: normal; white-space: nowrap; }
   .shimmer, .live-dot::before { animation: none; }
 }
 .big-value { font-size: 40px; line-height: 1.1; font-weight: 600; letter-spacing: -0.035em; margin: 4px 0; font-variant-numeric: tabular-nums; }
+
+/* Club page tabs, badges and the chat (task 14). */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.club-tabs { display: inline-flex; padding: 4px; background: #fff; border-radius: 9999px; margin: 4px 0 8px; }
+.club-tabs .tab { border: 0; background: transparent; cursor: pointer; font-family: inherit; }
+.club-tabs .tab.active { background: #000; color: #fff; }
+.badge { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 9999px; background: #e5484d; color: #fff; font-size: 12px; font-weight: 600; line-height: 1; }
+.chat-list { list-style: none; margin: 12px 0; padding: 0; display: flex; flex-direction: column; gap: 8px; max-height: 420px; overflow-y: auto; }
+.chat-msg { display: flex; flex-direction: column; gap: 2px; max-width: 85%; align-self: flex-start; background: var(--bg); border-radius: 16px; padding: 8px 12px; }
+.chat-msg.mine { align-self: flex-end; background: #000; color: #fff; }
+.chat-msg.mine .chat-meta { color: rgba(255, 255, 255, 0.7); }
+.chat-meta { font-size: 12px; color: var(--muted); }
+.chat-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-form textarea { width: 100%; box-sizing: border-box; font: inherit; border-radius: 16px; border: 1px solid rgba(0, 0, 0, 0.15); padding: 10px 14px; resize: vertical; }
+.chat-send { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }

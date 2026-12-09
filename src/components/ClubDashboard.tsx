@@ -18,6 +18,7 @@ import { BuyPanel } from "@/components/buy/BuyPanel";
 import { OpenBuys } from "@/components/buy/OpenBuys";
 import { ThemeCard } from "@/components/ThemeCard";
 import { CommunityListing } from "@/components/CommunityListing";
+import { ChatPanel } from "@/components/ChatPanel";
 import { CurrencyPicker, LocalAmount, LocalCurrencyProvider } from "@/components/LocalCurrency";
 
 /**
@@ -153,6 +154,8 @@ export function ClubDashboard({ multisig }: { multisig: string }) {
 
 function ReadyClub({ club, seed, snap, readAt, refreshError, reload, pulseTick }: { club: StoredClub; seed: Uint8Array; snap: ClubSnapshot; readAt: number; refreshError: string | undefined; reload: () => void; pulseTick: number }) {
   const [ledger, setLedger] = useState<LedgerLoad>({ kind: "loading" });
+  const [tab, setTab] = useState<"club" | "chat">("club");
+  const [unread, setUnread] = useState(0);
   useEffect(() => {
     let cancelled = false;
     void (async () => {
@@ -177,6 +180,23 @@ function ReadyClub({ club, seed, snap, readAt, refreshError, reload, pulseTick }
   return (
     <LocalCurrencyProvider>
       <h1>{club.name}</h1>
+      <div className="tabs club-tabs" role="tablist" aria-label="Club">
+        <button type="button" role="tab" aria-selected={tab === "club"} className={tab === "club" ? "tab active" : "tab"} onClick={() => setTab("club")}>
+          Club
+        </button>
+        <button type="button" role="tab" aria-selected={tab === "chat"} className={tab === "chat" ? "tab active" : "tab"} onClick={() => setTab("chat")}>
+          Chat
+          {unread > 0 ? (
+            <span className="badge" aria-label={`${unread} new`}>
+              {unread}
+            </span>
+          ) : null}
+        </button>
+      </div>
+      <div hidden={tab !== "chat"}>
+        <ChatPanel club={club} seed={seed} visible={tab === "chat"} onUnread={setUnread} />
+      </div>
+      <div hidden={tab !== "club"}>
       <CurrencyPicker />
       {refreshError === undefined ? null : (
         <p className="notice">
@@ -236,6 +256,7 @@ function ReadyClub({ club, seed, snap, readAt, refreshError, reload, pulseTick }
       </section>
       <CommunityListing club={club} seed={seed} />
       <PrivacyPanel vault={club.vault} multisig={club.multisig} />
+      </div>
     </LocalCurrencyProvider>
   );
 }

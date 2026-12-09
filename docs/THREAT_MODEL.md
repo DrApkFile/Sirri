@@ -37,6 +37,13 @@
 - Who can list: a wallet that is a member of the multisig on chain, with a fresh (10 min) signature over a message naming the club, name and theme. Unlisting needs its own message, so a captured listing signature can't take a club down, and a replayed one within 10 minutes only re-lists the same name.
 - Abuse: any member can rename or unlist the club (members are trusted with the club). The list is capped at 200 and chain reads are cached 60 s.
 
+## Club chat (task 14, D11)
+- The server sees who wrote and when, not what: it stores per club {id, sender, time, nonce, ciphertext} and nothing else (the routes have no plaintext field; tested). The key is HKDF-SHA256 from the club key (label `sirri/chat-key/v1`, separate from the ledger key) and never leaves the browser; messages are AES-256-GCM with a random 96-bit nonce.
+- Club and sender are associated data: the server can't move a message to another club or relabel its sender without it showing as unreadable. It can delete, withhold or replay a stored message (a replay shows the same text again with a new id). It also sees message lengths (padded only by JSON framing) and how often each member writes.
+- Who can read or write: a wallet that signed a fresh message naming the club and is a member of the Squads multisig on chain. The server then issues a 12-hour HMAC session token (key: its own label over `DEALER_QUOTE_SECRET`); every read and send re-checks the token and membership (cached 60 s), so a removed member is cut off within a minute. The token is kept in the member's browser; a stolen token reads ciphertext only, since reading text needs the club key.
+- Anyone with the club key (any member, or anyone given the invite link) can read every message; a member could write as another member only through the server, which stamps the sender from the session. Messages are kept per club up to 300 (older ones drop off); a member can flood the chat.
+- Quantum note: the content is symmetric (AES-256-GCM, HKDF-SHA256) with no public-key exchange, so Shor's algorithm doesn't apply; Grover leaves about 128-bit security. The club key itself travels in the invite link, so its secrecy is what matters. The wallet signature (Ed25519) only gates access to ciphertext.
+
 ## Not analysed
 - Rings circuit soundness and audit status (out of scope; Helius-audited per their docs).
 - Squads v4 program security (audited upstream).
