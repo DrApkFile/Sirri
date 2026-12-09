@@ -11,7 +11,7 @@ const MODES = [
   { id: "office", label: "Office", text: "Start a club with colleagues where every buy needs the club's approval and outsiders see only that the club exists." },
 ] as const;
 
-export function UseCases({ video, poster }: { video: string | undefined; poster: string }) {
+export function UseCases({ video, poster }: { video: string; poster: string }) {
   const [active, setActive] = useState<(typeof MODES)[number]["id"]>("friends");
   const mode = MODES.find((m) => m.id === active) ?? MODES[0];
   return (

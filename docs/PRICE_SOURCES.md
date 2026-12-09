@@ -40,6 +40,6 @@ The engine then accepts only those two stamps (`src/core/priceSource.ts`):
   the server's CoinGecko client.
 - No other price, rate or market-data provider appears in `src/`, `scripts/` or `package.json`, and
   every external host in `src/` is on a short list (CoinGecko, Solana/Helius RPC, Solscan links).
-  This also keeps hotlinked media out of the build.
+  The only other host is the landing media CDN (the owner's own Higgsfield files), allowed in the landing media file only.
 - The engine refuses a foreign source in valuation, quotes and the ledger (above).
 - The demo snapshot file holds no price.

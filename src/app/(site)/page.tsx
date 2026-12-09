@@ -4,7 +4,7 @@ import { LogoIcon } from "@/components/brand/Logo";
 import { ArrowRight } from "@/components/landing/ArrowRight";
 import { BuiltWithMarquee } from "@/components/landing/BuiltWith";
 import { LoopVideo } from "@/components/landing/LoopVideo";
-import { landingMedia } from "@/components/landing/media";
+import { LANDING_MEDIA as media } from "@/components/landing/media";
 import { UseCases } from "@/components/landing/UseCases";
 import { NETWORK } from "@/lib/network";
 import "./landing.css";
@@ -18,7 +18,6 @@ const NAV = [
 ] as const;
 
 export default function Landing() {
-  const media = landingMedia();
   return (
     <div className="landing">
       <div className="l-first">
@@ -83,7 +82,7 @@ export default function Landing() {
             </p>
           </div>
           <div className="l-cards">
-            <article className="l-card l-card-image" style={{ backgroundImage: `url("${media.card.file ?? media.card.placeholder}")` }}>
+            <article className="l-card l-card-image" style={{ backgroundImage: `url("${media.card.file}"), url("${media.card.placeholder}")` }}>
               <h3 className="l-card-title">Private by default</h3>
               <p className="l-card-body">Members see the holdings; outsiders don&apos;t.</p>
             </article>

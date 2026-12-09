@@ -83,16 +83,19 @@ describe("C4: prices come only from CoinGecko (source sweep)", () => {
     expect(OTHER.test(pkg), "package.json names another price provider").toBe(false);
   });
 
-  it("C4: every external host the app names is CoinGecko, Solana/Helius infrastructure, or a link (no hotlinked media either)", () => {
+  it("C4: every external host the app names is CoinGecko, Solana/Helius infrastructure, a link, or the landing media CDN", () => {
     const ALLOWED = new Set([
       "api.coingecko.com", "pro-api.coingecko.com", "www.coingecko.com", "brand.coingecko.com", // CoinGecko, and its attribution links
       "api.devnet.solana.com", "api.mainnet-beta.solana.com", "devnet.helius-rpc.com", "mainnet.helius-rpc.com", // chain reads
       "solscan.io", // transaction links only
+      "d8j0ntlcm91z4.cloudfront.net", "images.higgs.ai", // the owner's own landing media on Higgsfield's CDN (src/components/landing/media.ts only)
       "localhost", "x", // dev default and URL-parsing placeholders
     ]);
     const hosts = new Set(FILES.filter((f) => f.file.startsWith("src/")).flatMap((f) => [...f.text.matchAll(/https?:\/\/([a-zA-Z0-9.-]+)/g)].map((m) => m[1] ?? "")));
     const unknown = [...hosts].filter((h) => !ALLOWED.has(h));
     expect(unknown).toEqual([]);
+    // The media CDN appears only in the landing media file, never next to a price.
+    expect(filesMatching(/cloudfront\.net|images\.higgs\.ai/)).toEqual(["src/components/landing/media.ts"]);
   });
 
   it("C4: the read-only demo club records holdings and shares, never a price (it prices live)", () => {
