@@ -16,7 +16,9 @@ const POLL_MS = 5_000;
 /** While the Chat tab isn't showing, new messages are checked less often (for the badge). */
 const HIDDEN_POLL_MS = 15_000;
 const isCode = (c: unknown): c is RefusalCode => typeof c === "string" && (REFUSAL_CODES as readonly string[]).includes(c);
-const say = (code: string | undefined, fallback: string) => (isCode(code) ? REFUSAL_TEXT[code] : fallback);
+/** A refusal's own text; a server error without one says so plainly (it changed nothing). */
+const say = (code: string | undefined, fallback: string, status?: number) =>
+  isCode(code) ? REFUSAL_TEXT[code] : status !== undefined && status >= 500 ? `Sirri's server hit an error (${status}). Nothing changed; try again in a minute.` : fallback;
 const time = (sec: number) => new Date(sec * 1000).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" });
 
 export function ChatPanel({ club, seed, visible, onUnread }: { club: StoredClub; seed: Uint8Array; visible: boolean; onUnread: (count: number) => void }) {
@@ -46,7 +48,7 @@ export function ChatPanel({ club, seed, visible, onUnread }: { club: StoredClub;
         forgetSession(club.multisig, me);
         setToken(undefined);
       }
-      return setStatus({ busy: false, message: say(r.code, "Couldn't load new messages. Trying again shortly.") });
+      return setStatus({ busy: false, message: say(r.code, "Couldn't load new messages. Trying again shortly.", r.status) });
     }
     if (r.value.messages.length === 0) return;
     const k = await key();
@@ -81,7 +83,7 @@ export function ChatPanel({ club, seed, visible, onUnread }: { club: StoredClub;
     setStatus({ busy: true, message: "Sign the message in your wallet. It moves no money." });
     try {
       const r = await openChatSession(club.multisig, me, signMessage, seed);
-      if (!r.ok) return setStatus({ busy: false, message: say(r.code, "The server didn't accept that. Try again.") });
+      if (!r.ok) return setStatus({ busy: false, message: say(r.code, "The server didn't accept that. Try again.", r.status) });
       setToken(r.value);
       setStatus({ busy: false });
     } catch (e) {
@@ -96,7 +98,7 @@ export function ChatPanel({ club, seed, visible, onUnread }: { club: StoredClub;
     setStatus({ busy: true });
     try {
       const r = await sendChat(token, await sealMessage(await key(), club.multisig, me, checked.text), seed);
-      if (!r.ok) return setStatus({ busy: false, message: say(r.code, "Not sent. Try again.") });
+      if (!r.ok) return setStatus({ busy: false, message: say(r.code, "Not sent. Try again.", r.status) });
       setDraft("");
       setStatus({ busy: false });
       await pull();
