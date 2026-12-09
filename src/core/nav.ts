@@ -1,6 +1,7 @@
 // Club valuation. A holding without a fresh price makes the NAV `incomplete`:
 // it is listed with no value, never counted as zero.
 import { valueMicroUsd, type UsdPrice } from "./money";
+import { isCoinGeckoSource } from "./priceSource";
 
 export interface Holding {
   readonly mint: string;
@@ -62,6 +63,7 @@ export function valueClub(
 function lineValue(holding: Holding, price: PricePoint | Unpriced | undefined, nowSec: number, maxAgeSec: number): LineValue {
   if (price === undefined) return { kind: "missing", reason: "no price requested for this token" };
   if (price.kind === "unpriced") return { kind: "missing", reason: price.reason };
+  if (!isCoinGeckoSource(price.source)) return { kind: "missing", reason: `price not from CoinGecko (${price.source})` };
   const ageSec = nowSec - price.pricedAtSec;
   if (ageSec > maxAgeSec) return { kind: "stale", price, ageSec };
   return { kind: "valued", microUsd: valueMicroUsd(holding.amountBase, holding.decimals, price.usd), price };

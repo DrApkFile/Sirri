@@ -14,7 +14,7 @@ const entry: RedemptionEntry = {
   payMint: SOL,
   amountBase: 12_345_678n,
   decimals: 9,
-  price: { usd: { mantissa: 6070n, exponent: 2 }, source: "coingecko", pricedAtSec: 1_900_000_000 },
+  price: { usd: { mantissa: 6070n, exponent: 2 }, source: "coingecko:/simple/price", pricedAtSec: 1_900_000_000 },
   payoutMicroUsd: 749_382n,
   navBeforeMicroUsd: 2_000_000n,
   unitsBefore: 2_000_000n,

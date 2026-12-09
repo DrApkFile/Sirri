@@ -10,7 +10,7 @@ import { proposalKey } from "@/lib/dealer/guard";
 const [mode, ledgerId, multisig] = process.argv.slice(2);
 if (ledgerId === undefined || multisig === undefined) throw new Error("usage: write|read <ledgerId> <multisig>");
 const QUOTE = { id: "6f1c4c3e-6c1a-4c5e-9a43-1f2d3c4b5a69", club: multisig, assetMint: "DHtPJRHBmhujzbtaE623hamHHHQAGTvR4zj6761gPX1a", assetUnits: 2_775n, payMint: "11111111111111111111111111111111", payUnits: 33_000_000n, expiresAtSec: 2_000_000_000 };
-const TERMS = { usdMicro: "2000000", spreadBps: 50, asset: { symbol: "tSPYx", label: "test mirror", usd: "723.86", source: "coingecko", pricedAtSec: 1_900_000_000 }, pay: { symbol: "SOL", usd: "60.70", source: "coingecko", pricedAtSec: 1_900_000_000 } };
+const TERMS = { usdMicro: "2000000", spreadBps: 50, asset: { symbol: "tSPYx", label: "test mirror", usd: "723.86", source: "coingecko:/simple/price", pricedAtSec: 1_900_000_000 }, pay: { symbol: "SOL", usd: "60.70", source: "coingecko:/simple/price", pricedAtSec: 1_900_000_000 } };
 const SEALED = { iv: "AAAAAAAAAAAAAAAA", ct: "c2hhcmUtb25l" };
 const params = { params: Promise.resolve({ id: ledgerId }) };
 

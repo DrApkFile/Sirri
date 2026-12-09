@@ -4,7 +4,7 @@ import { valueClub, type PricePoint } from "./nav";
 const NOW = 1_800_000_000;
 const priced = (usd: string, ageSec = 0): PricePoint => {
   const [whole, frac = ""] = usd.split(".");
-  return { kind: "priced", usd: { mantissa: BigInt((whole ?? "0") + frac), exponent: frac.length }, source: "test", pricedAtSec: NOW - ageSec };
+  return { kind: "priced", usd: { mantissa: BigInt((whole ?? "0") + frac), exponent: frac.length }, source: "coingecko:/simple/price", pricedAtSec: NOW - ageSec };
 };
 
 describe("A01 NAV never counts an unpriced holding as zero", () => {

@@ -6,6 +6,7 @@
 import { accept, refuse, type Result } from "./errors";
 import { baseForMicroUsd, valueMicroUsd, type UsdPrice } from "./money";
 import type { Nav } from "./nav";
+import { isCoinGeckoSource } from "./priceSource";
 import { payoutForRedemption, unitsForContribution } from "./units";
 
 export interface EntryPrice {
@@ -91,6 +92,7 @@ function checkEntry(entry: LedgerEntry, index: number, unitsSoFar: bigint, payme
   if (payment.payMint !== entry.payMint || payment.amountBase !== entry.amountBase) {
     return refuse("LEDGER_BROKEN", `${where} claims ${entry.amountBase} of ${entry.payMint}; the chain shows ${payment.amountBase} of ${payment.payMint}`);
   }
+  if (!isCoinGeckoSource(entry.price.source)) return refuse("LEDGER_BROKEN", `${where} used a price from ${entry.price.source}, not CoinGecko`);
   const age = entry.recordedAtSec - entry.price.pricedAtSec;
   if (age < 0 || age > maxPriceAgeSec) return refuse("LEDGER_BROKEN", `${where} used a price ${age}s old`);
   if (entry.microUsd !== valueMicroUsd(entry.amountBase, entry.decimals, entry.price.usd)) {
@@ -116,6 +118,7 @@ export function redemptionPayout(units: bigint, memberUnits: bigint, navMicroUsd
 function checkRedemption(entry: RedemptionEntry, index: number, last: boolean, unitsSoFar: bigint, memberUnits: bigint, check: RedemptionCheck | undefined, maxPriceAgeSec: number): Result<bigint> {
   const where = `entry ${index} (cash-out)`;
   if (entry.seq !== index) return refuse("LEDGER_BROKEN", `${where} has sequence ${entry.seq}`);
+  if (!isCoinGeckoSource(entry.price.source)) return refuse("LEDGER_BROKEN", `${where} used a price from ${entry.price.source}, not CoinGecko`);
   const age = entry.recordedAtSec - entry.price.pricedAtSec;
   if (age < 0 || age > maxPriceAgeSec) return refuse("LEDGER_BROKEN", `${where} used a price ${age}s old`);
   if (entry.unitsBefore !== unitsSoFar) return refuse("LEDGER_BROKEN", `${where} says ${entry.unitsBefore} units before it; the entries before it add up to ${unitsSoFar}`);
@@ -197,6 +200,7 @@ export interface NewRedemption {
 export function redemptionEntry(r: NewRedemption): Result<RedemptionEntry> {
   if (r.ledger.open !== undefined) return refuse("REDEMPTION_OPEN", `cash-out #${r.ledger.open.transactionIndex} is still waiting for its vote`);
   if (r.nav.kind === "incomplete") return refuse("NAV_INCOMPLETE", `club value unknown: no fresh price for ${r.nav.missing.join(", ")}`);
+  if (!isCoinGeckoSource(r.price.source)) return refuse("PRICE_NOT_COINGECKO", `the payout price came from ${r.price.source}`);
   const memberUnits = r.ledger.byMember.get(r.member) ?? 0n;
   const owed = redemptionPayout(r.units, memberUnits, r.nav.navMicroUsd, r.ledger.totalUnits, r.decimals, r.price.usd);
   if (!owed.ok) return owed;
@@ -256,6 +260,7 @@ export interface NewContribution {
  */
 export function contributionEntry(c: NewContribution): Result<LedgerEntry> {
   if (c.navAfter.kind === "incomplete") return refuse("NAV_INCOMPLETE", `club value unknown: no fresh price for ${c.navAfter.missing.join(", ")}`);
+  if (!isCoinGeckoSource(c.price.source)) return refuse("PRICE_NOT_COINGECKO", `the payment's price came from ${c.price.source}`);
   const microUsd = valueMicroUsd(c.amountBase, c.decimals, c.price.usd);
   const navBefore = c.navAfter.navMicroUsd - microUsd;
   if (navBefore < 0n) return refuse("CONTRIBUTION_UNCONFIRMED", "the club's balance doesn't include this payment yet; try again in a minute");

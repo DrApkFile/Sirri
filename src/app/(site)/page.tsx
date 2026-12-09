@@ -4,13 +4,11 @@ import { LogoIcon } from "@/components/brand/Logo";
 import { ArrowRight } from "@/components/landing/ArrowRight";
 import { BuiltWithMarquee } from "@/components/landing/BuiltWith";
 import { LoopVideo } from "@/components/landing/LoopVideo";
+import { landingMedia } from "@/components/landing/media";
 import { UseCases } from "@/components/landing/UseCases";
 import { NETWORK } from "@/lib/network";
 import "./landing.css";
 
-const HERO_VIDEO = "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260423_161253_c72b1869-400f-45ed-ac0c-52f68c2ed5bd.mp4";
-const CARD_IMAGE =
-  "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20260423_164207_f243351d-ed59-48ec-83a0-a5e996bdbe3c.png&w=1280&q=85";
 
 const NAV = [
   { href: "#meet", label: "How it works" },
@@ -20,6 +18,7 @@ const NAV = [
 ] as const;
 
 export default function Landing() {
+  const media = landingMedia();
   return (
     <div className="landing">
       <div className="l-first">
@@ -44,7 +43,7 @@ export default function Landing() {
 
         <section className="l-hero-outer">
           <div className="l-hero">
-            <LoopVideo className="l-video" src={HERO_VIDEO} />
+            <LoopVideo className="l-video" src={media.hero.file} poster={media.hero.placeholder} />
             <div className="l-hero-content">
               {NETWORK === "devnet" ? <p className="testnet-chip">Runs on Solana&apos;s test network</p> : null}
               <h1 className="l-h1">An investment club for friends where only the members can see what you own.</h1>
@@ -84,7 +83,7 @@ export default function Landing() {
             </p>
           </div>
           <div className="l-cards">
-            <article className="l-card l-card-image" style={{ backgroundImage: `url("${CARD_IMAGE}")` }}>
+            <article className="l-card l-card-image" style={{ backgroundImage: `url("${media.card.file ?? media.card.placeholder}")` }}>
               <h3 className="l-card-title">Private by default</h3>
               <p className="l-card-body">Members see the holdings; outsiders don&apos;t.</p>
             </article>
@@ -123,7 +122,7 @@ export default function Landing() {
         </div>
       </section>
 
-      <UseCases />
+      <UseCases video={media.ways.file} poster={media.ways.placeholder} />
 
       <footer className="l-footer">
         <div className="l-inner l-footer-row">

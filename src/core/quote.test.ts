@@ -4,7 +4,7 @@ import { priceQuote, type QuoteInput } from "./quote";
 import type { PricePoint } from "./nav";
 
 const NOW = 1_800_000_000;
-const p = (mantissa: bigint, exponent: number, ageSec = 0): PricePoint => ({ kind: "priced", usd: { mantissa, exponent }, source: "test", pricedAtSec: NOW - ageSec });
+const p = (mantissa: bigint, exponent: number, ageSec = 0): PricePoint => ({ kind: "priced", usd: { mantissa, exponent }, source: "coingecko:/simple/price", pricedAtSec: NOW - ageSec });
 
 const base: QuoteInput = {
   usdMicro: 2_000_000n, // $2

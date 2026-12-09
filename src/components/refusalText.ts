@@ -10,6 +10,7 @@ export const REFUSAL_TEXT = {
   UNITS_EXCEED_HOLDING: "You can't cash out more than you own.",
   PRICE_MISSING: "CoinGecko has no price for this right now.",
   PRICE_STALE: "The price is too old to trade on. Try again.",
+  PRICE_NOT_COINGECKO: "That price didn't come from CoinGecko, so Sirri won't use it.",
   PRICE_MALFORMED: "We got a price we couldn't read.",
   QUOTE_EXPIRED: "The price expired. Get a new one.",
   QUOTE_USED: "This price was already used.",

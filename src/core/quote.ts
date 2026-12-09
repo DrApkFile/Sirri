@@ -3,6 +3,7 @@
 import { accept, refuse, type Result } from "./errors";
 import { MICRO_PER_USD, ceilDiv } from "./money";
 import type { PricePoint, Unpriced } from "./nav";
+import { isCoinGeckoSource } from "./priceSource";
 
 export interface QuoteInput {
   readonly usdMicro: bigint;
@@ -64,6 +65,7 @@ export function priceQuote(q: QuoteInput): Result<QuoteTerms> {
 function fresh(price: PricePoint | Unpriced | undefined, mint: string, nowSec: number, maxAgeSec: number): Result<PricePoint> {
   if (price === undefined) return refuse("PRICE_MISSING", `no price for ${mint}`);
   if (price.kind === "unpriced") return refuse("PRICE_MISSING", `no price for ${mint}: ${price.reason}`);
+  if (!isCoinGeckoSource(price.source)) return refuse("PRICE_NOT_COINGECKO", `price for ${mint} came from ${price.source}`);
   const age = nowSec - price.pricedAtSec;
   if (age > maxAgeSec) return refuse("PRICE_STALE", `price for ${mint} is ${age}s old (max ${maxAgeSec}s)`);
   return accept(price);

@@ -11,10 +11,7 @@ const MODES = [
   { id: "office", label: "Office", text: "Start a club with colleagues where every buy needs the club's approval and outsiders see only that the club exists." },
 ] as const;
 
-const USE_CASES_VIDEO =
-  "https://d8j0ntlcm91z4.cloudfront.net/user_38xzZboKViGWJOttwIXH07lWA1P/hf_20260423_183428_ab5e672a-f608-4dcb-b319-f3e040f02e2d.mp4";
-
-export function UseCases() {
+export function UseCases({ video, poster }: { video: string | undefined; poster: string }) {
   const [active, setActive] = useState<(typeof MODES)[number]["id"]>("friends");
   const mode = MODES.find((m) => m.id === active) ?? MODES[0];
   return (
@@ -42,7 +39,7 @@ export function UseCases() {
           </div>
         </div>
         <div className="usecase-card">
-          <LoopVideo className="l-video" src={USE_CASES_VIDEO} />
+          <LoopVideo className="l-video" src={video} poster={poster} />
           <div className="usecase-content" role="tabpanel" id="mode-panel" aria-labelledby={`mode-${mode.id}`}>
             <h3 className="l-h3">{mode.label}</h3>
             <p className="usecase-text">{mode.text}</p>
