@@ -8,3 +8,4 @@ New ideas go here, not into the build.
 - Encrypted club metadata onchain (name, theme, target weights) so links can be re-derived.
 - Mainnet launch with real xStocks (create their Rings SPL interfaces; permissionless per T2).
 - Mobile (Solana Mobile / Seeker).
+- Mainnet sourcing for pasted tokens (D13): instead of a devnet test mirror, the dealer buys the real token (e.g. a Jupiter swap within the D10 size limit) before settling the club's buy, keeping the same bar, quote, referee and atomic settlement.

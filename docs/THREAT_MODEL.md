@@ -44,6 +44,11 @@
 - Anyone with the club key (any member, or anyone given the invite link) can read every message; a member could write as another member only through the server, which stamps the sender from the session. Messages are kept per club up to 300 (older ones drop off); a member can flood the chat.
 - Quantum note: the content is symmetric (AES-256-GCM, HKDF-SHA256) with no public-key exchange, so Shor's algorithm doesn't apply; Grover leaves about 128-bit security. The club key itself travels in the invite link, so its secrecy is what matters. The wallet signature (Ed25519) only gates access to ciphertext.
 
+## On-demand test mirrors (task 22, D13)
+- Abuse: someone asks for many mirrors to drain the dealer's devnet SOL or fill the inventory with junk. Defences: only a token that passes Sirri's bar (checked again on the server from CoinGecko, not trusted from the browser) gets one; one mirror per real token (registry entry plus a mint address derived from the real mint, so repeats cost nothing); at most 3 new mirrors an hour and 10 a day for the whole server, counting ones still being made; none while the dealer's public devnet SOL is under 0.1. Each costs about 0.01 SOL of rent and fees.
+- The routes don't ask who is calling: anyone can make the server check a token's bar (three CoinGecko calls) or start a mirror within the limits above. The per-IP CoinGecko rate limit doesn't cover them; the hour/day limit and the bar bound the cost.
+- A token's data can change: the bar is checked when the mirror is made and shown again before each vote (pre-vote check), never cached as "approved".
+
 ## Not analysed
 - Rings circuit soundness and audit status (out of scope; Helius-audited per their docs).
 - Squads v4 program security (audited upstream).

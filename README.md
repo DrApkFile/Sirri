@@ -26,6 +26,11 @@ All calls use the Pro API from Sirri's server. Onchain data is read for the real
 | `/coins/{id}/market_chart` | 30-day price line for SOL |
 | `/coins/categories`, `/coins/markets?category=…` | Theme discovery: pick a theme, see its biggest tokens today |
 | `/onchain/pools/megafilter` | "Widely held on Solana": the most-traded tokens with at least 1,000 holders, where the 10 largest hold at most 50% (`holder_count_min`, `top_10_holders_percentage_max`) |
+| `/onchain/networks/solana/tokens/{address}/ohlcv/hour` | Token trail (`/trail/<mint>`, open it by pasting any Solana token address): 30 days of hourly candles to find the biggest drop and its steepest hour |
+| `/onchain/networks/solana/tokens/{address}/trades/range` | Token trail: every trade in the steepest hour (paged), giving the 3 biggest sellers' share of that hour's sales |
+| `/onchain/networks/solana/pools/{pool}/liquidity_events?kind=remove` | Token trail: liquidity removed from the main pool around the drop (PumpSwap and Meteora DAMM v2 pools; others show "—") |
+| `/onchain/networks/solana/tokens/{address}/top_traders` | Token trail: the biggest sellers of all time, as shortened addresses (CoinGecko's labels are never shown) |
+| `…/info`, `…/top_holders`, `…/holders_chart`, `…/multi?include=top_pools` (above) | Token trail: authorities, developer holding, largest holders and holders a day after the drop; and Sirri's bar for buying a pasted token (price, main-pool money, holders, freeze and mint authority, top-10 share), checked again on the server before the dealer makes its devnet test copy |
 | `/onchain/wallets/{address}/balances`, `/onchain/wallets/{address}/pnl` | "What strangers can see about your wallet" (`/exposure`): the connected wallet's public holdings, trades and profit and loss on Solana. The wallet must sign first, and you can't type in an address |
 
 "Since you joined" (the club's value per share now against when you first added money) is worked out in the member's browser from the club's private records, and never sent anywhere.
