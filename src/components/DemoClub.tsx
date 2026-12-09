@@ -16,6 +16,7 @@ import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { MarketCheck } from "@/components/buy/MarketCheck";
 import { PrivacyPanel } from "@/components/PrivacyPanel";
 import { ThemeCard } from "@/components/ThemeCard";
+import { ThemePicks } from "@/components/ThemePicks";
 import { CurrencyPicker, LocalAmount, LocalCurrencyProvider } from "@/components/LocalCurrency";
 
 const percent = (bps: bigint) => `${bps / 100n}.${(bps % 100n).toString().padStart(2, "0")}%`;
@@ -158,6 +159,7 @@ export function DemoClub({ snapshot, club, transactions }: { snapshot: DemoSnaps
           ? {}
           : { note: `The members picked this theme when they started the club. A theme suggests what to look at; it doesn't limit what the club can buy. This club voted to buy a test mirror of ${heldOutsideTheme}, which is outside it.` })}
       />
+      <ThemePicks />
       <PrivacyPanel vault={club.vault} multisig={club.multisig} />
       <section className="card">
         <h2>This club&apos;s real transactions</h2>

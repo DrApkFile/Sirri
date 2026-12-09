@@ -1,5 +1,7 @@
 // The only CoinGecko calls the browser may make through /api/cg/*. Pure: no network.
-// Each entry fixes the path shape and the exact query keys allowed (A07).
+// Each entry fixes the path shape and the exact query keys allowed (A07). Wallet endpoints
+// (/onchain/wallets/…) are deliberately absent: only /api/exposure calls them, for a wallet
+// that signed, so no one can look up an address they typed in.
 import { accept, refuse, type Result } from "@/core/errors";
 
 const ADDR = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
@@ -29,6 +31,22 @@ export const CG_RULES: readonly Rule[] = [
   { name: "rwa_issuer", segments: ["rwas", "issuers", "xstocks-ecosystem"], query: {} },
   { name: "rwa", segments: ["rwas", SLUG], query: {} },
   { name: "exchange_rates", segments: ["exchange_rates"], query: {} },
+  { name: "token_ohlcv_day", segments: ["onchain", "networks", "solana", "tokens", ADDR, "ohlcv", "day"], query: { limit: /^31$/, currency: /^usd$/ } },
+  { name: "holders_chart", segments: ["onchain", "networks", "solana", "tokens", ADDR, "holders_chart"], query: { days: /^30$/ } },
+  {
+    name: "pools_megafilter",
+    segments: ["onchain", "pools", "megafilter"],
+    query: {
+      networks: /^solana$/,
+      holder_count_min: /^1000$/,
+      top_10_holders_percentage_max: /^50$/,
+      reserve_in_usd_min: /^100000$/,
+      checks: /^on_coingecko$/,
+      sort: /^h24_volume_usd_desc$/,
+      include: /^base_token$/,
+      page: /^1$/,
+    },
+  },
   {
     name: "coins_markets",
     segments: ["coins", "markets"],

@@ -1,7 +1,7 @@
 // Pure parsing of CoinGecko's onchain token data for the "Before you vote" check and the
 // dealer's size limit: token info (authorities, GeckoTerminal score), top holders, and the
 // token with its top pools (DEX price, liquidity, recent buys and sells). Shapes checked
-// against live Pro API replies for SPYx on 8 Dec 2026. Anything missing stays undefined:
+// against live Pro API replies for SPYx on 8 Dec 2026 (developer holding: 9 Dec). Anything missing stays undefined:
 // shown as "—" or "unknown", never as a number we made up.
 import { z } from "zod";
 
@@ -19,6 +19,7 @@ const InfoReply = z.object({
       mint_authority: z.string().nullable().optional(),
       freeze_authority: z.string().nullable().optional(),
       gt_score: z.number().nullable().optional(),
+      developer_holding_percentage: Decimal.nullable().optional(),
     }),
   }),
 });
@@ -50,6 +51,8 @@ export interface TokenInfo {
   readonly mintAuthority: string | null | undefined;
   readonly freezeAuthority: string | null | undefined;
   readonly gtScore: number | null | undefined;
+  /** Share of the supply CoinGecko attributes to the token's developer, 0–100 as text; null when it names none. */
+  readonly developerHoldingPct: string | null | undefined;
 }
 
 export interface TopPool {
@@ -74,7 +77,7 @@ export function parseTokenInfo(json: unknown): TokenInfo | undefined {
   const p = InfoReply.safeParse(json);
   if (!p.success) return undefined;
   const a = p.data.data.attributes;
-  return { mintAuthority: a.mint_authority, freezeAuthority: a.freeze_authority, gtScore: a.gt_score };
+  return { mintAuthority: a.mint_authority, freezeAuthority: a.freeze_authority, gtScore: a.gt_score, developerHoldingPct: a.developer_holding_percentage };
 }
 
 /** Share of the supply the 10 largest holders own, 0–100; undefined if fewer than 10 are listed or the reply is off. */

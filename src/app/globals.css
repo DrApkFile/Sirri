@@ -310,3 +310,17 @@ fieldset.choices { border: 0; padding: 0; margin: 8px 0; min-width: 0; }
 }
 .demo-tag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 9999px; background: #ece9f7; color: var(--brand); font-size: 12px; font-weight: 600; line-height: 18px; vertical-align: middle; white-space: nowrap; }
 .club-head .demo-tag { margin: 0 0 4px; }
+
+/* Wallet exposure, charts, picks */
+.table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.table-scroll table { min-width: 460px; }
+.contrast { background: var(--brand); color: #fff; }
+.contrast p { color: rgba(255, 255, 255, 0.8); }
+.contrast .btn.secondary { background: rgba(255, 255, 255, 0.12); color: #fff; }
+.spark { display: block; width: 100%; max-width: 160px; height: 36px; }
+.spark-line { fill: none; stroke: var(--brand); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.change-up { color: var(--good); }
+.change-down { color: var(--bad); }
+.holding-chart { display: flex; align-items: center; gap: 12px; }
+.contrast h2 { color: #fff; }
+.contrast a.btn:not(.secondary), .contrast a.btn:not(.secondary):hover { background: #fff; color: var(--brand); }

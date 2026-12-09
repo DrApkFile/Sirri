@@ -60,6 +60,9 @@ export const REFUSAL_CODES = [
   "REDEMPTION_MISMATCH",
   "REDEMPTION_NO_ACCOUNT",
   "REDEMPTION_NOT_PROPOSED",
+  "EXPOSURE_INVALID",
+  "EXPOSURE_STALE",
+  "EXPOSURE_UNSIGNED",
 ] as const;
 
 export type RefusalCode = (typeof REFUSAL_CODES)[number];

@@ -17,6 +17,7 @@ import { Refused } from "@/components/Refused";
 import { QuoteReferee } from "./QuoteReferee";
 import { MarketCheck } from "./MarketCheck";
 import { ThemeCard } from "@/components/ThemeCard";
+import { ThemePicks } from "@/components/ThemePicks";
 import { Steps } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
 import { rejectedText } from "@/components/club/walletText";
@@ -190,6 +191,7 @@ export function BuyPanel({ club, seed, snap, cashOutOpen, onProposed, onBusy, on
         </button>
       </p>
       <ThemeCard theme={club.theme} />
+      <ThemePicks />
     </form>
   );
 }

@@ -64,7 +64,7 @@ describe("C4: prices come only from CoinGecko (source sweep)", () => {
 
   it("C4: the browser reads prices, rates and market data only through /api/cg (the CoinGecko proxy)", () => {
     // Every price-shaped parser is fed from a /api/cg read or the server's CoinGecko client.
-    for (const parser of ["parsePriceReply", "parseFx", "parseMarkets", "parsePools", "parseTokenInfo", "parseHolders", "parseCategories", "trendingCategories"]) {
+    for (const parser of ["parsePriceReply", "parseFx", "parseMarkets", "parsePools", "parseTokenInfo", "parseHolders", "parseCategories", "trendingCategories", "parseOhlcvCloses", "parseMarketChart", "parseHoldersChart", "parsePicks", "parseWalletBalances", "parseWalletPnl"]) {
       for (const f of FILES.filter((x) => new RegExp(`\\b${parser}\\(`).test(x.text) && !x.file.startsWith("src/lib/coingecko/"))) {
         expect(/\/api\/cg|cgRequest\(|parsePriceReply\(raw|from "@\/lib\/coingecko\/client"/.test(f.text), `${f.file} uses ${parser} without a CoinGecko read`).toBe(true);
       }

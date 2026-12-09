@@ -61,4 +61,7 @@ export const REFUSAL_TEXT = {
   REDEMPTION_MISMATCH: "This cash-out doesn't pay what its record says, so don't approve it. Cancel it.",
   REDEMPTION_NO_ACCOUNT: "Your private account isn't set up yet, so there's nowhere private to pay you. Add money once (it sets the account up), then cash out.",
   REDEMPTION_NOT_PROPOSED: "The cash-out vote didn't go through, so nothing changed. Try again.",
+  EXPOSURE_INVALID: "That request couldn't be read. Try again from this page.",
+  EXPOSURE_STALE: "That signature is too old. Press the button again.",
+  EXPOSURE_UNSIGNED: "Your wallet's signature didn't check out, so nothing was looked up. Only the connected wallet can be checked.",
 } as const satisfies Record<RefusalCode, string>;

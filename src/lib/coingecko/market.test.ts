@@ -36,6 +36,8 @@ const pools = {
 describe("CoinGecko onchain market facts", () => {
   it("reads authorities and the trust score from token info", () => {
     expect(parseTokenInfo(info)).toEqual({ mintAuthority: null, freezeAuthority: null, gtScore: 79.22077922077922 });
+    expect(parseTokenInfo({ data: { attributes: { ...info.data.attributes, developer_holding_percentage: "10.72" } } })?.developerHoldingPct).toBe("10.72");
+    expect(parseTokenInfo({ data: { attributes: { ...info.data.attributes, developer_holding_percentage: null } } })?.developerHoldingPct).toBeNull();
   });
   it("adds up the 10 largest holders, and is unknown with fewer than 10", () => {
     expect(parseTop10Pct(holders)).toBeCloseTo(65.2184, 3);

@@ -31,4 +31,27 @@ describe("vetting", () => {
   it("no warnings only when every check had data and passed", () => {
     expect(vetToken({ info: { mintAuthority: null, freezeAuthority: null, gtScore: 90 }, top10HolderPct: 10 }, LIMITS).kind).toBe("no_warnings");
   });
+  it("warns when the developer holds over the limit, and is unknown when CoinGecko names no developer", () => {
+    const limits = { ...LIMITS, developerHoldingWarnPct: 10 };
+    const info = { mintAuthority: null, freezeAuthority: null, gtScore: 90 };
+    const texts = (pct: string | null | undefined) => {
+      const v = vetToken({ info: { ...info, developerHoldingPct: pct }, top10HolderPct: 10 }, limits);
+      return v.kind === "warnings" ? v.reasons.map((r) => `${r.level}: ${r.text}`) : [];
+    };
+    expect(texts("10.72")).toEqual(["warn: Its developer holds 10.7% of the supply."]);
+    expect(texts("2.5")).toEqual([]);
+    expect(texts(null)).toEqual(["unknown: CoinGecko names no developer wallet for it, so we can't say how much its developer holds."]);
+    expect(texts(undefined)).toEqual(["unknown: We couldn't check how much its developer holds."]);
+  });
+  it("warns when holders fall by the limit or more in 30 days, and is unknown without the chart", () => {
+    const limits = { ...LIMITS, holderDropWarnPct: 10 };
+    const ok = { info: { mintAuthority: null, freezeAuthority: null, gtScore: 90 }, top10HolderPct: 10 };
+    const v = vetToken({ ...ok, holdersChange30dPct: -12.34 }, limits);
+    expect(v.kind === "warnings" && v.reasons.map((r) => [r.level, r.text, r.source])).toEqual([
+      ["warn", "Holders are leaving: 12.3% fewer than 30 days ago.", "/onchain/networks/solana/tokens/{address}/holders_chart?days=30"],
+    ]);
+    expect(vetToken({ ...ok, holdersChange30dPct: -3.5 }, limits).kind).toBe("no_warnings");
+    const missing = vetToken(ok, limits);
+    expect(missing.kind === "warnings" && missing.reasons.map((r) => r.level)).toEqual(["unknown"]);
+  });
 });

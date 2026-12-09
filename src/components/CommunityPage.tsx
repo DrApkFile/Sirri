@@ -2,6 +2,7 @@
 // /community: what the public can see. First, what a normal token exposes (its biggest
 // holders and what they hold, from CoinGecko); then the clubs that chose to be listed, where
 // holdings are always "Private". Missing data shows "—".
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { apiFetch } from "@/lib/club/apiFetch";
@@ -79,6 +80,9 @@ export function CommunityPage() {
         <section className="card">
           <h2>What a normal token shows everyone</h2>
           <p className="muted">The biggest holders of {EXAMPLE.symbol.replace(/^t/, "")} on Solana right now. Anyone can look these up.</p>
+          <p className="muted">
+            Curious what anyone can see about your own wallet? <Link href="/exposure">Check it with your wallet</Link>.
+          </p>
           {holders === "loading" ? <p className="muted">Asking CoinGecko…</p> : null}
           {holders === "failed" ? <p className="muted">Holders: —</p> : null}
           {Array.isArray(holders) ? (

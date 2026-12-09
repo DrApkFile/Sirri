@@ -115,6 +115,29 @@ export default function Landing() {
         </div>
       </section>
 
+      <section className="l-section l-py-24" id="exposure">
+        <div className="l-inner l-grid-2 l-gap-12">
+          <div>
+            <p className="l-eyebrow">Try this first</p>
+            <h2 className="l-h2">What can strangers see about your wallet?</h2>
+          </div>
+          <div>
+            <p className="l-info-p">
+              Your holdings, every trade, and whether you made money. Connect your wallet and see what CoinGecko&apos;s public data shows anyone about it. Inside a Sirri club, none of
+              this is visible.
+            </p>
+            <div className="l-ctas l-mt-8">
+              <Link href="/exposure" className="pill pill-lg pill-arrow">
+                Check my wallet
+                <span className="pill-circle">
+                  <ArrowRight className="icon-5" />
+                </span>
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section className="l-section">
         <div className="l-inner l-backers">
           <p className="l-backers-text">Built in the open, on Solana.</p>

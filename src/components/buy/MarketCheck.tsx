@@ -71,6 +71,18 @@ export function MarketCheck({ assetMint, dealerUsd }: { assetMint: string; deale
             </td>
           </tr>
           <tr>
+            <td>Holders, last 30 days</td>
+            <td className="num">
+              {facts.holders === undefined
+                ? "—"
+                : `${count(facts.holders.first.value)} → ${count(facts.holders.last.value)} (${facts.holders.changePct > 0 ? "+" : ""}${facts.holders.changePct.toFixed(1)}%)`}
+            </td>
+          </tr>
+          <tr>
+            <td>Held by its developer</td>
+            <td className="num">{typeof facts.developerHoldingPct === "string" ? `${Number(facts.developerHoldingPct).toFixed(2)}% of supply` : "—"}</td>
+          </tr>
+          <tr>
             <td>Money in its markets</td>
             <td className="num">{facts.pools?.totalReserveUsd === undefined ? "—" : bigUsd(facts.pools.totalReserveUsd)}</td>
           </tr>
@@ -95,7 +107,7 @@ export function MarketCheck({ assetMint, dealerUsd }: { assetMint: string; deale
       <details>
         <summary className="muted">Details</summary>
         <p className="muted mono">
-          Sources: /onchain/networks/solana/tokens/…/info, …/top_holders, …/tokens/multi/…?include=top_pools
+          Sources: /onchain/networks/solana/tokens/…/info, …/top_holders, …/holders_chart?days=30, …/tokens/multi/…?include=top_pools
           {facts.vetting.kind === "warnings" ? null : ` · checked: ${facts.vetting.checked.join(", ")}`}
         </p>
       </details>
