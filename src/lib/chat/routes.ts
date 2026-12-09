@@ -1,24 +1,10 @@
-// Shared by the chat routes: the session key, the member list (cached a minute so 5-second
-// polling can't drive RPC load) and refusals as responses.
+// Shared by the chat routes: the session key and refusals as responses. The member list is in
+// ./members (it loads the Squads SDK).
 import "server-only";
 import { readServerEnv } from "@/config/env";
 import type { RefusalCode } from "@/core/errors";
-import { multisigMembers, serverConnection } from "@/lib/community/chain";
-import { problem } from "@/lib/dealer/routeKit";
+import { problem } from "@/lib/routeHelpers";
 import { sessionKey } from "./session";
-
-const MEMBERS_MS = 60_000;
-const cache = new Map<string, { at: number; members: readonly string[] }>();
-
-export async function cachedMembers(multisig: string): Promise<readonly string[] | undefined> {
-  const hit = cache.get(multisig);
-  if (hit !== undefined && Date.now() - hit.at < MEMBERS_MS) return hit.members;
-  const connection = serverConnection();
-  if (connection === undefined) return undefined;
-  const members = await multisigMembers(connection, multisig);
-  if (members !== undefined) cache.set(multisig, { at: Date.now(), members });
-  return members;
-}
 
 export function chatKeyOrProblem(): { ok: true; key: Buffer } | { ok: false; res: Response } {
   const env = readServerEnv();

@@ -17,10 +17,7 @@ const SECRET_TEXT = "buy more tSPYx on friday, don't tell anyone";
 
 // The routes' outside world: wallet signatures always check, and the club's members are Alice and Bob.
 vi.mock("@/lib/community/verify", () => ({ verifyWalletSignature: async () => true }));
-vi.mock("@/lib/chat/routes", async (orig) => ({
-  ...(await orig<typeof import("@/lib/chat/routes")>()),
-  cachedMembers: async (m: string) => (m === CLUB ? [ALICE, BOB] : undefined),
-}));
+vi.mock("@/lib/chat/members", () => ({ cachedMembers: async (m: string) => (m === CLUB ? [ALICE, BOB] : undefined) }));
 
 beforeAll(() => {
   process.env.DEALER_QUOTE_SECRET = SECRET;

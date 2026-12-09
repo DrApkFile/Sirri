@@ -1,16 +1,10 @@
-// Shared by the dealer routes: configuration, JSON bodies and refusals as responses.
+// Shared by the dealer routes: configuration (and, re-exported, the generic route helpers).
 import "server-only";
-import type { z } from "zod";
 import { readServerEnv, type ServerEnv } from "@/config/env";
-import type { RefusalCode } from "@/core/errors";
 import { getDealer, type Dealer } from "./server";
 
-export const ADDRESS = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
-export const INDEX = /^\d{1,19}$/;
-
-export function problem(status: number, code: RefusalCode, detail: string): Response {
-  return Response.json({ error: code, detail }, { status });
-}
+export { ADDRESS, INDEX, jsonBody, nowSec, problem } from "@/lib/routeHelpers";
+import { problem } from "@/lib/routeHelpers";
 
 export type Configured = { ok: true; env: ServerEnv & { DEALER_QUOTE_SECRET: string }; dealer: Promise<Dealer> } | { ok: false; res: Response };
 
@@ -27,15 +21,3 @@ export function configuredDealer(): Configured {
   return { ok: true, env: { ...env, DEALER_QUOTE_SECRET: quoteSecret }, dealer: dealer.value };
 }
 
-export async function jsonBody<T>(req: Request, schema: z.ZodType<T>, code: RefusalCode, expected: string): Promise<{ ok: true; body: T } | { ok: false; res: Response }> {
-  let json: unknown;
-  try {
-    json = await req.json();
-  } catch {
-    return { ok: false, res: problem(400, code, "body must be JSON") };
-  }
-  const parsed = schema.safeParse(json);
-  return parsed.success ? { ok: true, body: parsed.data } : { ok: false, res: problem(400, code, `expected ${expected}`) };
-}
-
-export const nowSec = (): number => Math.floor(Date.now() / 1000);

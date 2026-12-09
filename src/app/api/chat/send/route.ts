@@ -2,9 +2,10 @@
 // it never sees the text or the key (D11).
 import { z } from "zod";
 import { CHAT_CT, CHAT_IV } from "@/lib/club/chat";
-import { jsonBody, nowSec, problem } from "@/lib/dealer/routeKit";
+import { jsonBody, nowSec, problem } from "@/lib/routeHelpers";
 import { authorize } from "@/lib/chat/session";
-import { cachedMembers, chatKeyOrProblem, refusal } from "@/lib/chat/routes";
+import { chatKeyOrProblem, refusal } from "@/lib/chat/routes";
+import { cachedMembers } from "@/lib/chat/members";
 import { chatStore } from "@/lib/chat/store";
 
 export const runtime = "nodejs";

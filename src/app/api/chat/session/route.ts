@@ -2,9 +2,10 @@
 // 12-hour session token for this club and wallet (task 14).
 import { z } from "zod";
 import { verifyWalletSignature } from "@/lib/community/verify";
-import { ADDRESS, jsonBody, nowSec } from "@/lib/dealer/routeKit";
+import { ADDRESS, jsonBody, nowSec } from "@/lib/routeHelpers";
 import { openSession } from "@/lib/chat/session";
-import { cachedMembers, chatKeyOrProblem, refusal } from "@/lib/chat/routes";
+import { chatKeyOrProblem, refusal } from "@/lib/chat/routes";
+import { cachedMembers } from "@/lib/chat/members";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";

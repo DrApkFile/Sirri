@@ -1,8 +1,9 @@
 // POST /api/chat/read: a member's session reads the club's newest ciphertexts after an id.
 import { z } from "zod";
-import { jsonBody, nowSec, problem } from "@/lib/dealer/routeKit";
+import { jsonBody, nowSec, problem } from "@/lib/routeHelpers";
 import { authorize } from "@/lib/chat/session";
-import { cachedMembers, chatKeyOrProblem, refusal } from "@/lib/chat/routes";
+import { chatKeyOrProblem, refusal } from "@/lib/chat/routes";
+import { cachedMembers } from "@/lib/chat/members";
 import { chatStore } from "@/lib/chat/store";
 
 export const runtime = "nodejs";
