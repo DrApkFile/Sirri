@@ -7,11 +7,12 @@ import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { apiFetch } from "@/lib/club/apiFetch";
 import { holdersPath, parseHolders, type Holder } from "@/lib/coingecko/market";
 import { CATEGORIES_PATH, DEFAULT_THEMES, trendingCategories, type Category } from "@/lib/coingecko/themes";
-import type { ActivityItem, ClubRow } from "@/lib/community/listing";
+import { ACTIVE_LINE, type ActiveRow, type ActivityItem, type ClubRow } from "@/lib/community/listing";
 import { TEST_MIRRORS } from "@/lib/dealer/inventory";
 
 interface Listing {
   readonly clubs: ClubRow[];
+  readonly active: ActiveRow[];
   readonly activity: ActivityItem[];
   readonly themes: { theme: string; clubs: number }[];
 }
@@ -97,6 +98,43 @@ export function CommunityPage() {
           <CoinGeckoAttribution {...(readAt === undefined ? {} : { pricedAtSec: readAt })} />
         </section>
       )}
+
+      <section className="card">
+        <h2>Most active clubs</h2>
+        <p className="muted">{ACTIVE_LINE} Listed clubs only, ranked by members, then buys completed, then days active in the last week, then age.</p>
+        {listing === "loading" ? <p className="muted">Loading…</p> : null}
+        {listing === "failed" ? <p className="muted">The ranking isn&apos;t available right now: —</p> : null}
+        {typeof listing === "object" && listing.active.length === 0 ? <p className="muted">No clubs listed yet.</p> : null}
+        {typeof listing === "object" && listing.active.length > 0 ? (
+          <table>
+            <thead>
+              <tr>
+                <th>Club</th>
+                <th className="num">Members</th>
+                <th className="num">Buys</th>
+                <th className="num">Active</th>
+                <th className="num">Age</th>
+              </tr>
+            </thead>
+            <tbody>
+              {listing.active.map((c) => (
+                <tr key={c.multisig}>
+                  <td>
+                    {c.rank}. {c.name}
+                    <br />
+                    <span className="muted">{themeName(c.theme)}</span>
+                  </td>
+                  <td className="num">{c.members}</td>
+                  <td className="num">{c.buys}</td>
+                  <td className="num">{c.activeDays}</td>
+                  <td className="num">{c.age}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : null}
+        <p className="muted">Buys: votes to buy that the club carried out. Active: days in the last 7 with a club transaction on Solana.</p>
+      </section>
 
       <section className="card">
         <h2>Clubs that chose to be listed</h2>

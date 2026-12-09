@@ -56,6 +56,12 @@ export const settleStore = {
   async isQuoteBound(quoteId: string): Promise<boolean> {
     return (await (await state()).read()).quoteBound[quoteId] !== undefined;
   },
+  /** Every buy with a price attached, as transaction indices per club (for the activity board). */
+  async attachedIndices(): Promise<Map<string, bigint[]>> {
+    const out = new Map<string, bigint[]>();
+    for (const a of Object.values((await (await state()).read()).attached)) out.set(a.multisig, [...(out.get(a.multisig) ?? []), a.transactionIndex]);
+    return out;
+  },
   async attached(multisig: string, index: bigint): Promise<AttachedBuy | undefined> {
     return (await (await state()).read()).attached[proposalKey(multisig, index)];
   },

@@ -66,6 +66,10 @@ export interface ChainFacts {
   readonly votes: number | null; // proposals so far (Squads transaction index)
   readonly createdAtSec: number | null;
   readonly lastActiveSec: number | null;
+  /** Days (UTC) in the last 7 with at least one transaction on the multisig. */
+  readonly activeDays7: number | null;
+  /** Buys the dealer priced for this club whose vote was carried out on chain. */
+  readonly buysCompleted: number | null;
 }
 
 export interface ClubRow {
@@ -135,4 +139,66 @@ export function clubThemes(listed: readonly Listed[]): { theme: string; clubs: n
   const n = new Map<string, number>();
   for (const l of listed) n.set(l.theme, (n.get(l.theme) ?? 0) + 1);
   return [...n.entries()].map(([theme, clubs]) => ({ theme, clubs })).sort((a, b) => b.clubs - a.clubs || a.theme.localeCompare(b.theme));
+}
+
+// ---- "Most active clubs" (task 15) ----
+
+/** Shown above the board. */
+export const ACTIVE_LINE = "Clubs are private, so we rank activity, not returns.";
+
+export interface ActiveRow {
+  readonly rank: number;
+  readonly multisig: string;
+  readonly name: string;
+  readonly theme: string;
+  readonly members: string;
+  readonly buys: string;
+  readonly activeDays: string;
+  readonly age: string;
+}
+
+/** Distinct UTC days in the 7 days up to `nowSec` that have at least one of `times`. */
+export function activeDaysIn7(times: readonly number[], nowSec: number): number {
+  const since = nowSec - 7 * 86_400;
+  return new Set(times.filter((t) => t > since && t <= nowSec + 60).map((t) => Math.floor(t / 86_400))).size;
+}
+
+/** Higher first; unknown (null) after every known value. */
+const desc = (a: number | null, b: number | null): number => (a === b ? 0 : a === null ? 1 : b === null ? -1 : b - a);
+
+/**
+ * Listed clubs ranked by members, then buys completed, then active days in the last 7, then
+ * age (older first). Only public facts and Sirri's own count of completed buys: there is no
+ * field for value, holdings or returns.
+ */
+export function activeRanking(listed: readonly Listed[], facts: ReadonlyMap<string, ChainFacts>, nowSec: number, limit = 10): ActiveRow[] {
+  const f = (m: string) => facts.get(m);
+  const ageSec = (m: string) => {
+    const c = f(m)?.createdAtSec ?? null;
+    return c === null ? null : nowSec - c;
+  };
+  return [...listed]
+    .sort(
+      (a, b) =>
+        desc(f(a.multisig)?.members ?? null, f(b.multisig)?.members ?? null) ||
+        desc(f(a.multisig)?.buysCompleted ?? null, f(b.multisig)?.buysCompleted ?? null) ||
+        desc(f(a.multisig)?.activeDays7 ?? null, f(b.multisig)?.activeDays7 ?? null) ||
+        desc(ageSec(a.multisig), ageSec(b.multisig)) ||
+        a.name.localeCompare(b.name),
+    )
+    .slice(0, limit)
+    .map((l, i) => {
+      const x = f(l.multisig);
+      const days = x?.activeDays7 ?? null;
+      return {
+        rank: i + 1,
+        multisig: l.multisig,
+        name: l.name,
+        theme: l.theme,
+        members: count(x?.members ?? null),
+        buys: count(x?.buysCompleted ?? null),
+        activeDays: days === null ? DASH : `${days} of 7`,
+        age: age(x?.createdAtSec ?? null, nowSec),
+      };
+    });
 }

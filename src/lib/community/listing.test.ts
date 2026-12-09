@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { Keypair } from "@solana/web3.js";
 import { createPrivateKey, sign } from "node:crypto";
 import { verifyWalletSignature } from "./verify";
-import { activityFeed, checkListing, clubRows, clubThemes, listingMessage, type ListingRequest } from "./listing";
+import { ACTIVE_LINE, activeDaysIn7, activeRanking, activityFeed, checkListing, clubRows, clubThemes, listingMessage, type ChainFacts, type ListingRequest } from "./listing";
 
 const NOW = 1_796_000_000;
 const MULTISIG = Keypair.generate().publicKey.toBase58();
@@ -64,7 +64,7 @@ describe("/community page rows", () => {
     { multisig: "A", name: "Lagos Five", theme: "xstocks-ecosystem", listedAtSec: NOW - 100 },
     { multisig: "B", name: "Accra Bulls", theme: "solana-ecosystem", listedAtSec: NOW - 10 },
   ];
-  const facts = new Map([["A", { members: 3, votes: 7, createdAtSec: NOW - 3 * 86_400, lastActiveSec: NOW - 120 }]]);
+  const facts = new Map<string, ChainFacts>([["A", { members: 3, votes: 7, createdAtSec: NOW - 3 * 86_400, lastActiveSec: NOW - 120, activeDays7: 2, buysCompleted: 1 }]]);
 
   it("never carries a holdings figure: holdings are always Private", () => {
     const rows = clubRows(listed, facts, NOW);
@@ -93,5 +93,48 @@ describe("/community page rows", () => {
       { theme: "xstocks-ecosystem", clubs: 2 },
       { theme: "solana-ecosystem", clubs: 1 },
     ]);
+  });
+});
+
+describe("task 15: most active clubs", () => {
+  const DAY = 86_400;
+  const club = (multisig: string, name: string) => ({ multisig, name, theme: "solana-ecosystem", listedAtSec: NOW });
+  const fact = (members: number | null, buysCompleted: number | null, activeDays7: number | null, ageDays: number | null): ChainFacts => ({
+    members,
+    votes: 4,
+    createdAtSec: ageDays === null ? null : NOW - ageDays * DAY,
+    lastActiveSec: NOW,
+    activeDays7,
+    buysCompleted,
+  });
+
+  it("15: ranks by members, then buys completed, then active days, then age (older first); unknown last", () => {
+    const listed = [club("A", "Small"), club("B", "Busy"), club("C", "Quiet"), club("D", "Old"), club("E", "Unread"), club("F", "Young")];
+    const facts = new Map<string, ChainFacts>([
+      ["A", fact(2, 9, 7, 30)],
+      ["B", fact(5, 3, 4, 10)],
+      ["C", fact(5, 3, 1, 10)],
+      ["D", fact(5, 3, 1, 40)],
+      ["F", fact(5, 4, 0, 1)],
+    ]);
+    const rows = activeRanking(listed, facts, NOW);
+    expect(rows.map((r) => r.name)).toEqual(["Young", "Busy", "Old", "Quiet", "Small", "Unread"]);
+    expect(rows.map((r) => r.rank)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(rows[1]).toMatchObject({ members: "5", buys: "3", activeDays: "4 of 7", age: "10 days" });
+    expect(rows[5]).toMatchObject({ members: "—", buys: "—", activeDays: "—", age: "—" });
+  });
+
+  it("15: listed clubs only, and never performance or holdings", () => {
+    const rows = activeRanking([club("A", "Lagos Five")], new Map([["A", fact(3, 2, 5, 9)]]), NOW);
+    expect(rows).toHaveLength(1);
+    for (const r of rows) expect(Object.keys(r).sort()).toEqual(["activeDays", "age", "buys", "members", "multisig", "name", "rank", "theme"]);
+    expect(JSON.stringify(rows)).not.toMatch(/\$|usd|value|nav|units|amount|return|profit|gain|%/i);
+    expect(ACTIVE_LINE).toBe("Clubs are private, so we rank activity, not returns.");
+  });
+
+  it("15: active days count distinct UTC days in the last 7 with any transaction", () => {
+    const day0 = Math.floor(NOW / DAY) * DAY;
+    expect(activeDaysIn7([day0 + 10, day0 + 20, day0 - DAY + 5, NOW - 8 * DAY], NOW)).toBe(2);
+    expect(activeDaysIn7([], NOW)).toBe(0);
   });
 });
