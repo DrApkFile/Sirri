@@ -1,6 +1,7 @@
 "use client";
 // Start a buy (PRD §3.3 steps 1-3): get the dealer's price with CoinGecko as referee, then
-// propose the club's private payment, approve it, and attach the price to it.
+// propose the club's private payment, approve it, and attach the price to it. Shown in the club's
+// Buy sheet, with the theme card (step 1) and the pre-vote cards (step 2).
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { PublicKey } from "@solana/web3.js";
 import { useWallet } from "@solana/wallet-adapter-react";
@@ -15,6 +16,12 @@ import { REFUSAL_TEXT } from "@/components/refusalText";
 import { Refused } from "@/components/Refused";
 import { QuoteReferee } from "./QuoteReferee";
 import { MarketCheck } from "./MarketCheck";
+import { ThemeCard } from "@/components/ThemeCard";
+import { Steps } from "@/components/ui/Sheet";
+import { useToast } from "@/components/ui/Toast";
+import { rejectedText } from "@/components/club/walletText";
+
+const STEPS = ["Choose", "Check the price", "Propose", "Vote"] as const;
 
 type Phase =
   | { kind: "form"; error?: ReactNode; signature?: string }
@@ -26,8 +33,9 @@ type Phase =
 /** Leave a little time for the wallet before the price runs out. */
 const PROPOSE_MARGIN_SEC = 5;
 
-export function BuyPanel({ club, seed, snap, cashOutOpen, onProposed }: { club: StoredClub; seed: Uint8Array; snap: ClubSnapshot; cashOutOpen: boolean; onProposed: () => void }) {
+export function BuyPanel({ club, seed, snap, cashOutOpen, onProposed, onBusy, onSeeVotes }: { club: StoredClub; seed: Uint8Array; snap: ClubSnapshot; cashOutOpen: boolean; onProposed: () => void; onBusy: (busy: boolean) => void; onSeeVotes: () => void }) {
   const { publicKey, signTransaction } = useWallet();
+  const toast = useToast();
   const [phase, setPhase] = useState<Phase>({ kind: "form" });
   const [assetMint, setAssetMint] = useState(TEST_MIRRORS[0]?.devnetMint ?? "");
   const [usd, setUsd] = useState("");
@@ -37,6 +45,7 @@ export function BuyPanel({ club, seed, snap, cashOutOpen, onProposed }: { club: 
     setPhase({ kind: "pricing" });
     try {
       const offer = await requestQuote(club.multisig, assetMint, usd, [seed]);
+      if (!offer.ok) toast(`No price: ${REFUSAL_TEXT[offer.code]}`, "error");
       setPhase(offer.ok ? { kind: "priced", offer: offer.value } : { kind: "form", error: <Refused code={offer.code} detail={offer.detail} /> });
     } catch (err) {
       setPhase({ kind: "form", error: err instanceof Error ? err.message : String(err) });
@@ -46,6 +55,7 @@ export function BuyPanel({ club, seed, snap, cashOutOpen, onProposed }: { club: 
   async function propose(offer: QuoteOffer) {
     if (publicKey === null || signTransaction === undefined) return setPhase({ kind: "priced", offer, error: "Connect a member wallet first." });
     if (Date.now() / 1000 > offer.quote.expiresAtSec - PROPOSE_MARGIN_SEC) return setPhase({ kind: "form", error: REFUSAL_TEXT.QUOTE_EXPIRED });
+    onBusy(true);
     try {
       const connection = browserConnection(window.location.origin);
       setPhase({ kind: "working", step: "Preparing the club's private payment (this can take a minute)…" });
@@ -55,16 +65,21 @@ export function BuyPanel({ club, seed, snap, cashOutOpen, onProposed }: { club: 
         const sent = await signAndSend(connection, publicKey, batch, signTransaction);
         if (sent.kind !== "landed") {
           const why = sent.kind === "failed" ? `It didn't go through: ${sent.error}.` : "We couldn't confirm it. Check Solscan before trying again.";
+          toast(why, "error");
           return setPhase({ kind: "form", error: why, signature: sent.signature });
         }
       }
       setPhase({ kind: "working", step: "Attaching the price to the buy…" });
       const attached = await attachQuote(offer, club.multisig, built.transactionIndex, [seed]);
       setPhase({ kind: "proposed", index: built.transactionIndex, attached: attached.ok, ...(attached.ok ? {} : { note: <Refused code={attached.code} detail={attached.detail} /> }) });
+      toast(attached.ok ? `Buy #${built.transactionIndex.toString()} proposed` : "Proposed, but the price couldn't be attached", attached.ok ? "ok" : "error");
       onProposed();
     } catch (err) {
-      const text = err instanceof Error ? err.message : String(err);
-      setPhase({ kind: "priced", offer, error: /user rejected|rejected the request/i.test(text) ? "You cancelled in your wallet. Nothing was sent." : text });
+      const text = rejectedText(err, "You cancelled in your wallet. Nothing was sent.");
+      toast(text, "error");
+      setPhase({ kind: "priced", offer, error: text });
+    } finally {
+      onBusy(false);
     }
   }
 
@@ -88,25 +103,33 @@ export function BuyPanel({ club, seed, snap, cashOutOpen, onProposed }: { club: 
 
   if (phase.kind === "proposed") {
     return (
-      <section className="card">
-        <h2>Buy for the club</h2>
+      <>
+        <Steps steps={STEPS} at={3} />
         {phase.attached ? (
-          <p>Buy #{phase.index.toString()} is proposed, with your approval. Follow its votes under &ldquo;Votes waiting&rdquo;; once enough members approve, anyone can complete it there.</p>
+          <div className="result ok">
+            <p className="result-title">Buy #{phase.index.toString()} is up for a vote</p>
+            <p>With your approval. Once enough members approve on the Votes tab, anyone can complete it there.</p>
+          </div>
         ) : (
           <p className="error">Buy #{phase.index.toString()} was proposed, but its price couldn&apos;t be attached: {phase.note} Don&apos;t approve it; start a new buy.</p>
         )}
-        <button className="btn secondary" type="button" onClick={() => setPhase({ kind: "form" })}>
-          Start another buy
-        </button>
-      </section>
+        <p className="sheet-actions">
+          <button className="btn" type="button" onClick={onSeeVotes}>
+            See the vote
+          </button>
+          <button className="btn secondary" type="button" onClick={() => setPhase({ kind: "form" })}>
+            Start another buy
+          </button>
+        </p>
+      </>
     );
   }
 
   if (phase.kind === "priced" || phase.kind === "working") {
     const offer = phase.kind === "priced" ? phase.offer : undefined;
     return (
-      <section className="card">
-        <h2>Buy for the club</h2>
+      <>
+        <Steps steps={STEPS} at={phase.kind === "priced" ? 1 : 2} />
         {offer === undefined ? null : <QuoteReferee offer={offer} ownPrice={snap.prices.get(offer.quote.assetMint)} />}
         {offer === undefined ? null : <MarketCheck assetMint={offer.quote.assetMint} dealerUsd={offer.terms.asset.usd} />}
         {offer === undefined ? null : (
@@ -115,15 +138,15 @@ export function BuyPanel({ club, seed, snap, cashOutOpen, onProposed }: { club: 
           </p>
         )}
         {phase.kind === "priced" && phase.error !== undefined ? <p className="error">{phase.error}</p> : null}
-        <p>
+        <p className="sheet-actions">
           <button className="btn" type="button" disabled={offer === undefined} onClick={() => offer !== undefined && void propose(offer)}>
             {phase.kind === "working" ? phase.step : "Propose this buy"}
           </button>{" "}
           <button className="btn secondary" type="button" disabled={phase.kind === "working"} onClick={() => setPhase({ kind: "form" })}>
-            Cancel
+            Back
           </button>
         </p>
-      </section>
+      </>
     );
   }
 
@@ -131,16 +154,15 @@ export function BuyPanel({ club, seed, snap, cashOutOpen, onProposed }: { club: 
   // the two would fail on Solana: new buys wait until the cash-out is paid or cancelled.
   if (cashOutOpen) {
     return (
-      <section className="card">
-        <h2>Buy for the club</h2>
+      <section>
         <p className="notice">A cash-out is waiting for its vote. New buys wait until it is paid out or cancelled.</p>
       </section>
     );
   }
 
   return (
-    <form className="card" onSubmit={(e) => void getPrice(e)}>
-      <h2>Buy for the club</h2>
+    <form onSubmit={(e) => void getPrice(e)}>
+      <Steps steps={STEPS} at={0} />
       <p className="muted">The club buys from its trading partner: a seller run by Sirri that charges the CoinGecko price plus a small fee, shown before anyone votes.</p>
       <label htmlFor="buy-asset">What to buy</label>
       <select id="buy-asset" value={assetMint} onChange={(e) => setAssetMint(e.target.value)}>
@@ -162,9 +184,12 @@ export function BuyPanel({ club, seed, snap, cashOutOpen, onProposed }: { club: 
           )}
         </p>
       ) : null}
-      <button className="btn" type="submit" disabled={phase.kind === "pricing"}>
-        {phase.kind === "pricing" ? "Asking the trading partner…" : "Get a price"}
-      </button>
+      <p className="sheet-actions">
+        <button className="btn" type="submit" disabled={phase.kind === "pricing"}>
+          {phase.kind === "pricing" ? "Asking the trading partner…" : "Get a price"}
+        </button>
+      </p>
+      <ThemeCard theme={club.theme} />
     </form>
   );
 }

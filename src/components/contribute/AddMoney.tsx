@@ -1,6 +1,7 @@
 "use client";
 // "Add money with Gloam" (PRD §3.2): the member pays the club privately from their Gloam
-// account, then the share is recorded at the club's value just before the payment (D8).
+// account, then the share is recorded at the club's value just before the payment (D8). Shown
+// in the club's Add money sheet.
 import { useState, type FormEvent } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { formatUsd, parseTokenInput, valueMicroUsd } from "@/core/money";
@@ -11,6 +12,11 @@ import type { StoredClub } from "@/lib/club/store";
 import { PAY_ASSET } from "@/lib/dealer/inventory";
 import { NETWORK, solscanTx } from "@/lib/network";
 import { REFUSAL_TEXT } from "@/components/refusalText";
+import { Steps } from "@/components/ui/Sheet";
+import { useToast } from "@/components/ui/Toast";
+import { rejectedText } from "@/components/club/walletText";
+
+const STEPS = ["Amount", "Pay privately", "Done"] as const;
 
 type Phase =
   | { kind: "form"; error?: string }
@@ -18,8 +24,9 @@ type Phase =
   | { kind: "done"; signature: string; note: string }
   | { kind: "unknown"; signature: string };
 
-export function AddMoney({ club, seed, snap, cashOutOpen, onDone }: { club: StoredClub; seed: Uint8Array; snap: ClubSnapshot; cashOutOpen: boolean; onDone: () => void }) {
+export function AddMoney({ club, seed, snap, cashOutOpen, onDone, onBusy, onClose }: { club: StoredClub; seed: Uint8Array; snap: ClubSnapshot; cashOutOpen: boolean; onDone: () => void; onBusy: (busy: boolean) => void; onClose: () => void }) {
   const { publicKey, signMessage, signTransaction } = useWallet();
+  const toast = useToast();
   const [phase, setPhase] = useState<Phase>({ kind: "form" });
   const [amount, setAmount] = useState("");
   const solPrice = snap.prices.get(SOL_KEY);
@@ -37,6 +44,7 @@ export function AddMoney({ club, seed, snap, cashOutOpen, onDone }: { club: Stor
     if (paused) return setPhase({ kind: "form", error: REFUSAL_TEXT.NAV_INCOMPLETE });
     if (waiting) return setPhase({ kind: "form", error: REFUSAL_TEXT.REDEMPTION_OPEN });
     const member = publicKey.toBase58();
+    onBusy(true);
     try {
       const paid = await addMoney({
         wallet: { address: member, signMessage, signTransaction },
@@ -46,8 +54,14 @@ export function AddMoney({ club, seed, snap, cashOutOpen, onDone }: { club: Stor
         lamports: lamports.value,
         progress: (step) => setPhase({ kind: "working", step }),
       });
-      if (paid.kind === "unknown") return setPhase({ kind: "unknown", signature: paid.signature });
-      if (paid.kind === "failed") return setPhase({ kind: "form", error: `It didn't go through: ${paid.error}.` });
+      if (paid.kind === "unknown") {
+        toast("Payment not confirmed yet: check Solscan before paying again", "error");
+        return setPhase({ kind: "unknown", signature: paid.signature });
+      }
+      if (paid.kind === "failed") {
+        toast(`Payment didn't go through: ${paid.error}`, "error");
+        return setPhase({ kind: "form", error: `It didn't go through: ${paid.error}.` });
+      }
       onDone(); // the money is in: re-read the club now, not after the share is recorded
       const payment = { multisig: club.multisig, member, signature: paid.signature, lamports: lamports.value.toString() };
       rememberUnrecorded(payment);
@@ -56,52 +70,61 @@ export function AddMoney({ club, seed, snap, cashOutOpen, onDone }: { club: Stor
       setPhase({
         kind: "done",
         signature: paid.signature,
-        note: recorded.ok ? "Your share is recorded." : `The money arrived, but your share isn't recorded yet: ${REFUSAL_TEXT[recorded.code]} Use "Record my share" above.`,
+        note: recorded.ok ? "Your share is recorded." : `The money arrived, but your share isn't recorded yet: ${REFUSAL_TEXT[recorded.code]} Use "Record my share" on the Members tab.`,
       });
+      toast(recorded.ok ? "Money added privately" : "Money added; share not recorded yet", recorded.ok ? "ok" : "error");
       onDone();
     } catch (err) {
-      setPhase({ kind: "form", error: friendly(err) });
+      const text = rejectedText(err, "You cancelled in your wallet. Nothing was sent.");
+      toast(text, "error");
+      setPhase({ kind: "form", error: text });
+    } finally {
+      onBusy(false);
     }
   }
 
   if (phase.kind === "done" || phase.kind === "unknown") {
     return (
-      <section className="card">
-        <h2>Add money</h2>
-        {phase.kind === "done" ? <p>Paid privately. {phase.note}</p> : <p className="notice">We couldn&apos;t confirm the payment yet. Check Solscan before paying again.</p>}
-        <p className="muted">
-          On{" "}
-          <a href={solscanTx(phase.signature)} target="_blank" rel="noreferrer">
-            Solscan
-          </a>{" "}
-          outsiders see a private payment into the club. They don&apos;t see the token or the amount.
+      <>
+        <Steps steps={STEPS} at={2} />
+        <div className={phase.kind === "done" ? "result ok" : "result warn"}>
+          <p className="result-title">{phase.kind === "done" ? "Paid privately" : "Not confirmed yet"}</p>
+          <p>{phase.kind === "done" ? phase.note : "We couldn't confirm the payment yet. Check Solscan before paying again."}</p>
+          <p className="muted">
+            On{" "}
+            <a href={solscanTx(phase.signature)} target="_blank" rel="noreferrer">
+              Solscan
+            </a>{" "}
+            outsiders see a private payment into the club. They don&apos;t see the token or the amount.
+          </p>
+        </div>
+        <p className="sheet-actions">
+          <button className="btn" type="button" onClick={onClose}>
+            Done
+          </button>
+          <button className="btn secondary" type="button" onClick={() => setPhase({ kind: "form" })}>
+            Add more
+          </button>
         </p>
-        <button className="btn secondary" type="button" onClick={() => setPhase({ kind: "form" })}>
-          Add more
-        </button>
-      </section>
+      </>
     );
   }
 
   return (
-    <form className="card" onSubmit={(e) => void onSubmit(e)}>
-      <h2>Add money</h2>
+    <form onSubmit={(e) => void onSubmit(e)}>
+      <Steps steps={STEPS} at={phase.kind === "working" ? 1 : 0} />
       <p className="muted">You pay from your own private account (made with Gloam, a private payments app), so nobody outside the club sees how much. If it&apos;s short, your wallet tops it up first (that step is public).</p>
       <label htmlFor="add-amount">Amount (SOL)</label>
-      <input id="add-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.05" required />
+      <input id="add-amount" inputMode="decimal" disabled={phase.kind === "working"} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.05" required />
       <p className="muted">About {estimate} at CoinGecko&apos;s SOL price.</p>
       {paused ? <p className="notice">{REFUSAL_TEXT.NAV_INCOMPLETE}</p> : null}
       {waiting ? <p className="notice">{REFUSAL_TEXT.REDEMPTION_OPEN}</p> : null}
       {phase.kind === "form" && phase.error !== undefined ? <p className="error">{phase.error}</p> : null}
+      <p className="sheet-actions">
       <button className="btn" type="submit" disabled={phase.kind === "working" || publicKey === null || paused || waiting}>
         {phase.kind === "working" ? phase.step : publicKey === null ? "Connect a wallet to add money" : "Add money"}
       </button>
+      </p>
     </form>
   );
-}
-
-function friendly(err: unknown): string {
-  const text = err instanceof Error ? err.message : String(err);
-  if (/user rejected|rejected the request/i.test(text)) return "You cancelled in your wallet. Nothing was sent.";
-  return text;
 }

@@ -22,6 +22,10 @@ import { formatAmount, shortAddress } from "@/lib/club/snapshot";
 import { QuoteReferee } from "./QuoteReferee";
 import { MarketCheck } from "./MarketCheck";
 import { SettleResult } from "./SettleResult";
+import { voteKey } from "@/lib/club/badges";
+import { REFUSAL_TEXT } from "@/components/refusalText";
+import { useToast } from "@/components/ui/Toast";
+import { rejectedText } from "@/components/club/walletText";
 
 interface Row {
   readonly proposal: OpenProposal;
@@ -33,8 +37,26 @@ interface Row {
 type View = { kind: "loading" } | { kind: "ready"; rows: Row[] } | { kind: "error"; message: string };
 type Action = { index: bigint; text: ReactNode; busy: boolean; outcome?: SendOutcome; units?: string; mint?: string };
 
-export function OpenBuys({ club, seed, snap, entries, pulseTick, onChange }: { club: StoredClub; seed: Uint8Array; snap: ClubSnapshot; entries: readonly AnyEntry[] | undefined; pulseTick: number; onChange: () => void }) {
+export function OpenBuys({
+  club,
+  seed,
+  snap,
+  entries,
+  pulseTick,
+  onChange,
+  onOpenVotes,
+}: {
+  club: StoredClub;
+  seed: Uint8Array;
+  snap: ClubSnapshot;
+  entries: readonly AnyEntry[] | undefined;
+  pulseTick: number;
+  onChange: () => void;
+  /** The votes still waiting on members (for the Votes tab's badge), after every read. */
+  onOpenVotes: (keys: string[]) => void;
+}) {
   const { publicKey, signTransaction } = useWallet();
+  const toast = useToast();
   const me = publicKey?.toBase58();
   const [view, setView] = useState<View>({ kind: "loading" });
   const [action, setAction] = useState<Action | null>(null);
@@ -55,13 +77,14 @@ export function OpenBuys({ club, seed, snap, entries, pulseTick, onChange }: { c
         }),
       );
       setView({ kind: "ready", rows });
+      onOpenVotes(rows.filter((r) => r.proposal.status === "active" && r.proposal.index > 0n).map((r) => voteKey({ club: club.multisig, index: r.proposal.index })));
     } catch (e) {
       // A failed refresh keeps the last list; only a first read shows the error.
       const message = e instanceof Error ? e.message : String(e);
       setView((prev) => (prev.kind === "ready" ? prev : { kind: "error", message }));
     }
     // pulseTick: another member voted, proposed, cancelled or ran a vote; re-read without waiting for the club read.
-  }, [club.multisig, seed, snap, entries, pulseTick]);
+  }, [club.multisig, seed, snap, entries, pulseTick, onOpenVotes]);
 
   // Re-read on every club refresh (the dashboard's 15 s poll, and after any action), and at once
   // when the pulse sees a vote change, so a vote another member created, approved, cancelled or
@@ -76,11 +99,15 @@ export function OpenBuys({ club, seed, snap, entries, pulseTick, onChange }: { c
       setAction({ index, text: "Approve in your wallet…", busy: true });
       const connection = browserConnection(window.location.origin);
       const sent = await signAndSend(connection, publicKey, [buildApprove(new PublicKey(club.multisig), index, publicKey)], signTransaction);
-      setAction({ index, text: sent.kind === "landed" ? "Approved." : sent.kind === "failed" ? `It didn't go through: ${sent.error}. Nothing changed.` : "We couldn't confirm it. Check Solscan.", busy: false });
+      const text = sent.kind === "landed" ? "Approved." : sent.kind === "failed" ? `It didn't go through: ${sent.error}. Nothing changed.` : "We couldn't confirm it. Check Solscan.";
+      setAction({ index, text, busy: false });
+      toast(sent.kind === "landed" ? "Approved" : text, sent.kind === "landed" ? "ok" : "error");
       await load();
       if (sent.kind === "landed") onChange();
     } catch (e) {
-      setAction({ index, text: e instanceof Error ? e.message : String(e), busy: false });
+      const text = rejectedText(e, "You cancelled in your wallet. Nothing was sent.");
+      toast(text, "error");
+      setAction({ index, text, busy: false });
     }
   }
 
@@ -92,12 +119,15 @@ export function OpenBuys({ club, seed, snap, entries, pulseTick, onChange }: { c
       const ms = new PublicKey(club.multisig);
       const ix = instruction === "reject" ? buildReject(ms, index, publicKey) : buildCancel(ms, index, publicKey);
       const sent = await signAndSend(connection, publicKey, [ix], signTransaction);
-      setAction({ index, text: sent.kind === "landed" ? "Your cancel vote is in." : sent.kind === "failed" ? `It didn't go through: ${sent.error}. Nothing changed.` : "We couldn't confirm it. Check Solscan.", busy: false });
+      const text = sent.kind === "landed" ? "Your cancel vote is in." : sent.kind === "failed" ? `It didn't go through: ${sent.error}. Nothing changed.` : "We couldn't confirm it. Check Solscan.";
+      setAction({ index, text, busy: false });
+      toast(sent.kind === "landed" ? "Cancel vote sent" : text, sent.kind === "landed" ? "ok" : "error");
       await load();
       if (sent.kind === "landed") onChange();
     } catch (e) {
-      const text = e instanceof Error ? e.message : String(e);
-      setAction({ index, text: /user rejected|rejected the request/i.test(text) ? "You cancelled in your wallet. Nothing was sent." : text, busy: false });
+      const text = rejectedText(e, "You cancelled in your wallet. Nothing was sent.");
+      toast(text, "error");
+      setAction({ index, text, busy: false });
     }
   }
 
@@ -112,15 +142,21 @@ export function OpenBuys({ club, seed, snap, entries, pulseTick, onChange }: { c
         setAction({ index, text: step === "approve" ? "Checked. Approve in your wallet…" : "Checked. Confirm the pay-out in your wallet…", busy: true });
         return signTransaction(tx);
       });
-      if (!sent.ok) return setAction({ index, text: <Refused code={sent.code} detail={sent.detail} />, busy: false });
+      if (!sent.ok) {
+        toast(`Refused: ${REFUSAL_TEXT[sent.code]}`, "error");
+        return setAction({ index, text: <Refused code={sent.code} detail={sent.detail} />, busy: false });
+      }
       const o = sent.value;
       const done = step === "approve" ? "Approved." : "Paid out: the money is in the member's private account.";
-      setAction({ index, text: o.kind === "landed" ? done : o.kind === "failed" ? `It didn't go through: ${o.error}. Nothing moved.` : `We couldn't confirm it (${o.signature}). Check Solscan before trying again.`, busy: false });
+      const text = o.kind === "landed" ? done : o.kind === "failed" ? `It didn't go through: ${o.error}. Nothing moved.` : `We couldn't confirm it (${o.signature}). Check Solscan before trying again.`;
+      setAction({ index, text, busy: false });
+      toast(o.kind === "landed" ? (step === "approve" ? "Approved" : "Cash-out paid") : text, o.kind === "landed" ? "ok" : "error");
       await load();
       if (o.kind === "landed") onChange();
     } catch (e) {
-      const text = e instanceof Error ? e.message : String(e);
-      setAction({ index, text: /user rejected|rejected the request/i.test(text) ? "You cancelled in your wallet. Nothing was sent." : text, busy: false });
+      const text = rejectedText(e, "You cancelled in your wallet. Nothing was sent.");
+      toast(text, "error");
+      setAction({ index, text, busy: false });
     }
   }
 
@@ -131,26 +167,41 @@ export function OpenBuys({ club, seed, snap, entries, pulseTick, onChange }: { c
       const connection = browserConnection(window.location.origin);
       setAction({ index, text: "The trading partner is preparing the transaction (this can take a minute)…", busy: true });
       const checked = await requestCheckedSettlement(connection, snap.client, snap.view, club.multisig, index, publicKey.toBase58(), row.attached, [seed]);
-      if (!checked.ok) return setAction({ index, text: <Refused code={checked.code} detail={checked.detail} />, busy: false });
+      if (!checked.ok) {
+        toast(`Refused: ${REFUSAL_TEXT[checked.code]}`, "error");
+        return setAction({ index, text: <Refused code={checked.code} detail={checked.detail} />, busy: false });
+      }
       setAction({ index, text: "Checked: it pays exactly the agreed price and delivers exactly what was agreed. Approve in your wallet…", busy: true });
       const signed = await signPresigned(checked.value.tx, signTransaction);
-      if (!signed.ok) return setAction({ index, text: <Refused code={signed.code} detail={signed.detail} />, busy: false });
+      if (!signed.ok) {
+        toast(`Refused: ${REFUSAL_TEXT[signed.code]}`, "error");
+        return setAction({ index, text: <Refused code={signed.code} detail={signed.detail} />, busy: false });
+      }
       setAction({ index, text: "Sending…", busy: true });
       const outcome = await sendSigned(connection, signed.value, checked.value.lastValidBlockHeight);
       setAction({ index, text: "", busy: false, outcome, units: row.attached.quote.assetUnits, mint: row.attached.quote.assetMint });
+      toast(outcome.kind === "landed" ? "Buy completed" : outcome.kind === "failed" ? "Buy didn't go through. Nothing moved." : "Buy not confirmed yet: check Solscan", outcome.kind === "landed" ? "ok" : "error");
       if (outcome.kind === "landed") {
         await load();
         onChange();
       }
     } catch (e) {
-      const text = e instanceof Error ? e.message : String(e);
-      setAction({ index, text: /user rejected|rejected the request/i.test(text) ? "You cancelled in your wallet. Nothing was sent." : text, busy: false });
+      const text = rejectedText(e, "You cancelled in your wallet. Nothing was sent.");
+      toast(text, "error");
+      setAction({ index, text, busy: false });
     }
   }
 
-  if (view.kind === "loading") return null;
-  if (view.kind === "error") return <p className="error">We couldn&apos;t read the club&apos;s buys: {view.message}</p>;
-  if (view.rows.length === 0 && action?.outcome === undefined) return null;
+  if (view.kind === "loading") return <p className="muted">Reading the club&apos;s votes…</p>;
+  if (view.kind === "error") return <p className="error">We couldn&apos;t read the club&apos;s votes: {view.message}</p>;
+  if (view.rows.length === 0 && action?.outcome === undefined) {
+    return (
+      <section className="card empty">
+        <h2>No votes open</h2>
+        <p className="muted">Buys and cash-outs show up here for members to approve. Start one from the Home tab.</p>
+      </section>
+    );
+  }
   return (
     <section className="card">
       <h2>Votes waiting</h2>

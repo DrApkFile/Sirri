@@ -7,6 +7,7 @@ import { LoopVideo } from "@/components/landing/LoopVideo";
 import { LANDING_MEDIA as media } from "@/components/landing/media";
 import { UseCases } from "@/components/landing/UseCases";
 import { NETWORK } from "@/lib/network";
+import { NetworkPill } from "@/components/shell/NetworkPill";
 import "./landing.css";
 
 
@@ -23,10 +24,13 @@ export default function Landing() {
       <div className="l-first">
         <nav className="l-nav" aria-label="Main">
           <div className="l-nav-row">
-            <Link href="/" className="l-logo">
-              <LogoIcon className="l-logo-icon" />
-              <span>Sirri</span>
-            </Link>
+            <div className="brand-row">
+              <Link href="/" className="l-logo">
+                <LogoIcon className="l-logo-icon" />
+                <span>Sirri</span>
+              </Link>
+              <NetworkPill />
+            </div>
             <div className="l-nav-links">
               {NAV.map((n) => (
                 <a key={n.href} href={n.href} className="l-nav-link">
@@ -44,7 +48,6 @@ export default function Landing() {
           <div className="l-hero">
             <LoopVideo className="l-video" src={media.hero.file} poster={media.hero.placeholder} />
             <div className="l-hero-content">
-              {NETWORK === "devnet" ? <p className="testnet-chip">Runs on Solana&apos;s test network</p> : null}
               <h1 className="l-h1">An investment club for friends where only the members can see what you own.</h1>
               <p className="l-hero-p">Start a club, invite your people with a link, put money in together and vote on what to buy.</p>
               <div className="l-ctas">

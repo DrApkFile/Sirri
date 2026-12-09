@@ -38,6 +38,9 @@ const pct = (n: number | null) => (n === null ? "—" : `${n > 0 ? "+" : ""}${n.
 
 const EXAMPLE = TEST_MIRRORS[0];
 
+/** Shown wherever listed clubs would be, while there are none. */
+export const NO_CLUBS_LISTED = "No clubs listed yet: list yours from your club's Members tab.";
+
 export function CommunityPage() {
   const [holders, setHolders] = useState<Loaded<Holder[]>>("loading");
   const [listing, setListing] = useState<Loaded<Listing>>("loading");
@@ -106,7 +109,7 @@ export function CommunityPage() {
         <p className="muted">{ACTIVE_LINE} Listed clubs only, ranked by members, then buys completed, then days active in the last week, then age.</p>
         {listing === "loading" ? <p className="muted">Loading…</p> : null}
         {listing === "failed" ? <p className="muted">The ranking isn&apos;t available right now: —</p> : null}
-        {typeof listing === "object" && listing.active.length === 0 ? <p className="muted">No clubs listed yet.</p> : null}
+        {typeof listing === "object" && listing.active.length === 0 ? <p className="muted">{NO_CLUBS_LISTED}</p> : null}
         {typeof listing === "object" && listing.active.length > 0 ? (
           <table>
             <thead>
@@ -142,7 +145,7 @@ export function CommunityPage() {
         <h2>Clubs that chose to be listed</h2>
         {listing === "loading" ? <p className="muted">Loading…</p> : null}
         {listing === "failed" ? <p className="muted">The list isn&apos;t available right now: —</p> : null}
-        {typeof listing === "object" && listing.clubs.length === 0 ? <p className="muted">No clubs listed yet. A member can list theirs from the club page.</p> : null}
+        {typeof listing === "object" && listing.clubs.length === 0 ? <p className="muted">{NO_CLUBS_LISTED}</p> : null}
         {typeof listing === "object" && listing.clubs.length > 0 ? (
           <table>
             <thead>

@@ -16,6 +16,7 @@ import { solscanTx } from "@/lib/network";
 import { apiFetch } from "@/lib/club/apiFetch";
 import { CATEGORIES_PATH, DEFAULT_THEMES, parseCategories, type Category } from "@/lib/coingecko/themes";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
+import { useToast } from "@/components/ui/Toast";
 
 type Phase =
   | { kind: "form" }
@@ -28,6 +29,7 @@ type SetupResult = { kind: "registered" } | { kind: "waiting"; approvalsNeeded: 
 export function CreateClubForm() {
   const { publicKey, signTransaction } = useWallet();
   const [phase, setPhase] = useState<Phase>({ kind: "form" });
+  const toast = useToast();
   const [categories, setCategories] = useState<Category[]>([]);
 
   // Themes are CoinGecko categories, biggest first; the two defaults work without them.
@@ -98,7 +100,7 @@ export function CreateClubForm() {
         <p>Share this link with your members. Keep a copy: it is the only way to see inside the club.</p>
         <p className="mono">{phase.invite}</p>
         <p>
-          <button className="btn" type="button" onClick={() => void navigator.clipboard.writeText(phase.invite)}>
+          <button className="btn" type="button" onClick={() => void navigator.clipboard.writeText(phase.invite).then(() => toast("Invite link copied"), () => toast("Couldn't copy: select the link and copy it by hand", "error"))}>
             Copy invite link
           </button>{" "}
           <Link className="btn secondary" href={`/club/${phase.multisig}`}>

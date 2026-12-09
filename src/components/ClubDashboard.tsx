@@ -1,25 +1,13 @@
 "use client";
-// The club, as a member sees it: the private balance (decrypted in this browser with the
-// club key), valued with CoinGecko prices, each member's share, adding money, and buys.
+// Opens a club in this browser: reads its private balance with the club key (decrypted here,
+// valued with CoinGecko prices) and keeps it fresh. The page itself is club/ClubPage.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { findClub, type StoredClub } from "@/lib/club/store";
-import { base64UrlToBytes, formatAmount, labelFor, loadSnapshot, SOL_KEY, type ClubSnapshot } from "@/lib/club/snapshot";
-import { formatUsd, valueMicroUsd } from "@/core/money";
-import { navNetOfOpen } from "@/core/shares";
-import { readLedger, type LedgerLoad } from "@/lib/club/ledgerClient";
+import { base64UrlToBytes, loadSnapshot, type ClubSnapshot } from "@/lib/club/snapshot";
 import { readPulse } from "@/lib/club/pulse";
 import { browserConnection } from "@/lib/solana/browser";
 import { PrivacyPanel } from "@/components/PrivacyPanel";
-import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
-import { VaultSetup } from "@/components/VaultSetup";
-import { Shares } from "@/components/Shares";
-import { AddMoney } from "@/components/contribute/AddMoney";
-import { BuyPanel } from "@/components/buy/BuyPanel";
-import { OpenBuys } from "@/components/buy/OpenBuys";
-import { ThemeCard } from "@/components/ThemeCard";
-import { CommunityListing } from "@/components/CommunityListing";
-import { ChatPanel } from "@/components/ChatPanel";
-import { CurrencyPicker, LocalAmount, LocalCurrencyProvider } from "@/components/LocalCurrency";
+import { ClubPage } from "@/components/club/ClubPage";
 
 /**
  * How often an open club page checks the club. Each tick reads the pulse (votes and share
@@ -148,115 +136,5 @@ export function ClubDashboard({ multisig }: { multisig: string }) {
     );
   }
 
-  return <ReadyClub club={load.club} seed={load.seed} snap={load.snap} readAt={load.readAt} refreshError={load.refreshError} reload={afterAction} pulseTick={pulseTick} />;
-}
-
-
-function ReadyClub({ club, seed, snap, readAt, refreshError, reload, pulseTick }: { club: StoredClub; seed: Uint8Array; snap: ClubSnapshot; readAt: number; refreshError: string | undefined; reload: () => void; pulseTick: number }) {
-  const [ledger, setLedger] = useState<LedgerLoad>({ kind: "loading" });
-  const [tab, setTab] = useState<"club" | "chat">("club");
-  const [unread, setUnread] = useState(0);
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      try {
-        const read = await readLedger(seed, snap.history, snap.redemptions);
-        if (!cancelled) setLedger(read.ok ? { kind: "ready", ledger: read.value } : { kind: "error", refusal: read });
-      } catch (e) {
-        if (!cancelled) setLedger({ kind: "error", refusal: { detail: e instanceof Error ? e.message : String(e) } });
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [seed, snap]);
-
-  // An open cash-out's payout is still in the vault but already owed: the club's value for
-  // members leaves it out (its units are already burned).
-  const open = ledger.kind === "ready" && ledger.ledger.checked.ok ? ledger.ledger.checked.value.open : undefined;
-  const sol = snap.prices.get(SOL_KEY);
-  const nav = navNetOfOpen(snap.nav, open, sol?.kind === "priced" ? sol.usd : undefined);
-  const owed = open !== undefined && sol?.kind === "priced" ? valueMicroUsd(open.amountBase, open.decimals, sol.usd) : undefined;
-  return (
-    <LocalCurrencyProvider>
-      <h1>{club.name}</h1>
-      <div className="tabs club-tabs" role="tablist" aria-label="Club">
-        <button type="button" role="tab" aria-selected={tab === "club"} className={tab === "club" ? "tab active" : "tab"} onClick={() => setTab("club")}>
-          Club
-        </button>
-        <button type="button" role="tab" aria-selected={tab === "chat"} className={tab === "chat" ? "tab active" : "tab"} onClick={() => setTab("chat")}>
-          Chat
-          {unread > 0 ? (
-            <span className="badge" aria-label={`${unread} new`}>
-              {unread}
-            </span>
-          ) : null}
-        </button>
-      </div>
-      <div hidden={tab !== "chat"}>
-        <ChatPanel club={club} seed={seed} visible={tab === "chat"} onUnread={setUnread} />
-      </div>
-      <div hidden={tab !== "club"}>
-      <CurrencyPicker />
-      {refreshError === undefined ? null : (
-        <p className="notice">
-          Couldn&apos;t refresh the club ({refreshError}). Showing what we read at {new Date(readAt).toLocaleTimeString()}; trying again shortly.
-        </p>
-      )}
-      <VaultSetup club={club} seed={seed} />
-      <section className="card">
-        <h2>Club value</h2>
-        <p className="big-value">{nav.kind === "complete" ? formatUsd(nav.navMicroUsd) : `${formatUsd(nav.partialMicroUsd)} + unpriced`}</p>
-        {nav.kind === "complete" ? <p style={{ margin: 0 }}><LocalAmount microUsd={nav.navMicroUsd} /></p> : null}
-        {open === undefined ? null : (
-          <p className="notice">
-            {formatAmount(open.amountBase, open.decimals)} SOL{owed === undefined ? "" : ` (${formatUsd(owed)})`} is owed to cash-out #{open.transactionIndex.toString()} and left out of this value. It stays in the club&apos;s account until the club pays it out.
-          </p>
-        )}
-        {nav.kind === "incomplete" ? <p className="notice">Some holdings have no fresh price, so adding money is paused until they do.</p> : null}
-        <table>
-          <thead>
-            <tr>
-              <th>Holding</th>
-              <th className="num">Amount</th>
-              <th className="num">Value</th>
-            </tr>
-          </thead>
-          <tbody>
-            {snap.nav.lines.length === 0 ? (
-              <tr>
-                <td colSpan={3} className="muted">
-                  Nothing yet. Add money below to get the club started.
-                </td>
-              </tr>
-            ) : (
-              snap.nav.lines.map((line) => (
-                <tr key={line.holding.mint}>
-                  <td>{labelFor(line.holding.mint)}</td>
-                  <td className="num">{formatAmount(line.holding.amountBase, line.holding.decimals)}</td>
-                  <td className="num">{line.value.kind === "valued" ? formatUsd(line.value.microUsd) : "—"}</td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-        <CoinGeckoAttribution {...(snap.newestPriceSec === undefined ? {} : { pricedAtSec: snap.newestPriceSec })} />
-      </section>
-      <Shares club={club} seed={seed} snap={snap} ledger={ledger} nav={nav} onChange={reload} />
-      <AddMoney club={club} seed={seed} snap={snap} cashOutOpen={open !== undefined} onDone={reload} />
-      <OpenBuys club={club} seed={seed} snap={snap} entries={ledger.kind === "ready" ? ledger.ledger.entries : undefined} pulseTick={pulseTick} onChange={reload} />
-      <BuyPanel club={club} seed={seed} snap={snap} cashOutOpen={open !== undefined} onProposed={reload} />
-      <ThemeCard theme={club.theme} />
-      <section className="card">
-        <h2>Invite</h2>
-        <p className="mono">{club.inviteUrl}</p>
-        <button className="btn secondary" type="button" onClick={() => void navigator.clipboard.writeText(club.inviteUrl)}>
-          Copy invite link
-        </button>
-      </section>
-      <CommunityListing club={club} seed={seed} />
-      <PrivacyPanel vault={club.vault} multisig={club.multisig} />
-      </div>
-    </LocalCurrencyProvider>
-  );
+  return <ClubPage club={load.club} seed={load.seed} snap={load.snap} readAt={load.readAt} refreshError={load.refreshError} reload={afterAction} pulseTick={pulseTick} />;
 }
