@@ -1,9 +1,9 @@
 {
   "network": "mainnet",
-  "at": "2026-12-08T10:39:26.923Z",
-  "solUsd": 59.82,
+  "at": "2026-12-09T08:01:51.315Z",
+  "solUsd": 60.21,
   "payUsd": 1,
-  "payLamports": "16800000",
+  "payLamports": "16700000",
   "heliusPriorityMicroLamports": 10000,
   "ourPriceMicroLamports": "20000",
   "addPriceMicroLamports": "20000",
@@ -122,7 +122,7 @@
     {
       "step": "4 Gloam add",
       "what": "the payment itself (~$1), into the wallet's Gloam private account",
-      "lamports": "16800000",
+      "lamports": "16700000",
       "kind": "moved"
     },
     {
@@ -133,7 +133,7 @@
     }
   ],
   "spent": "6401360",
-  "moved": "17450240",
-  "total": "23851600",
-  "toFund": "26300000"
+  "moved": "17350240",
+  "total": "23751600",
+  "toFund": "26200000"
 }

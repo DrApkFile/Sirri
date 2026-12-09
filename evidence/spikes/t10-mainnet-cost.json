@@ -1,0 +1,139 @@
+{
+  "network": "mainnet",
+  "at": "2026-12-09T08:01:51.315Z",
+  "solUsd": 60.21,
+  "payUsd": 1,
+  "payLamports": "16700000",
+  "heliusPriorityMicroLamports": 10000,
+  "ourPriceMicroLamports": "20000",
+  "addPriceMicroLamports": "20000",
+  "relay": {
+    "on": true,
+    "funded": true,
+    "relayer": "8kvtHN7Ygt53MQPSvhcKMWBVtkrV57qsxMV68oSdRWkd",
+    "network": "mainnet",
+    "priorityMicroLamports": 10000
+  },
+  "squadsCreationFee": "0",
+  "sizes": {
+    "multisig": 165,
+    "proposal": 166,
+    "vaultTx": 309,
+    "record": 100,
+    "empty": 0
+  },
+  "computeLimits": {
+    "create": 60000,
+    "propose": 150000,
+    "execute": 400000,
+    "add": 200000
+  },
+  "lines": [
+    {
+      "step": "1 create club",
+      "what": "network fee (2 signatures)",
+      "lamports": "10000",
+      "kind": "fee"
+    },
+    {
+      "step": "1 create club",
+      "what": "priority fee (60,000 CU at 20000 µL/CU)",
+      "lamports": "1200",
+      "kind": "fee"
+    },
+    {
+      "step": "1 create club",
+      "what": "Squads multisig rent (165 B, 1 member)",
+      "lamports": "1488440",
+      "kind": "rent"
+    },
+    {
+      "step": "1 create club",
+      "what": "Squads creation fee (program config, mainnet)",
+      "lamports": "0",
+      "kind": "fee"
+    },
+    {
+      "step": "1 create club",
+      "what": "fund the club's vault: registry record rent (100 B)",
+      "lamports": "1158240",
+      "kind": "rent"
+    },
+    {
+      "step": "1 create club",
+      "what": "fund the club's vault: left in the vault (rent-exempt minimum, stays in the club)",
+      "lamports": "650240",
+      "kind": "moved"
+    },
+    {
+      "step": "2 vote #1",
+      "what": "network fee (1 signature)",
+      "lamports": "5000",
+      "kind": "fee"
+    },
+    {
+      "step": "2 vote #1",
+      "what": "priority fee (150,000 CU)",
+      "lamports": "3000",
+      "kind": "fee"
+    },
+    {
+      "step": "2 vote #1",
+      "what": "Squads vault transaction rent (309 B)",
+      "lamports": "2219960",
+      "kind": "rent"
+    },
+    {
+      "step": "2 vote #1",
+      "what": "Squads proposal rent (166 B)",
+      "lamports": "1493520",
+      "kind": "rent"
+    },
+    {
+      "step": "3 register vault",
+      "what": "network fee (1 signature)",
+      "lamports": "5000",
+      "kind": "fee"
+    },
+    {
+      "step": "3 register vault",
+      "what": "priority fee (400,000 CU)",
+      "lamports": "8000",
+      "kind": "fee"
+    },
+    {
+      "step": "4 Gloam account",
+      "what": "open (a message signature) and register: Gloam's relay pays fee and record rent",
+      "lamports": "0",
+      "kind": "relay"
+    },
+    {
+      "step": "4 Gloam add",
+      "what": "network fee (1 signature)",
+      "lamports": "5000",
+      "kind": "fee"
+    },
+    {
+      "step": "4 Gloam add",
+      "what": "priority fee (200,000 CU at 20000 µL/CU, Gloam's add price)",
+      "lamports": "4000",
+      "kind": "fee"
+    },
+    {
+      "step": "4 Gloam add",
+      "what": "the payment itself (~$1), into the wallet's Gloam private account",
+      "lamports": "16700000",
+      "kind": "moved"
+    },
+    {
+      "step": "5 pay privately",
+      "what": "Gloam's relay pays the fee; the amount moves from Gloam to the club's vault",
+      "lamports": "0",
+      "kind": "relay"
+    }
+  ],
+  "spent": "6401360",
+  "moved": "17350240",
+  "total": "23751600",
+  "toFund": "26200000"
+}

@@ -1,0 +1,218 @@
+{
+  "test": "t10-mainnet-proof",
+  "question": "Can a member pay a Sirri club's account privately through Gloam on gloam.trade (mainnet)?",
+  "verdict": "PASS",
+  "finding": "On mainnet, a member paid a Sirri club's account (Squads vault, registered with Rings) privately through Gloam on gloam.trade; the club read 16700000 lamports with its key.",
+  "started": "2026-12-09T08:01:51.885Z",
+  "finished": "2026-12-09T08:02:49.254Z",
+  "sdk": {
+    "spr": "0.9.0-alpha",
+    "gloam": "0.11.1",
+    "squads": "2.1.4"
+  },
+  "multisig": "6n2St3QDVgNQxPBmM21LHjJ5mzXrPWoXMGtJgGNF2i4T",
+  "vault": "8mpQ2M5Vd6STNW9SJuKrFCZghovo7HJDPYFY8Pm7cgzz",
+  "sigs": {
+    "create": "4wUhYzHowHQFfqiDgrwD9YAEYCpRbGH7vPquwx8SfRq2U9aUSuNnkcUhadxnpRhTWDVM3zzppgaVGT8aMntLqqGL",
+    "propose": "xsRnwKNgUUCjqiJUdGFX1YPv3FdTgpLHRebwgmxYcZxe1PTaUjZ9pyggSUQQ5cD6wRisytqtehwDQHmzxtVhEvR",
+    "execute": "4K8v3x86sgWmKCgDMnqXpZP3vCZ7Nw7nTTw5ZsjDjomoYVhXRwntuqumZ5Q52utgMUXZTAVLDbhtSqW9Ms1hjzLj",
+    "add": "AsFGHVeAebz4r67t1qCnS8YfCTFoEfdM14tUaGiHBFhHhYu3WQT2t1DZy8MkqV1FQ4QHN8g1jc9FRQWk3oyg3BZ",
+    "pay": "4o747mmYnYD5geX5XqH42w6TpLo46Vv8kYbXF6X4LHAiwvCraL7ZqiZckes8B3J4P9dyhXNt9HtC9p3q2RnDWzqz"
+  },
+  "payLamports": "16700000",
+  "cost": {
+    "network": "mainnet",
+    "at": "2026-12-09T08:01:51.315Z",
+    "solUsd": 60.21,
+    "payUsd": 1,
+    "payLamports": "16700000",
+    "heliusPriorityMicroLamports": 10000,
+    "ourPriceMicroLamports": "20000",
+    "addPriceMicroLamports": "20000",
+    "relay": {
+      "on": true,
+      "funded": true,
+      "relayer": "8kvtHN7Ygt53MQPSvhcKMWBVtkrV57qsxMV68oSdRWkd",
+      "network": "mainnet",
+      "priorityMicroLamports": 10000
+    },
+    "squadsCreationFee": "0",
+    "sizes": {
+      "multisig": 165,
+      "proposal": 166,
+      "vaultTx": 309,
+      "record": 100,
+      "empty": 0
+    },
+    "computeLimits": {
+      "create": 60000,
+      "propose": 150000,
+      "execute": 400000,
+      "add": 200000
+    },
+    "lines": [
+      {
+        "step": "1 create club",
+        "what": "network fee (2 signatures)",
+        "lamports": "10000",
+        "kind": "fee"
+      },
+      {
+        "step": "1 create club",
+        "what": "priority fee (60,000 CU at 20000 µL/CU)",
+        "lamports": "1200",
+        "kind": "fee"
+      },
+      {
+        "step": "1 create club",
+        "what": "Squads multisig rent (165 B, 1 member)",
+        "lamports": "1488440",
+        "kind": "rent"
+      },
+      {
+        "step": "1 create club",
+        "what": "Squads creation fee (program config, mainnet)",
+        "lamports": "0",
+        "kind": "fee"
+      },
+      {
+        "step": "1 create club",
+        "what": "fund the club's vault: registry record rent (100 B)",
+        "lamports": "1158240",
+        "kind": "rent"
+      },
+      {
+        "step": "1 create club",
+        "what": "fund the club's vault: left in the vault (rent-exempt minimum, stays in the club)",
+        "lamports": "650240",
+        "kind": "moved"
+      },
+      {
+        "step": "2 vote #1",
+        "what": "network fee (1 signature)",
+        "lamports": "5000",
+        "kind": "fee"
+      },
+      {
+        "step": "2 vote #1",
+        "what": "priority fee (150,000 CU)",
+        "lamports": "3000",
+        "kind": "fee"
+      },
+      {
+        "step": "2 vote #1",
+        "what": "Squads vault transaction rent (309 B)",
+        "lamports": "2219960",
+        "kind": "rent"
+      },
+      {
+        "step": "2 vote #1",
+        "what": "Squads proposal rent (166 B)",
+        "lamports": "1493520",
+        "kind": "rent"
+      },
+      {
+        "step": "3 register vault",
+        "what": "network fee (1 signature)",
+        "lamports": "5000",
+        "kind": "fee"
+      },
+      {
+        "step": "3 register vault",
+        "what": "priority fee (400,000 CU)",
+        "lamports": "8000",
+        "kind": "fee"
+      },
+      {
+        "step": "4 Gloam account",
+        "what": "open (a message signature) and register: Gloam's relay pays fee and record rent",
+        "lamports": "0",
+        "kind": "relay"
+      },
+      {
+        "step": "4 Gloam add",
+        "what": "network fee (1 signature)",
+        "lamports": "5000",
+        "kind": "fee"
+      },
+      {
+        "step": "4 Gloam add",
+        "what": "priority fee (200,000 CU at 20000 µL/CU, Gloam's add price)",
+        "lamports": "4000",
+        "kind": "fee"
+      },
+      {
+        "step": "4 Gloam add",
+        "what": "the payment itself (~$1), into the wallet's Gloam private account",
+        "lamports": "16700000",
+        "kind": "moved"
+      },
+      {
+        "step": "5 pay privately",
+        "what": "Gloam's relay pays the fee; the amount moves from Gloam to the club's vault",
+        "lamports": "0",
+        "kind": "relay"
+      }
+    ],
+    "spent": "6401360",
+    "moved": "17350240",
+    "total": "23751600",
+    "toFund": "26200000"
+  },
+  "steps": [
+    {
+      "at": "2026-12-09T08:01:51.927Z",
+      "step": "club addresses",
+      "multisig": "6n2St3QDVgNQxPBmM21LHjJ5mzXrPWoXMGtJgGNF2i4T",
+      "vault": "8mpQ2M5Vd6STNW9SJuKrFCZghovo7HJDPYFY8Pm7cgzz",
+      "member": "9BafugpxesBKRNSiPejSgvzW56zT9ji9aGbv8DhSjrXG"
+    },
+    {
+      "at": "2026-12-09T08:01:54.866Z",
+      "step": "create",
+      "tx": "https://solscan.io/tx/4wUhYzHowHQFfqiDgrwD9YAEYCpRbGH7vPquwx8SfRq2U9aUSuNnkcUhadxnpRhTWDVM3zzppgaVGT8aMntLqqGL"
+    },
+    {
+      "at": "2026-12-09T08:01:58.515Z",
+      "step": "propose",
+      "tx": "https://solscan.io/tx/xsRnwKNgUUCjqiJUdGFX1YPv3FdTgpLHRebwgmxYcZxe1PTaUjZ9pyggSUQQ5cD6wRisytqtehwDQHmzxtVhEvR"
+    },
+    {
+      "at": "2026-12-09T08:02:01.052Z",
+      "step": "execute",
+      "tx": "https://solscan.io/tx/4K8v3x86sgWmKCgDMnqXpZP3vCZ7Nw7nTTw5ZsjDjomoYVhXRwntuqumZ5Q52utgMUXZTAVLDbhtSqW9Ms1hjzLj"
+    },
+    {
+      "at": "2026-12-09T08:02:01.224Z",
+      "step": "vault registered with Rings",
+      "vault": "8mpQ2M5Vd6STNW9SJuKrFCZghovo7HJDPYFY8Pm7cgzz"
+    },
+    {
+      "at": "2026-12-09T08:02:03.527Z",
+      "step": "opened the member's Gloam private account",
+      "address": "DXuFdaUPqPpyW3wkTCi3tdQTMkjq4E8snLYtrWNQSB8F"
+    },
+    {
+      "at": "2026-12-09T08:02:07.786Z",
+      "step": "registered the Gloam account (Gloam's relay pays)",
+      "tx": "https://solscan.io/tx/3a82oCbGyAoBH5x97ysWZ1s4ShMXk84bfi255uBtjhXKLsRPZMU7F65vPTSoKC4ZPmXoGae2bRWcKjQ3JtghsmJL"
+    },
+    {
+      "at": "2026-12-09T08:02:19.939Z",
+      "step": "added SOL to the Gloam private account (public: wallet, SOL, amount)",
+      "tx": "https://solscan.io/tx/AsFGHVeAebz4r67t1qCnS8YfCTFoEfdM14tUaGiHBFhHhYu3WQT2t1DZy8MkqV1FQ4QHN8g1jc9FRQWk3oyg3BZ",
+      "state": "landed"
+    },
+    {
+      "at": "2026-12-09T08:02:40.746Z",
+      "step": "paid the club's vault privately through Gloam",
+      "tx": "https://solscan.io/tx/4o747mmYnYD5geX5XqH42w6TpLo46Vv8kYbXF6X4LHAiwvCraL7ZqiZckes8B3J4P9dyhXNt9HtC9p3q2RnDWzqz",
+      "state": "landed"
+    },
+    {
+      "at": "2026-12-09T08:02:47.087Z",
+      "step": "club's private balance, read with the club key",
+      "lamports": "16700000"
+    }
+  ]
+}

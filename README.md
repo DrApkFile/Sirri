@@ -6,7 +6,9 @@ Start a club, invite members with a link, add money privately, vote on what to b
 
 **Live (Solana devnet): https://sirri-ivory.vercel.app** · **Demo club, read-only, no wallet: https://sirri-ivory.vercel.app/demo**
 
-> Status (8 Dec 2026): deployed on devnet. Proven live in the app with transaction evidence: a club's vault holding a private balance and paying only after a vote, private contributions, a private buy that settles atomically, and a private cash-out (`docs/CLAIMS.md`, `evidence/`). Not yet on mainnet. This README only states what `docs/CLAIMS.md` marks as proven.
+**Proven on mainnet with real money: a member paid a Sirri club privately through Gloam** ([Solscan](https://solscan.io/tx/4o747mmYnYD5geX5XqH42w6TpLo46Vv8kYbXF6X4LHAiwvCraL7ZqiZckes8B3J4P9dyhXNt9HtC9p3q2RnDWzqz)).
+
+> Status (9 Dec 2026): the app is deployed on devnet. Proven live in the app with transaction evidence: a club's vault holding a private balance and paying only after a vote, private contributions, a private buy that settles atomically, and a private cash-out (`docs/CLAIMS.md`, `evidence/`). On mainnet, only the private payment into a club is proven (`evidence/spikes/t10-mainnet-proof.json`); buys, settlement and cash-out are proven on devnet only. This README only states what `docs/CLAIMS.md` marks as proven.
 
 ## How CoinGecko API is used
 All calls use the Pro API from Sirri's server. Onchain data is read for the real mainnet token behind each devnet test mirror.
