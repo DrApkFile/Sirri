@@ -8,7 +8,8 @@ import { useWallet } from "@solana/wallet-adapter-react";
 import { attachQuote, buildBuyProposal, requestQuote, type QuoteOffer } from "@/lib/club/buy";
 import type { ClubSnapshot } from "@/lib/club/snapshot";
 import type { StoredClub } from "@/lib/club/store";
-import { TEST_MIRRORS } from "@/lib/dealer/inventory";
+import { TEST_MIRRORS, allMirrors, type MirrorAsset } from "@/lib/dealer/inventory";
+import { loadMirrors, makeMirror, readBar, type BarAnswer } from "@/lib/dealer/mirrorsClient";
 import { browserConnection, signAndSend } from "@/lib/solana/browser";
 import { proposalStatus } from "@/lib/squads/instructions";
 import { solscanTx } from "@/lib/network";
@@ -27,7 +28,7 @@ const STEPS = ["Choose", "Check the price", "Propose", "Vote"] as const;
 
 type Phase =
   | { kind: "form"; error?: ReactNode; signature?: string }
-  | { kind: "pricing" }
+  | { kind: "pricing"; step?: string }
   | { kind: "priced"; offer: QuoteOffer; error?: ReactNode }
   | { kind: "working"; step: string }
   | { kind: "proposed"; index: bigint; attached: boolean; note?: ReactNode };
@@ -35,18 +36,58 @@ type Phase =
 /** Leave a little time for the wallet before the price runs out. */
 const PROPOSE_MARGIN_SEC = 5;
 
-export function BuyPanel({ club, seed, snap, cashOutOpen, onProposed, onBusy, onSeeVotes }: { club: StoredClub; seed: Uint8Array; snap: ClubSnapshot; cashOutOpen: boolean; onProposed: () => void; onBusy: (busy: boolean) => void; onSeeVotes: () => void }) {
+/** The select's value for a pasted token whose test copy isn't made yet. */
+const PASTED = "pasted";
+
+export function BuyPanel({ pastedMint, club, seed, snap, cashOutOpen, onProposed, onBusy, onSeeVotes }: { pastedMint?: string; club: StoredClub; seed: Uint8Array; snap: ClubSnapshot; cashOutOpen: boolean; onProposed: () => void; onBusy: (busy: boolean) => void; onSeeVotes: () => void }) {
   const { publicKey, signTransaction } = useWallet();
   const toast = useToast();
   const [phase, setPhase] = useState<Phase>({ kind: "form" });
   const [assetMint, setAssetMint] = useState(TEST_MIRRORS[0]?.devnetMint ?? "");
   const [usd, setUsd] = useState("");
+  const [mirrors, setMirrors] = useState<readonly MirrorAsset[]>(allMirrors());
+  const [pasted, setPasted] = useState<{ kind: "loading" } | { kind: "ready"; answer: BarAnswer } | { kind: "unreadable"; detail: string } | undefined>(pastedMint === undefined ? undefined : { kind: "loading" });
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadMirrors().then(() => {
+      if (!cancelled) setMirrors(allMirrors());
+    });
+    if (pastedMint !== undefined) {
+      void readBar(pastedMint)
+        .then((r) => {
+          if (cancelled) return;
+          setPasted(r.ok ? { kind: "ready", answer: r.value } : { kind: "unreadable", detail: REFUSAL_TEXT[r.code] });
+          if (r.ok && r.value.stocked !== null) setAssetMint(r.value.stocked);
+          else if (r.ok && r.value.bar.pass) setAssetMint(PASTED);
+        })
+        .catch((err: unknown) => {
+          if (!cancelled) setPasted({ kind: "unreadable", detail: err instanceof Error ? err.message : String(err) });
+        });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [pastedMint]);
 
   async function getPrice(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setPhase({ kind: "pricing" });
     try {
-      const offer = await requestQuote(club.multisig, assetMint, usd, [seed]);
+      let mint = assetMint;
+      if (mint === PASTED && pastedMint !== undefined) {
+        setPhase({ kind: "pricing", step: "Sirri's trading partner is making the test copy (about a minute)…" });
+        const made = await makeMirror(pastedMint);
+        if (!made.ok) {
+          toast(`No test copy: ${REFUSAL_TEXT[made.code]}`, "error");
+          return setPhase({ kind: "form", error: <Refused code={made.code} detail={made.detail} /> });
+        }
+        mint = made.value.devnetMint;
+        setMirrors(allMirrors());
+        setAssetMint(mint);
+        setPhase({ kind: "pricing" });
+      }
+      const offer = await requestQuote(club.multisig, mint, usd, [seed]);
       if (!offer.ok) toast(`No price: ${REFUSAL_TEXT[offer.code]}`, "error");
       setPhase(offer.ok ? { kind: "priced", offer: offer.value } : { kind: "form", error: <Refused code={offer.code} detail={offer.detail} /> });
     } catch (err) {
@@ -167,13 +208,18 @@ export function BuyPanel({ club, seed, snap, cashOutOpen, onProposed, onBusy, on
     <form onSubmit={(e) => void getPrice(e)}>
       <Steps steps={STEPS} at={0} />
       <p className="muted">The club buys from its trading partner: a seller run by Sirri that charges the CoinGecko price plus a small fee, shown before anyone votes.</p>
+      <p className="muted">On the test network, Sirri&apos;s trading partner makes a test copy priced from the real token. On mainnet it would source the real token.</p>
+      {pasted === undefined ? null : <PastedNote pasted={pasted} mint={pastedMint} />}
       <label htmlFor="buy-asset">What to buy</label>
       <select id="buy-asset" value={assetMint} onChange={(e) => setAssetMint(e.target.value)}>
-        {TEST_MIRRORS.map((m) => (
+        {mirrors.map((m) => (
           <option key={m.devnetMint} value={m.devnetMint}>
             {m.name}
           </option>
         ))}
+        {pasted?.kind === "ready" && pasted.answer.stocked === null && pasted.answer.bar.pass ? (
+          <option value={PASTED}>{pasted.answer.symbol ?? "Pasted token"}, test copy made on this first buy</option>
+        ) : null}
       </select>
       <label htmlFor="buy-usd">How much (US dollars)</label>
       <input id="buy-usd" inputMode="decimal" value={usd} onChange={(e) => setUsd(e.target.value)} placeholder="2" required />
@@ -189,7 +235,7 @@ export function BuyPanel({ club, seed, snap, cashOutOpen, onProposed, onBusy, on
       ) : null}
       <p className="sheet-actions">
         <button className="btn" type="submit" disabled={phase.kind === "pricing"}>
-          {phase.kind === "pricing" ? "Asking the trading partner…" : "Get a price"}
+          {phase.kind === "pricing" ? (phase.step ?? "Asking the trading partner…") : "Get a price"}
         </button>
       </p>
       <ThemeCard theme={club.theme} />
@@ -201,5 +247,26 @@ export function BuyPanel({ club, seed, snap, cashOutOpen, onProposed, onBusy, on
       <TokenSearch label="Token address" />
     </section>
     </>
+  );
+}
+
+function PastedNote({ pasted, mint }: { pasted: { kind: "loading" } | { kind: "ready"; answer: BarAnswer } | { kind: "unreadable"; detail: string }; mint: string | undefined }) {
+  if (pasted.kind === "loading") return <p className="muted">Checking the pasted token against Sirri&apos;s bar…</p>;
+  if (pasted.kind === "unreadable") return <p className="error">We couldn&apos;t check the pasted token: {pasted.detail}</p>;
+  const { answer } = pasted;
+  if (answer.bar.pass) return null;
+  const failed = answer.bar.checks.filter((c) => c.result === "fail");
+  return (
+    <div className="notice">
+      <p>
+        {answer.symbol ?? "The pasted token"} doesn&apos;t pass Sirri&apos;s bar for a club buy, so it can&apos;t be bought here:
+      </p>
+      <ul>
+        {failed.map((c) => (
+          <li key={c.id}>{c.text}</li>
+        ))}
+      </ul>
+      {mint === undefined ? null : <a href={`/trail/${mint}`}>See its trail</a>}
+    </div>
   );
 }

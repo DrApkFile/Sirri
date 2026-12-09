@@ -1,0 +1,41 @@
+{
+  "test": "c4-quote-source",
+  "class": "real (devnet app, server store)",
+  "verdict": "PASS",
+  "recordedAt": "2026-12-09T14:08:46.199Z",
+  "club": "8djZX8ZXDm2pSM7QUSdLtcYt5osRuhk4zRc78sYRV9SB",
+  "transactionIndex": "2",
+  "settlement": "45woRELexejmW2qu7DCMpk2V2AeizwtjtVSa8HeqsLRJpCMRQLTeJGDfFBHey4pTgxDPrsJ7xR4so2BEXN9tRKUw",
+  "quoteId": "87e15d6a-c0d8-493a-b8a7-7704b0417c9e",
+  "attachedAt": "2026-12-09T14:05:29.000Z",
+  "usd": "1000000",
+  "spreadBps": 50,
+  "prices": {
+    "asset": {
+      "symbol": "tWIF",
+      "usd": "0.115279",
+      "source": "coingecko:/simple/token_price/solana",
+      "pricedAtSec": 1796825098,
+      "label": "test mirror",
+      "pricedAt": "2026-12-09T14:04:58.000Z"
+    },
+    "pay": {
+      "symbol": "SOL",
+      "usd": "62.05",
+      "source": "coingecko:/simple/price",
+      "pricedAtSec": 1796825084,
+      "pricedAt": "2026-12-09T14:04:44.000Z"
+    }
+  },
+  "signedQuote": {
+    "assetUnits": "8674606",
+    "payUnits": "16196616",
+    "expiresAt": "2026-12-09T14:10:14.000Z"
+  },
+  "recomputedFromCoinGecko": {
+    "assetUnits": "8674606",
+    "payUnits": "16196616"
+  },
+  "expectUnits": null,
+  "problems": []
+}

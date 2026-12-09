@@ -10,7 +10,7 @@ import type { SprClient } from "@heliuslabs/spr/client";
 import { REFUSAL_CODES, accept, refuse, type Result } from "@/core/errors";
 import { apiFetch } from "@/lib/club/apiFetch";
 import { checkSettlementTransaction } from "@/lib/dealer/settleCheck";
-import { TEST_MIRRORS } from "@/lib/dealer/inventory";
+import { allMirrors } from "@/lib/dealer/inventory";
 import { deliveredToVault } from "@/lib/club/delivery";
 import { buildVaultTransfer, SOL_MINT, type VaultView } from "@/lib/rings/vault";
 import { buildApprove, buildVaultProposal, instructionsOf, proposalStatus, type ProposalStatus } from "@/lib/squads/instructions";
@@ -176,7 +176,7 @@ export async function requestCheckedSettlement(
     if (table === null) return refuse("SETTLEMENT_TX_MISMATCH", `lookup table ${lookup.accountKey.toBase58()} isn't on chain`);
     tables.push(table);
   }
-  const neverInTable = [SOL_MINT, ...TEST_MIRRORS.map((m) => m.devnetMint)];
+  const neverInTable = [SOL_MINT, ...allMirrors().map((m) => m.devnetMint)];
   const checked = await checkSettlementTransaction(tx, tables, { member, dealer: reply.value.dealer, multisig: multisigAddr, transactionIndex, neverInTable });
   if (!checked.ok) return checked;
   const delivered = await deliveredToVault(view, client, checked.value.delivery, attached.quote.assetMint);

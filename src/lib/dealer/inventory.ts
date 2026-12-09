@@ -16,6 +16,8 @@ export interface MirrorAsset {
    * dealer's address and this seed (createWithSeed, SPL Token program), so a rerun finds it.
    */
   readonly mintSeed?: string;
+  /** Made by the dealer when a club first bought the real token (D13); listed by /api/dealer/mirrors. */
+  readonly onDemand?: boolean;
 }
 
 /** A tokenized stock (xStocks) mirror made by `npm run mirror:add`: 8 decimals, as on mainnet. */
@@ -57,8 +59,27 @@ export const TEST_MIRRORS: readonly MirrorAsset[] = [
 /** Clubs pay in SOL (lamports), priced by CoinGecko id "solana". */
 export const PAY_ASSET = { symbol: "SOL", coingeckoId: "solana", decimals: 9 } as const;
 
-export const mirrorSeed = (m: MirrorAsset): string | undefined => m.mintSeed;
+export const mirrorSeed = (m: MirrorAsset): string | undefined => (m.onDemand === true ? undefined : m.mintSeed);
+
+// On-demand mirrors (D13) come from the server's registry at run time: the browser loads them
+// with `loadMirrors` (src/lib/dealer/mirrorsClient.ts), the server with `serverMirrors`.
+let onDemand: readonly MirrorAsset[] = [];
+
+/** Replaces the known on-demand mirrors (never one that shares a mint with a fixed mirror). */
+export function registerOnDemand(list: readonly MirrorAsset[]): void {
+  const fixed = new Set(TEST_MIRRORS.map((m) => m.devnetMint));
+  onDemand = list.filter((m) => m.onDemand === true && !fixed.has(m.devnetMint));
+}
+
+/** Every mirror the dealer sells: the fixed ones first (tSPYx first), then the on-demand ones known so far. */
+export function allMirrors(): readonly MirrorAsset[] {
+  return [...TEST_MIRRORS, ...onDemand];
+}
 
 export function mirrorByMint(mint: string): MirrorAsset | undefined {
-  return TEST_MIRRORS.find((m) => m.devnetMint === mint);
+  return allMirrors().find((m) => m.devnetMint === mint);
+}
+
+export function mirrorByMainnetMint(mainnetMint: string): MirrorAsset | undefined {
+  return allMirrors().find((m) => m.pricedBy.mainnetMint === mainnetMint);
 }

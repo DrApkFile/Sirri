@@ -1,0 +1,274 @@
+{
+  "test": "g1-devnet-club-run",
+  "class": "real (devnet)",
+  "network": "devnet",
+  "verdict": "PASS",
+  "commit": "d0a5d7da06dbacdec4e60d37c1bfde6f74763f2b",
+  "recordedAt": "2026-12-09T14:08:10.037Z",
+  "path": "atomic (D7)",
+  "mintsLookedFor": [
+    "DHtPJRHBmhujzbtaE623hamHHHQAGTvR4zj6761gPX1a",
+    "54mq8qRAAH5D8U4uvmjhyzQDSkYKzRsdCmcyqKqHwKAc",
+    "Fe7mkxi1YJviXdCVNyYECnjP6EnAgsf8YUvehRGewSx4",
+    "4iebAj9aeZWYtfdsFQbnBFX4wBdWGL5GzAuDCujPwFJu",
+    "AtqaPf1WRSyRaR3wzS5h2tznGjR9MmFwdR5cubKGfBE7",
+    "So11111111111111111111111111111111111111112",
+    "CL42RDfnsSHDDieb1S7aajqJMuSPdSFUzkMCegrEZ5xg"
+  ],
+  "ringsFeePerNote": "5000",
+  "steps": [
+    {
+      "step": "create",
+      "signature": "2ArbWmmRjLKVdnR1nfDEk3KhXPfgDL9Yf1GAqFytzvPMALuvkkkaYbw15bSBNiGMTP28NxeqhQsN5oytpE3rjs7A",
+      "chain": {
+        "kind": "landed",
+        "slot": 531207301,
+        "blockTime": 1796825014
+      },
+      "solscan": "https://solscan.io/tx/2ArbWmmRjLKVdnR1nfDEk3KhXPfgDL9Yf1GAqFytzvPMALuvkkkaYbw15bSBNiGMTP28NxeqhQsN5oytpE3rjs7A?cluster=devnet"
+    },
+    {
+      "step": "setup-propose",
+      "signature": "4QuQ1Lq26QYqSnnBKti3WKBZhP8HPi2DkMveWAsfYFue4o8HWJUuTxjnJo5c6cmUuUMy4PCKxijtoudADZbVZRCe",
+      "chain": {
+        "kind": "landed",
+        "slot": 531207317,
+        "blockTime": 1796825018
+      },
+      "solscan": "https://solscan.io/tx/4QuQ1Lq26QYqSnnBKti3WKBZhP8HPi2DkMveWAsfYFue4o8HWJUuTxjnJo5c6cmUuUMy4PCKxijtoudADZbVZRCe?cluster=devnet"
+    },
+    {
+      "step": "setup-approve",
+      "signature": "5xYww6pBywE2fvozbmMB8T2H95ykCNWpnuE2YyncHoKSoLpRqBJceggWT7NyV1fWw8g4WHRL3aBSUYShktPaAMjw",
+      "chain": {
+        "kind": "landed",
+        "slot": 531207333,
+        "blockTime": 1796825022
+      },
+      "solscan": "https://solscan.io/tx/5xYww6pBywE2fvozbmMB8T2H95ykCNWpnuE2YyncHoKSoLpRqBJceggWT7NyV1fWw8g4WHRL3aBSUYShktPaAMjw?cluster=devnet"
+    },
+    {
+      "step": "setup-execute",
+      "signature": "5GBJYDmPHyTKxToKGZF2UAvFVC9AXSvie96ANmuEJof87y37A1f1CYEPDY8Xkqa8nTmvGuvHGHeFz4HJkCqKewdg",
+      "chain": {
+        "kind": "landed",
+        "slot": 531207352,
+        "blockTime": 1796825026
+      },
+      "solscan": "https://solscan.io/tx/5GBJYDmPHyTKxToKGZF2UAvFVC9AXSvie96ANmuEJof87y37A1f1CYEPDY8Xkqa8nTmvGuvHGHeFz4HJkCqKewdg?cluster=devnet"
+    },
+    {
+      "step": "topup",
+      "signature": "53V28T9mw9QN7x2HZ4yTe2FsC5X6AKC3AiCJ32MvVAbJ747fBnyS4rJihorzCoSEukLWRD9K8zyQ8HsutbWUBS1j",
+      "chain": {
+        "kind": "landed",
+        "slot": 531207487,
+        "blockTime": 1796825059
+      },
+      "solscan": "https://solscan.io/tx/53V28T9mw9QN7x2HZ4yTe2FsC5X6AKC3AiCJ32MvVAbJ747fBnyS4rJihorzCoSEukLWRD9K8zyQ8HsutbWUBS1j?cluster=devnet"
+    },
+    {
+      "step": "contribute",
+      "signature": "5KnyaEDqkBmVGt5Fn7yKZDKDAeVPHae1VbA5E8pPhRhXZjNfUNiY4JQeoDTQyq8JV9pFtwFZfQS2qiVq8gXrTxUN",
+      "chain": {
+        "kind": "landed",
+        "slot": 531207545,
+        "blockTime": 1796825073
+      },
+      "solscan": "https://solscan.io/tx/5KnyaEDqkBmVGt5Fn7yKZDKDAeVPHae1VbA5E8pPhRhXZjNfUNiY4JQeoDTQyq8JV9pFtwFZfQS2qiVq8gXrTxUN?cluster=devnet",
+      "a09": "PASS",
+      "publicSol": {
+        "verdict": "PASS",
+        "notesSpent": 1,
+        "legs": 1,
+        "notes": [],
+        "changes": [
+          {
+            "account": "64BLtGk4kcyuDzAFxbrNqAuvNqf4DY8tf8hShLrMi2GQ",
+            "change": "-25000",
+            "role": "network fee + rings fee",
+            "fixed": true
+          },
+          {
+            "account": "777pvSGe5LaBd9nCczvE2FXEauiwtfGJ5XRpjKyniGor",
+            "change": "-352925",
+            "role": "rings tree",
+            "fixed": true
+          },
+          {
+            "account": "FcogSEHhfJ1ihCYiCn3vemV98ftns7EUUnnMmuHRNutU",
+            "change": "357925",
+            "role": "rings record",
+            "fixed": true
+          }
+        ],
+        "problems": []
+      }
+    },
+    {
+      "step": "topup",
+      "signature": "2Z9Lj8xzGCHZjYBhFYSFTrQgCtrXyfuAXKbAPzWLMEbfcSaidNGtAxzNTeJDhZo9WK4oRMXrzwu95N3G52td14hj",
+      "chain": {
+        "kind": "landed",
+        "slot": 531207640,
+        "blockTime": 1796825096
+      },
+      "solscan": "https://solscan.io/tx/2Z9Lj8xzGCHZjYBhFYSFTrQgCtrXyfuAXKbAPzWLMEbfcSaidNGtAxzNTeJDhZo9WK4oRMXrzwu95N3G52td14hj?cluster=devnet"
+    },
+    {
+      "step": "contribute",
+      "signature": "akaW3squevKLLmUnXNgTqSPkdNTRgRwNYuz3kpWTF12vvWM2BMDDK2aZuEBcpekV5DF1meFgWvUJs5Tgg88bVWg",
+      "chain": {
+        "kind": "landed",
+        "slot": 531207668,
+        "blockTime": 1796825102
+      },
+      "solscan": "https://solscan.io/tx/akaW3squevKLLmUnXNgTqSPkdNTRgRwNYuz3kpWTF12vvWM2BMDDK2aZuEBcpekV5DF1meFgWvUJs5Tgg88bVWg?cluster=devnet",
+      "a09": "PASS",
+      "publicSol": {
+        "verdict": "PASS",
+        "notesSpent": 1,
+        "legs": 1,
+        "notes": [],
+        "changes": [
+          {
+            "account": "64BLtGk4kcyuDzAFxbrNqAuvNqf4DY8tf8hShLrMi2GQ",
+            "change": "-25000",
+            "role": "network fee + rings fee",
+            "fixed": true
+          },
+          {
+            "account": "777pvSGe5LaBd9nCczvE2FXEauiwtfGJ5XRpjKyniGor",
+            "change": "-352925",
+            "role": "rings tree",
+            "fixed": true
+          },
+          {
+            "account": "wwgficZ132PS93TKGszBQM1jXVkHzbNRfpypwEg1tLH",
+            "change": "357925",
+            "role": "rings record",
+            "fixed": true
+          }
+        ],
+        "problems": []
+      }
+    },
+    {
+      "step": "buy-propose",
+      "signature": "5WJY49DTSms62Gv1mL1s5BA4R3j1cUJJBScUiwxV43rYekVVS2Kro5TiCXm246QHDoyd52HqEMawVGoF9Cm8j3eV",
+      "chain": {
+        "kind": "landed",
+        "slot": 531207736,
+        "blockTime": 1796825119
+      },
+      "solscan": "https://solscan.io/tx/5WJY49DTSms62Gv1mL1s5BA4R3j1cUJJBScUiwxV43rYekVVS2Kro5TiCXm246QHDoyd52HqEMawVGoF9Cm8j3eV?cluster=devnet"
+    },
+    {
+      "step": "buy-approve",
+      "signature": "2i53CsMzRi3sxdMxzptkwCuBvpFMUjqbbqSJN14NCpvuRfzoDCKWi3ucdqjigcDu7biVugLxRQxMYN4EcKhkHf7j",
+      "chain": {
+        "kind": "landed",
+        "slot": 531207786,
+        "blockTime": 1796825131
+      },
+      "solscan": "https://solscan.io/tx/2i53CsMzRi3sxdMxzptkwCuBvpFMUjqbbqSJN14NCpvuRfzoDCKWi3ucdqjigcDu7biVugLxRQxMYN4EcKhkHf7j?cluster=devnet"
+    },
+    {
+      "step": "table-create",
+      "signature": "3VhAUYqwLWN5yve2AZWYP2UryB2ornR3HMwJq2hYEVkH3doieMTRZobFwk9V8hfzsB9UrEkxZCihuDBruTJXDbZf",
+      "chain": {
+        "kind": "landed",
+        "slot": 531207986,
+        "blockTime": 1796825179
+      },
+      "solscan": "https://solscan.io/tx/3VhAUYqwLWN5yve2AZWYP2UryB2ornR3HMwJq2hYEVkH3doieMTRZobFwk9V8hfzsB9UrEkxZCihuDBruTJXDbZf?cluster=devnet"
+    },
+    {
+      "step": "settle",
+      "signature": "45woRELexejmW2qu7DCMpk2V2AeizwtjtVSa8HeqsLRJpCMRQLTeJGDfFBHey4pTgxDPrsJ7xR4so2BEXN9tRKUw",
+      "chain": {
+        "kind": "landed",
+        "slot": 531208014,
+        "blockTime": 1796825185
+      },
+      "solscan": "https://solscan.io/tx/45woRELexejmW2qu7DCMpk2V2AeizwtjtVSa8HeqsLRJpCMRQLTeJGDfFBHey4pTgxDPrsJ7xR4so2BEXN9tRKUw?cluster=devnet",
+      "a09": "PASS",
+      "publicSol": {
+        "verdict": "PASS",
+        "notesSpent": 3,
+        "legs": 2,
+        "notes": [
+          "3 notes spent in 2 private legs: a leg spent more than one note (fee once per leg, one record per note); the note count is public"
+        ],
+        "changes": [
+          {
+            "account": "3JxvGp83ahWe5u7zNudnuJ1b5hT3pf4AEk1syfq7iVGq",
+            "change": "-10000",
+            "role": "network fee",
+            "fixed": true
+          },
+          {
+            "account": "H1GBciCKUpcA2qM92wHDaFLvtAqU2Fov3EuXNeCJqyLz",
+            "change": "-5000",
+            "role": "rings fee",
+            "fixed": true
+          },
+          {
+            "account": "HarY5J8T8777vpViZJnkhwK4Nwm3pzhdYyGqLJa16N2n",
+            "change": "357925",
+            "role": "rings record",
+            "fixed": true
+          },
+          {
+            "account": "Cpnehh6VacSXvALHhRbgUbhrRHCz2Ay8VyGWHeniWkdH",
+            "change": "357925",
+            "role": "rings record",
+            "fixed": true
+          },
+          {
+            "account": "JDtL1rHoDCDMd7mv5mjRtZfKEMX9FHKniBgsvfSTd2nH",
+            "change": "357925",
+            "role": "rings record",
+            "fixed": true
+          },
+          {
+            "account": "82kK2DGB1EbrTGvHJN7QatraBnr38Uq2rdqT6W4usCJz",
+            "change": "-5000",
+            "role": "rings fee",
+            "fixed": true
+          },
+          {
+            "account": "777pvSGe5LaBd9nCczvE2FXEauiwtfGJ5XRpjKyniGor",
+            "change": "-1063775",
+            "role": "rings tree",
+            "fixed": true
+          }
+        ],
+        "problems": []
+      }
+    }
+  ],
+  "settlement": {
+    "readable": true,
+    "version": 0,
+    "feePayer": "3JxvGp83ahWe5u7zNudnuJ1b5hT3pf4AEk1syfq7iVGq",
+    "dealer": "H1GBciCKUpcA2qM92wHDaFLvtAqU2Fov3EuXNeCJqyLz",
+    "sizeBytes": 1211,
+    "computeUnits": 315110,
+    "tables": [
+      {
+        "address": "B8vZoTRwLhiXRp4xftXkJ1Zf78afd3FUV1P9FGwnMbYm",
+        "authority": "H1GBciCKUpcA2qM92wHDaFLvtAqU2Fov3EuXNeCJqyLz",
+        "addresses": [
+          "777pvSGe5LaBd9nCczvE2FXEauiwtfGJ5XRpjKyniGor",
+          "82kK2DGB1EbrTGvHJN7QatraBnr38Uq2rdqT6W4usCJz",
+          "8djZX8ZXDm2pSM7QUSdLtcYt5osRuhk4zRc78sYRV9SB"
+        ]
+      }
+    ],
+    "table": {
+      "verdict": "PASS",
+      "problems": []
+    }
+  }
+}

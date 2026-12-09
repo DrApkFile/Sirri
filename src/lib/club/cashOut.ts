@@ -13,7 +13,7 @@ import { decryptTransactions, deserializeWallet, serializeWallet } from "@helius
 import { backfillAssetRegistry, fetchUserRecord } from "@heliuslabs/spr/wallet";
 import { accept, refuse, type Result } from "@/core/errors";
 import { redemptionEntry, type RedemptionEntry } from "@/core/shares";
-import { PAY_ASSET, TEST_MIRRORS } from "@/lib/dealer/inventory";
+import { PAY_ASSET, allMirrors } from "@/lib/dealer/inventory";
 import { onlyRingsInstruction, previewOf } from "@/lib/dealer/preview";
 import { DecodeError, decodeTransact } from "@/lib/rings/transactDecode";
 import { balanceOf, SOL_MINT, type VaultView } from "@/lib/rings/vault";
@@ -56,7 +56,7 @@ export async function checkCashOutVote(connection: Connection, client: Rpc, view
     throw e;
   }
 
-  const mints = [SOL_MINT, ...TEST_MIRRORS.map((m) => address(m.devnetMint))];
+  const mints = [SOL_MINT, ...allMirrors().map((m) => address(m.devnetMint))];
   const copy = deserializeWallet(serializeWallet(view.wallet));
   const before = new Map(mints.map((m) => [m as string, balanceOf(copy, m)]));
   let report = await decryptTransactions({ wallet: copy, keys: view.keys, transactions: [preview] });

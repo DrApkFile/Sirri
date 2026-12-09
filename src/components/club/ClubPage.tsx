@@ -18,6 +18,8 @@ import { ChatPanel } from "@/components/ChatPanel";
 import { LocalCurrencyProvider } from "@/components/LocalCurrency";
 import { Sheet } from "@/components/ui/Sheet";
 import { ClubTabs, useClubTab, type ClubTab } from "./ClubTabs";
+import { useSearchParams } from "next/navigation";
+import { isSolanaAddress } from "@/lib/trail/mint";
 import { ClubSettings } from "./ClubSettings";
 import { HomeTab, type ClubAction } from "./HomeTab";
 import { MembersTab } from "./MembersTab";
@@ -37,7 +39,10 @@ export function ClubPage({ club, seed, snap, readAt, refreshError, reload, pulse
   const me = publicKey?.toBase58();
   const [ledger, setLedger] = useState<LedgerLoad>({ kind: "loading" });
   const [tab, setTab] = useClubTab();
-  const [sheet, setSheet] = useState<ClubAction | undefined>(undefined);
+  // `?buy=<mainnet mint>`: opened from a token's trail page ("Propose a buy for …").
+  const buyParam = useSearchParams().get("buy");
+  const pastedMint = buyParam !== null && isSolanaAddress(buyParam) ? buyParam : undefined;
+  const [sheet, setSheet] = useState<ClubAction | undefined>(pastedMint === undefined ? undefined : "buy");
   const [busy, setBusy] = useState(false);
   const [unreadChat, setUnreadChat] = useState(0);
   const [openVotes, setOpenVotes] = useState<string[]>([]);
@@ -152,7 +157,7 @@ export function ClubPage({ club, seed, snap, readAt, refreshError, reload, pulse
       </div>
       <Sheet title={sheet === undefined ? "" : SHEET_TITLE[sheet]} open={sheet !== undefined} locked={busy} onClose={closeSheet}>
         {sheet === "add" ? <AddMoney club={club} seed={seed} snap={snap} cashOutOpen={open !== undefined} onDone={reload} onBusy={setBusy} onClose={closeSheet} /> : null}
-        {sheet === "buy" ? <BuyPanel club={club} seed={seed} snap={snap} cashOutOpen={open !== undefined} onProposed={reload} onBusy={setBusy} onSeeVotes={seeVotes} /> : null}
+        {sheet === "buy" ? <BuyPanel pastedMint={pastedMint} club={club} seed={seed} snap={snap} cashOutOpen={open !== undefined} onProposed={reload} onBusy={setBusy} onSeeVotes={seeVotes} /> : null}
         {sheet === "cashout" ? <CashOutFlow club={club} seed={seed} snap={snap} ledger={ledger} nav={nav} onDone={reload} onBusy={setBusy} onSeeVotes={seeVotes} /> : null}
       </Sheet>
     </LocalCurrencyProvider>

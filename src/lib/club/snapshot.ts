@@ -7,7 +7,8 @@ import { apiFetch } from "@/lib/club/apiFetch";
 import type { HistoryRow } from "@/lib/club/ledger";
 import type { StoredClub } from "@/lib/club/store";
 import { idKey, mintKey, parsePriceReply } from "@/lib/coingecko/parse";
-import { PAY_ASSET, TEST_MIRRORS } from "@/lib/dealer/inventory";
+import { PAY_ASSET, allMirrors, mirrorByMint } from "@/lib/dealer/inventory";
+import { loadMirrors } from "@/lib/dealer/mirrorsClient";
 import { NETWORK } from "@/lib/network";
 import type { VaultView } from "@/lib/rings/vault";
 import { browserConnection } from "@/lib/solana/browser";
@@ -40,9 +41,10 @@ export async function loadSnapshot(club: StoredClub, seed: Uint8Array, progress:
   const client = await rings.browserRingsClient(window.location.origin, NETWORK);
   const view = await rings.vaultView(client, club.vault, seed);
   await rings.syncVault(client, view, requireSlot);
+  await loadMirrors();
   const holdings: Holding[] = [
     { mint: SOL_KEY, amountBase: rings.balanceOf(view.wallet, rings.SOL_MINT), decimals: PAY_ASSET.decimals },
-    ...TEST_MIRRORS.map((m) => ({ mint: m.devnetMint, amountBase: rings.balanceOf(view.wallet, m.devnetMint as never), decimals: m.decimals })),
+    ...allMirrors().map((m) => ({ mint: m.devnetMint, amountBase: rings.balanceOf(view.wallet, m.devnetMint as never), decimals: m.decimals })),
   ].filter((h) => h.amountBase > 0n);
   const history: HistoryRow[] = view.wallet.privateTransactions().map((t) => ({ signature: t.id.signature, direction: t.direction, kind: t.kind, asset: t.asset, amount: t.amount, slot: t.id.slot, index: t.id.index }));
 
@@ -56,14 +58,14 @@ export async function loadSnapshot(club: StoredClub, seed: Uint8Array, progress:
 
 export async function fetchPrices(seeds: Uint8Array[]): Promise<Map<string, PricePoint | Unpriced>> {
   const out = new Map<string, PricePoint | Unpriced>();
-  const mainnetMints = TEST_MIRRORS.map((m) => m.pricedBy.mainnetMint);
+  const mainnetMints = allMirrors().map((m) => m.pricedBy.mainnetMint);
   const [tokRes, solRes] = await Promise.all([
     apiFetch(`/api/cg/simple/token_price/solana?contract_addresses=${mainnetMints.join(",")}&vs_currencies=usd&include_last_updated_at=true`, { method: "GET" }, seeds),
     apiFetch(`/api/cg/simple/price?ids=${PAY_ASSET.coingeckoId}&vs_currencies=usd&include_last_updated_at=true`, { method: "GET" }, seeds),
   ]);
   const tok = tokRes.ok ? parsePriceReply(await tokRes.json(), mainnetMints, mintKey, "/simple/token_price/solana") : undefined;
   const sol = solRes.ok ? parsePriceReply(await solRes.json(), [PAY_ASSET.coingeckoId], idKey, "/simple/price") : undefined;
-  for (const m of TEST_MIRRORS) {
+  for (const m of allMirrors()) {
     const p = tok?.ok === true ? tok.value.get(m.pricedBy.mainnetMint) : undefined;
     out.set(m.devnetMint, p ?? { kind: "unpriced", reason: `CoinGecko request failed (HTTP ${tokRes.status})` });
   }
@@ -74,7 +76,7 @@ export async function fetchPrices(seeds: Uint8Array[]): Promise<Map<string, Pric
 
 export function labelFor(mint: string): string {
   if (mint === SOL_KEY) return "SOL";
-  const m = TEST_MIRRORS.find((x) => x.devnetMint === mint);
+  const m = mirrorByMint(mint);
   return m === undefined ? `${mint.slice(0, 4)}…` : `${m.realName.charAt(0).toUpperCase()}${m.realName.slice(1)}, test mirror`;
 }
 

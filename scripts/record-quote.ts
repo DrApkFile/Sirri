@@ -10,6 +10,7 @@ import { parseUsdPrice } from "../src/core/money";
 import { priceQuote } from "../src/core/quote";
 import { isCoinGeckoSource } from "../src/core/priceSource";
 import { mirrorByMint, PAY_ASSET } from "../src/lib/dealer/inventory";
+import { serverMirrors } from "../src/lib/dealer/mirrorServer";
 import { quoteStore } from "../src/lib/dealer/quoteToken";
 import { settleStore } from "../src/lib/dealer/settleIssue";
 
@@ -36,6 +37,7 @@ if (terms === undefined || quote === undefined) {
 for (const [leg, p] of [["asset", terms.asset], ["pay", terms.pay]] as const) {
   if (!isCoinGeckoSource(p.source)) problems.push(`${leg} price came from ${p.source}, not CoinGecko`);
 }
+await serverMirrors(); // on-demand test mirrors (D13) from the store's registry
 const mirror = mirrorByMint(quote.assetMint);
 const assetUsd = parseUsdPrice(terms.asset.usd);
 const payUsd = parseUsdPrice(terms.pay.usd);

@@ -8,6 +8,7 @@ import { parseUsdInput, usdPriceText } from "@/core/money";
 import { cgRequest, priceCoinIds, priceSolanaMints } from "@/lib/coingecko/client";
 import { POOLS_QUERY, formatMicroUsdPlain, liquidityLimit, parsePools, poolsPath } from "@/lib/coingecko/market";
 import { mirrorByMint, PAY_ASSET } from "@/lib/dealer/inventory";
+import { serverMirrors } from "@/lib/dealer/mirrorServer";
 import { newQuoteId, quoteStore, signQuote } from "@/lib/dealer/quoteToken";
 import { SETTLE_WINDOW_SEC, type SignedQuote } from "@/lib/dealer/guard";
 import { dealerAddress } from "@/lib/dealer/server";
@@ -40,6 +41,11 @@ export async function POST(req: Request): Promise<Response> {
   if (!body.success) return problem(400, "AMOUNT_NOT_POSITIVE", "expected { club, assetMint, usd }");
   const usd = parseUsdInput(body.data.usd);
   if (!usd.ok) return problem(400, usd.code, usd.detail);
+  try {
+    await serverMirrors(); // on-demand mirrors (D13) made by this or another server instance
+  } catch (e) {
+    return problem(503, "STORE_UNAVAILABLE", e instanceof Error ? e.message : String(e));
+  }
   const mirror = mirrorByMint(body.data.assetMint);
   if (mirror === undefined) return problem(400, "PRICE_MISSING", "the dealer doesn't sell this token");
 

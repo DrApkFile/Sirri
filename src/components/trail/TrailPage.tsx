@@ -4,6 +4,7 @@
 // holders and CoinGecko's biggest sellers. Addresses are shortened, unlabelled and link to
 // Solscan; nothing here calls a wallet anything or guesses why something happened.
 import { useEffect, useState } from "react";
+import { BuyBarCard } from "./BuyBarCard";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { Sparkline } from "@/components/charts/Sparkline";
 import { isSolanaAddress } from "@/lib/trail/mint";
@@ -70,6 +71,7 @@ export function TrailPage({ mint }: { mint: string }) {
       {known !== "loading" && known.kind === "unknown" ? <p className="error">CoinGecko doesn&apos;t know this token, so there&apos;s no trail to show.</p> : null}
       {known !== "loading" && known.kind === "unreachable" ? <p className="error">Couldn&apos;t reach CoinGecko. Try again in a moment.</p> : null}
       {known !== "loading" && known.kind === "known" ? trail === "loading" ? <p className="muted">Reading CoinGecko&apos;s data…</p> : <TrailBody t={trail} /> : null}
+      {known !== "loading" && known.kind === "known" ? <BuyBarCard mint={mint} /> : null}
       <CoinGeckoAttribution />
     </div>
   );

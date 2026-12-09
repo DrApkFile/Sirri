@@ -354,3 +354,12 @@ header.top .token-search.compact button { padding: 8px 16px; font-size: 14px; ba
   .trail .facts { grid-template-columns: 1fr; gap: 2px; }
   .trail .facts dd { text-align: left; margin-bottom: 8px; }
 }
+
+/* Sirri's bar for buying a pasted token (trail page). */
+.bar-checks { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 6px; }
+.bar-checks li { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 8px; }
+.bar-mark { font-size: 13px; font-weight: 600; }
+.bar-pass .bar-mark { color: var(--good, #1a7f37); }
+.bar-fail .bar-mark { color: var(--bad, #c62828); }
+.bar-warn .bar-mark { color: var(--warn, #9a6700); }
+.buy-bar .sheet-actions { flex-wrap: wrap; }

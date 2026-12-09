@@ -63,6 +63,12 @@ export const REFUSAL_CODES = [
   "EXPOSURE_INVALID",
   "EXPOSURE_STALE",
   "EXPOSURE_UNSIGNED",
+  "MIRROR_BAR_FAILED",
+  "MIRROR_RATE_LIMITED",
+  "MIRROR_BUSY",
+  "MIRROR_DEALER_LOW",
+  "MIRROR_MAINNET_ONLY",
+  "MIRROR_NOT_MADE",
 ] as const;
 
 export type RefusalCode = (typeof REFUSAL_CODES)[number];

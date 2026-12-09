@@ -9,7 +9,8 @@ import { SOL_MINT } from "@heliuslabs/spr";
 import { PublicKey } from "@solana/web3.js";
 import { Buffer } from "buffer";
 import { checkSettlement } from "@/lib/dealer/guard";
-import { TEST_MIRRORS } from "@/lib/dealer/inventory";
+import { allMirrors } from "@/lib/dealer/inventory";
+import { serverMirrors } from "@/lib/dealer/mirrorServer";
 import { quoteStore, verifyQuote } from "@/lib/dealer/quoteToken";
 import { ADDRESS, INDEX, configuredDealer, jsonBody, nowSec, problem } from "@/lib/dealer/routeKit";
 import { exclusive, readProposalPayment, vaultIsRegistered, type Dealer } from "@/lib/dealer/server";
@@ -27,7 +28,8 @@ const Body = z.strictObject({ multisig: z.string().regex(ADDRESS), transactionIn
 type SettleRequest = { multisig: string; transactionIndex: bigint; member: string };
 
 /** Every mint the app knows: none may ever be written into a club's public table. */
-const NEVER_IN_TABLE: readonly string[] = [SOL_MINT, ...TEST_MIRRORS.map((m) => m.devnetMint)];
+/** Mints never put in a club's lookup table (fixed and on-demand mirrors), read per request. */
+const neverInTable = (): string[] => [SOL_MINT, ...allMirrors().map((m) => m.devnetMint)];
 
 export async function POST(req: Request): Promise<Response> {
   const cfg = configuredDealer();
@@ -83,7 +85,8 @@ async function settle(dealer: Dealer, req: SettleRequest, quoteSecret: string): 
   const delivery = await deliveryInstructions(dealer, vault, order.assetMint, order.assetUnits);
   const exec = await multisig.instructions.vaultTransactionExecute({ connection: dealer.connection, multisigPda, transactionIndex: req.transactionIndex, member });
   if (exec.lookupTableAccounts.length > 0) return problem(409, "PROPOSAL_WRONG_SHAPE", "the club's proposal uses lookup tables");
-  const perBuy = [...NEVER_IN_TABLE, order.assetMint, ...perBuyAccounts(multisigPda, req.transactionIndex)];
+  await serverMirrors();
+  const perBuy = [...neverInTable(), order.assetMint, ...perBuyAccounts(multisigPda, req.transactionIndex)];
   const candidates = tableContents([exec.instruction, ...delivery], perBuy);
   const infos = await dealer.connection.getMultipleAccountsInfo(candidates.map((a) => new PublicKey(a)), "confirmed");
   const never = [...perBuy, ...notYetCreated(candidates, infos)];

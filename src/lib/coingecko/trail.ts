@@ -176,3 +176,34 @@ export function parseTrailInfo(json: unknown): TrailInfo | undefined {
 /** Holder counts as points for the trail (holders_chart reply already parsed by charts.ts). */
 export const holderPoints = (points: readonly { atSec: number; value: number }[] | undefined): HolderPoint[] | undefined =>
   points?.map((p) => ({ atSec: p.atSec, count: p.value }));
+
+const Identity = z.object({
+  data: z.object({
+    attributes: z.object({
+      address: z.string(),
+      name: z.string().nullable().optional(),
+      symbol: z.string().nullable().optional(),
+      decimals: z.number().int().min(0).max(18).nullable().optional(),
+      coingecko_coin_id: z.string().nullable().optional(),
+    }),
+  }),
+});
+
+export interface TokenIdentity {
+  readonly name: string;
+  readonly symbol: string;
+  readonly decimals: number;
+  readonly coingeckoId: string | null;
+}
+
+/** Name, symbol and decimals from the token info reply; undefined unless all three are there and it is about `mint`. */
+export function parseTokenIdentity(json: unknown, mint: string): TokenIdentity | undefined {
+  const p = Identity.safeParse(json);
+  if (!p.success) return undefined;
+  const a = p.data.data.attributes;
+  if (a.address !== mint || a.decimals === null || a.decimals === undefined) return undefined;
+  const name = a.name ?? "";
+  const symbol = a.symbol ?? "";
+  if (name === "" && symbol === "") return undefined;
+  return { name, symbol, decimals: a.decimals, coingeckoId: a.coingecko_coin_id ?? null };
+}

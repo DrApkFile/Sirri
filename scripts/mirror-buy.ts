@@ -3,6 +3,9 @@
 // and record their shares, one proposes a $1 buy of the mirror, the other approves and completes
 // it (the dealer settles). The club is not listed and nothing is said in its chat.
 //   npm run mirror:buy -- --funder <keypair.json> [--asset tNVDAx] [--origin http://localhost:3000] [--run]
+//   npm run mirror:buy -- --funder <keypair.json> --paste <mainnet mint> --wallets <dir> [--run]
+// --paste buys a pasted token (task 22 step 3): the dry run asks the server for Sirri's bar; --run
+// asks the server's dealer for the token's test mirror (made on this first buy, D13) and buys it.
 // Without --run: checks and cost, sends nothing. Resumable like seed:demo (its own state file in
 // --wallets, default ~/.sirri-mirror-buy, outside the repo; never the seed's). Afterwards record
 // the run with find:run and record:run --out (the command is printed).
@@ -38,13 +41,33 @@ const funderPath = opt("funder") ?? fail("--funder <keypair.json> is required");
 if (insideRepo(walletDir) || insideRepo(funderPath)) fail("keys must be kept outside the repo");
 if (walletDir === resolve(join(homedir(), ".sirri-demo-wallets"))) fail("that is the demo seed's folder; use another");
 
-const { TEST_MIRRORS } = await import("../src/lib/dealer/inventory");
-const asset = TEST_MIRRORS.find((m) => m.symbol === symbol) ?? fail(`no mirror ${symbol} in inventory.ts`);
+const { TEST_MIRRORS, registerOnDemand } = await import("../src/lib/dealer/inventory");
+const paste = opt("paste");
+type Asset = (typeof TEST_MIRRORS)[number];
+async function pastedAsset(mainnetMint: string): Promise<Asset> {
+  const bar = (await (await fetch(`${origin}/api/dealer/bar?mint=${mainnetMint}`)).json()) as { bar?: { pass: boolean; checks: { result: string; text: string }[] }; symbol?: string | null; stocked?: string | null; detail?: string };
+  if (bar.bar === undefined) fail(`the server couldn't check the bar: ${String(bar.detail)}`);
+  console.log(`Sirri's bar for ${String(bar.symbol)} (${mainnetMint}): ${bar.bar.pass ? "passes" : "FAILS"}`);
+  for (const c of bar.bar.checks) console.log(`   ${c.result.padEnd(4)} ${c.text}`);
+  if (!bar.bar.pass) fail("the token doesn't pass the bar");
+  if (!run && bar.stocked === null) {
+    console.log("Dry run: the test mirror isn't made yet; --run asks the dealer to make it (on the server, rate-limited). Nothing sent.");
+    process.exit(0);
+  }
+  console.log(bar.stocked === null ? "Asking the dealer for its test mirror (made now: about a minute)…" : `The dealer already stocks its test mirror ${bar.stocked}`);
+  const res = await fetch(`${origin}/api/dealer/mirrors`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mainnetMint }) });
+  const made = (await res.json()) as { mirror?: Asset; made?: boolean; error?: string; detail?: string };
+  if (made.mirror === undefined) fail(`no test mirror: ${String(made.error)}: ${String(made.detail)}`);
+  console.log(`${made.made === true ? "Made" : "Found"} ${made.mirror.symbol} at ${made.mirror.devnetMint}`);
+  registerOnDemand([made.mirror]);
+  return made.mirror;
+}
+const asset = paste !== undefined ? await pastedAsset(paste) : (TEST_MIRRORS.find((m) => m.symbol === symbol) ?? fail(`no mirror ${symbol} in inventory.ts`));
 
 const PLAN: ClubPlan = {
   id: "m1",
   name: `Mirror check ${asset.symbol}`,
-  theme: "xstocks-ecosystem",
+  theme: paste === undefined ? "xstocks-ecosystem" : "solana-ecosystem",
   members: ["operator", "ana"],
   contributions: { operator: 15_000_000n, ana: 15_000_000n },
   buys: [{ by: "ana", completeBy: "operator" }],

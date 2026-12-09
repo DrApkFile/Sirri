@@ -64,4 +64,10 @@ export const REFUSAL_TEXT = {
   EXPOSURE_INVALID: "That request couldn't be read. Try again from this page.",
   EXPOSURE_STALE: "That signature is too old. Press the button again.",
   EXPOSURE_UNSIGNED: "Your wallet's signature didn't check out, so nothing was looked up. Only the connected wallet can be checked.",
+  MIRROR_BAR_FAILED: "This token doesn't pass Sirri's bar for a club buy, so no test copy was made. Its trail page shows which checks it failed.",
+  MIRROR_RATE_LIMITED: "Sirri's trading partner has made as many new test copies as it may for now. Try again later.",
+  MIRROR_BUSY: "The test copy of this token is being made right now. Try again in a minute.",
+  MIRROR_DEALER_LOW: "Sirri's trading partner is low on test SOL, so it won't make a new test copy now.",
+  MIRROR_MAINNET_ONLY: "Test copies are made only on the test network.",
+  MIRROR_NOT_MADE: "The test copy couldn't be finished. Nothing was charged; try again in a few minutes.",
 } as const satisfies Record<RefusalCode, string>;

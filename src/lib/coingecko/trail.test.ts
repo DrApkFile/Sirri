@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hourlyOhlcvPath, isUntrackedPool, liquidityEventsPath, parseCandles, parseLiquidityEvents, parseTopSellers, parseTrades, parseTrailInfo, topSellersPath, tradesRangePath } from "./trail";
+import { hourlyOhlcvPath, isUntrackedPool, liquidityEventsPath, parseCandles, parseLiquidityEvents, parseTokenIdentity, parseTopSellers, parseTrades, parseTrailInfo, topSellersPath, tradesRangePath } from "./trail";
 import { allowCgCall } from "./allowlist";
 
 const MINT = "6SjiDj8z9BrMdUCiYAYbJ4pqGM2ofpgWpKd8fuTG1qu8";
@@ -60,5 +60,12 @@ describe("trail: CoinGecko replies", () => {
     expect(ok(topSellersPath(MINT))).toBe(true);
     expect(ok(`/onchain/networks/solana/tokens/${MINT}/trades/range?from=1&to=2&per_page=1000`)).toBe(false);
     expect(ok(`/onchain/networks/solana/tokens/${MINT}/top_traders?traders=max&include_address_label=true`)).toBe(false);
+  });
+  it("reads a token's name, symbol, decimals and coin id, and refuses a reply about another token or without decimals", () => {
+    const reply = (attrs: Record<string, unknown>) => ({ data: { attributes: { address: MINT, ...attrs } } });
+    expect(parseTokenIdentity(reply({ name: "Justice For Poppy", symbol: "Poppy", decimals: 6, coingecko_coin_id: "justice-for-poppy" }), MINT)).toEqual({ name: "Justice For Poppy", symbol: "Poppy", decimals: 6, coingeckoId: "justice-for-poppy" });
+    expect(parseTokenIdentity(reply({ name: "X", symbol: "X", decimals: 6, coingecko_coin_id: null }), MINT)?.coingeckoId).toBeNull();
+    expect(parseTokenIdentity(reply({ name: "X", symbol: "X", decimals: null }), MINT)).toBeUndefined();
+    expect(parseTokenIdentity({ data: { attributes: { address: "Other", name: "X", symbol: "X", decimals: 6 } } }, MINT)).toBeUndefined();
   });
 });
