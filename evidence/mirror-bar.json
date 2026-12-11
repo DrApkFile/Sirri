@@ -1,0 +1,144 @@
+{
+  "test": "mirror-bar",
+  "server": "https://sirri-ivory.vercel.app",
+  "checkedAt": "2026-12-11T22:42:33.797Z",
+  "rows": [
+    {
+      "label": "tSPYx",
+      "kind": "stock",
+      "mainnetMint": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
+      "pass": false,
+      "failed": [
+        "We couldn't check whether someone can freeze holders' tokens.",
+        "Its 10 largest holders own 63.8%; the bar is 60%."
+      ],
+      "warnings": [
+        "We couldn't check whether someone can create more of it."
+      ]
+    },
+    {
+      "label": "tNVDAx",
+      "kind": "stock",
+      "mainnetMint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
+      "pass": false,
+      "failed": [
+        "Someone can freeze holders' tokens.",
+        "Its 10 largest holders own 67.0%; the bar is 60%."
+      ],
+      "warnings": [
+        "Someone can still create more of it."
+      ]
+    },
+    {
+      "label": "tTSLAx",
+      "kind": "stock",
+      "mainnetMint": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
+      "pass": false,
+      "failed": [
+        "Someone can freeze holders' tokens.",
+        "Its 10 largest holders own 66.6%; the bar is 60%."
+      ],
+      "warnings": [
+        "Someone can still create more of it."
+      ]
+    },
+    {
+      "label": "tAAPLx",
+      "kind": "stock",
+      "mainnetMint": "XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp",
+      "pass": false,
+      "failed": [
+        "Someone can freeze holders' tokens.",
+        "Its 10 largest holders own 94.6%; the bar is 60%."
+      ],
+      "warnings": [
+        "Someone can still create more of it."
+      ]
+    },
+    {
+      "label": "tQQQx",
+      "kind": "stock",
+      "mainnetMint": "Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ",
+      "pass": false,
+      "failed": [
+        "We couldn't check whether someone can freeze holders' tokens.",
+        "Its 10 largest holders own 76.2%; the bar is 60%."
+      ],
+      "warnings": [
+        "We couldn't check whether someone can create more of it."
+      ]
+    },
+    {
+      "label": "tWIF",
+      "kind": "token mirror",
+      "mainnetMint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+      "pass": true,
+      "failed": [],
+      "warnings": []
+    },
+    {
+      "label": "RAY (Raydium), DeFi",
+      "kind": "pick",
+      "mainnetMint": "4k3Dyjzvzp8eMZWUXbBCjEvwSkkk59S5iCNLY3QrkX6R",
+      "pass": false,
+      "failed": [
+        "Its 10 largest holders own 83.0%; the bar is 60%."
+      ],
+      "warnings": []
+    },
+    {
+      "label": "ORCA (Orca), DeFi",
+      "kind": "pick",
+      "mainnetMint": "orcaEKTdK7LKz57vaAYr9QeNsVEPfiu6QeMU1kektZE",
+      "pass": false,
+      "failed": [
+        "Its 10 largest holders own 62.0%; the bar is 60%."
+      ],
+      "warnings": [
+        "Someone can still create more of it."
+      ]
+    },
+    {
+      "label": "JTO (Jito), DeFi",
+      "kind": "pick",
+      "mainnetMint": "jtojtomepa8beP8AuQc6eXt5FriJwfFMwQx2v2f9mCL",
+      "pass": true,
+      "failed": [],
+      "warnings": []
+    },
+    {
+      "label": "DRIFT (Drift), DeFi",
+      "kind": "pick",
+      "mainnetMint": "DriFtupJYLTosbwoN8koMbEYSx54aFAVLddWsbksjwg7",
+      "pass": false,
+      "failed": [
+        "Its main pool holds $2,210; the bar is $100,000."
+      ],
+      "warnings": []
+    },
+    {
+      "label": "KMNO (Kamino), DeFi",
+      "kind": "pick",
+      "mainnetMint": "KMNo3nJsBXfcpJTVhZcXLW7RmTwTt4GVFE7suUBo9sS",
+      "pass": true,
+      "failed": [],
+      "warnings": []
+    },
+    {
+      "label": "BONK (Bonk)",
+      "kind": "pick",
+      "mainnetMint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+      "pass": true,
+      "failed": [],
+      "warnings": []
+    },
+    {
+      "label": "WIF (dogwifhat)",
+      "kind": "pick",
+      "mainnetMint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+      "pass": true,
+      "failed": [],
+      "warnings": []
+    }
+  ]
+}

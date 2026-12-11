@@ -1,0 +1,29 @@
+{
+  "test": "token-mirrors",
+  "class": "real (devnet)",
+  "server": "https://sirri-ivory.vercel.app",
+  "at": "2026-12-11T22:42:54.794Z",
+  "made": [
+    {
+      "symbol": "JTO",
+      "mainnetMint": "jtojtomepa8beP8AuQc6eXt5FriJwfFMwQx2v2f9mCL",
+      "status": 200,
+      "devnetMint": "7BZwmXrzHErZiGYpZju1ztM9HkdPg7NxkDBWhFQ3ncWx",
+      "newlyMade": true
+    },
+    {
+      "symbol": "KMNO",
+      "mainnetMint": "KMNo3nJsBXfcpJTVhZcXLW7RmTwTt4GVFE7suUBo9sS",
+      "status": 200,
+      "devnetMint": "6mhYxNHeVN6kYDDnA8JjpatRXXrcrXCQiFi7RFvwAV1s",
+      "newlyMade": true
+    },
+    {
+      "symbol": "BONK",
+      "mainnetMint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
+      "status": 200,
+      "devnetMint": "3ZwLHTyJMRqofCStf2N21xx8hdJeg7MSPs5jPXwRqwBE",
+      "newlyMade": true
+    }
+  ]
+}
