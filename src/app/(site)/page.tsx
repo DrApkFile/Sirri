@@ -1,4 +1,5 @@
 // The landing page. The app itself lives at /app.
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { LogoIcon } from "@/components/brand/Logo";
 import { ArrowRight } from "@/components/landing/ArrowRight";
@@ -7,6 +8,7 @@ import { LoopVideo } from "@/components/landing/LoopVideo";
 import { LANDING_MEDIA as media } from "@/components/landing/media";
 import { UseCases } from "@/components/landing/UseCases";
 import { NETWORK } from "@/lib/network";
+import { NavDrawer } from "@/components/shell/NavDrawer";
 import { NetworkPill } from "@/components/shell/NetworkPill";
 import "./landing.css";
 
@@ -31,16 +33,29 @@ export default function Landing() {
               </Link>
               <NetworkPill />
             </div>
-            <div className="l-nav-links">
-              {NAV.map((n) => (
-                <a key={n.href} href={n.href} className="l-nav-link">
-                  {n.label}
-                </a>
-              ))}
+            <div className="top-actions">
+              <Link href="/app" className="pill pill-nav">
+                Open app
+              </Link>
+              <NavDrawer>
+                <nav className="drawer-links" aria-label="Sections">
+                  {NAV.map((n, i) => (
+                    <a key={n.href} href={n.href} className="drawer-link" style={{ "--i": i } as CSSProperties}>
+                      <span className="drawer-link-n">0{i + 1}</span>
+                      {n.label}
+                    </a>
+                  ))}
+                </nav>
+                <div className="drawer-section">
+                  <Link href="/app" className="pill pill-arrow">
+                    Open the app
+                    <span className="pill-circle">
+                      <ArrowRight className="icon-5" />
+                    </span>
+                  </Link>
+                </div>
+              </NavDrawer>
             </div>
-            <Link href="/app" className="pill pill-nav">
-              Open app
-            </Link>
           </div>
         </nav>
 
@@ -69,72 +84,65 @@ export default function Landing() {
       </div>
 
       <section className="l-section l-py-24" id="meet">
-        <div className="l-inner">
-          <div className="l-grid-2 l-gap-12 l-mb-16">
-            <div>
-              <h2 className="l-h2">Meet Sirri.</h2>
-              <Link href="/demo" className="pill pill-arrow">
-                See a demo club
-                <span className="pill-circle">
-                  <ArrowRight className="icon-5" />
-                </span>
-              </Link>
-            </div>
+        <div className="l-inner bento">
+          <article className="bento-tile bento-intro">
+            <h2 className="l-h2">Meet Sirri.</h2>
             <p className="l-info-p">
               Pool money with friends, vote on what to buy, and keep your holdings private. Everyone else sees that your club exists, not what&apos;s inside it.
             </p>
-          </div>
-          <div className="l-cards">
-            <article className="l-card l-card-image" style={{ backgroundImage: `url("${media.card.file}"), url("${media.card.placeholder}")` }}>
-              <h3 className="l-card-title">Private by default</h3>
-              <p className="l-card-body">Members see the holdings; outsiders don&apos;t.</p>
-            </article>
-            <article className="l-card l-card-dark">
-              <h3 className="l-card-title">
-                Vote together,
-                <br />
-                buy together.
-              </h3>
-              <p className="l-card-body">Every buy needs the club&apos;s approval.</p>
-            </article>
-            <article className="l-card l-card-dark">
-              <h3 className="l-card-title">
-                Fair prices,
-                <br />
-                always.
-              </h3>
-              <p className="l-card-body">
-                Every price comes from{" "}
-                <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
-                  CoinGecko
-                </a>
-                , shown next to the deal.
-              </p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section className="l-section l-py-24" id="exposure">
-        <div className="l-inner l-grid-2 l-gap-12">
-          <div>
-            <p className="l-eyebrow">Try this first</p>
-            <h2 className="l-h2">What can strangers see about your wallet?</h2>
-          </div>
-          <div>
-            <p className="l-info-p">
-              Your holdings, every trade, and whether you made money. Connect your wallet and see what CoinGecko&apos;s public data shows anyone about it. Inside a Sirri club, none of
-              this is visible.
+            <Link href="/demo" className="pill pill-arrow">
+              See a demo club
+              <span className="pill-circle">
+                <ArrowRight className="icon-5" />
+              </span>
+            </Link>
+          </article>
+          <article className="l-card l-card-image bento-image" style={{ backgroundImage: `url("${media.card.file}"), url("${media.card.placeholder}")` }}>
+            <h3 className="l-card-title">Private by default</h3>
+            <p className="l-card-body">Members see the holdings; outsiders don&apos;t.</p>
+          </article>
+          <article className="l-card l-card-dark bento-vote">
+            <h3 className="l-card-title">
+              Vote together,
+              <br />
+              buy together.
+            </h3>
+            <p className="l-card-body">Every buy needs the club&apos;s approval.</p>
+          </article>
+          <article className="l-card l-card-light bento-prices">
+            <h3 className="l-card-title">
+              Fair prices,
+              <br />
+              always.
+            </h3>
+            <p className="l-card-body">
+              Every price comes from{" "}
+              <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
+                CoinGecko
+              </a>
+              , shown next to the deal.
             </p>
-            <div className="l-ctas l-mt-8">
-              <Link href="/exposure" className="pill pill-lg pill-arrow">
-                Check my wallet
-                <span className="pill-circle">
-                  <ArrowRight className="icon-5" />
-                </span>
-              </Link>
+          </article>
+          <article className="bento-tile bento-exposure" id="exposure">
+            <div>
+              <p className="l-eyebrow">Try this first</p>
+              <h2 className="l-h2">What can strangers see about your wallet?</h2>
             </div>
-          </div>
+            <div>
+              <p className="l-info-p">
+                Your holdings, every trade, and whether you made money. Connect your wallet and see what CoinGecko&apos;s public data shows anyone about it. Inside a Sirri club, none of
+                this is visible.
+              </p>
+              <div className="l-ctas l-mt-8">
+                <Link href="/exposure" className="pill pill-lg pill-arrow">
+                  Check my wallet
+                  <span className="pill-circle">
+                    <ArrowRight className="icon-5" />
+                  </span>
+                </Link>
+              </div>
+            </div>
+          </article>
         </div>
       </section>
 

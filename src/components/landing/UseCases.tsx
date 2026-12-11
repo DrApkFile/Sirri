@@ -1,5 +1,7 @@
 "use client";
-// "Ways to club": three kinds of club, as tabs over one video card.
+// "Ways to club" as a bento: the intro and one tile per kind of club on the left (the tiles are
+// the tabs and stretch to the video card's height, so there is no empty column), the video card
+// with the chosen kind on the right.
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight } from "@/components/landing/ArrowRight";
@@ -16,13 +18,15 @@ export function UseCases({ video, poster }: { video: string; poster: string }) {
   const mode = MODES.find((m) => m.id === active) ?? MODES[0];
   return (
     <section className="l-section l-py-24" id="ways">
-      <div className="l-inner l-grid-2 l-gap-8">
-        <div className="usecase-intro">
-          <p className="l-eyebrow">Sirri in practice</p>
-          <h2 className="l-h2-xl">Ways to club</h2>
-          <p className="l-muted-p">Any group that wants to invest together, without showing everyone else what it owns.</p>
-          <div className="mode-tabs" role="tablist" aria-label="Kinds of club">
-            {MODES.map((m) => (
+      <div className="l-inner ways-bento">
+        <div className="ways-side">
+          <div className="bento-tile usecase-intro">
+            <p className="l-eyebrow">Sirri in practice</p>
+            <h2 className="l-h2-xl">Ways to club</h2>
+            <p className="l-muted-p">Any group that wants to invest together, without showing everyone else what it owns.</p>
+          </div>
+          <div className="ways-tiles" role="tablist" aria-label="Kinds of club">
+            {MODES.map((m, i) => (
               <button
                 key={m.id}
                 type="button"
@@ -30,10 +34,11 @@ export function UseCases({ video, poster }: { video: string; poster: string }) {
                 id={`mode-${m.id}`}
                 aria-selected={m.id === active}
                 aria-controls="mode-panel"
-                className={m.id === active ? "mode-tab active" : "mode-tab"}
+                className={m.id === active ? "ways-tile active" : "ways-tile"}
                 onClick={() => setActive(m.id)}
               >
-                {m.label}
+                <span className="ways-tile-n">0{i + 1}</span>
+                <span className="ways-tile-label">{m.label}</span>
               </button>
             ))}
           </div>

@@ -1,14 +1,14 @@
-// The app's frame: logo with the network pill, tabs (top on desktop, bottom bar on phones),
-// "paste a token" (its own row on phones), wallet, toasts and the credits.
+// The app's frame: logo with the network pill, then the wallet and the hamburger menu (tabs and
+// "paste a token"); a bottom tab bar on phones; toasts and the credits.
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { LogoIcon } from "@/components/brand/Logo";
 import { ConnectButton } from "@/components/ConnectButton";
+import { AppMenu } from "@/components/shell/AppMenu";
 import { AppTabs } from "@/components/shell/AppTabs";
 import { BadgeProvider } from "@/components/shell/useBadges";
 import { NetworkPill } from "@/components/shell/NetworkPill";
 import { ToastProvider } from "@/components/ui/Toast";
-import { TokenSearch } from "@/components/trail/TokenSearch";
 
 export default function AppLayout({ children }: { children: ReactNode }) {
   return (
@@ -23,9 +23,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           </Link>
           <NetworkPill />
         </div>
-        <AppTabs placement="top" />
-        <TokenSearch compact />
-        <ConnectButton />
+        <div className="top-actions">
+          <ConnectButton />
+          <AppMenu />
+        </div>
       </header>
       {children}
       <footer>

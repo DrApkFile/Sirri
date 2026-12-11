@@ -1,6 +1,6 @@
 "use client";
-// The app's three tabs. Top of the page on wide screens, a bar along the bottom on phones
-// (the same links, styled by `.tabs-top` / `.tabs-bottom`).
+// The app's three tabs: in the hamburger menu on every screen, and also a bar along the bottom on
+// phones (the same links, styled by `.tabs-drawer` / `.tabs-bottom`).
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { badgeText } from "@/lib/club/badges";
@@ -20,13 +20,13 @@ export function tabFor(path: string): (typeof TABS)[number]["href"] | undefined 
   return undefined;
 }
 
-export function AppTabs({ placement }: { placement: "top" | "bottom" }) {
+export function AppTabs({ placement }: { placement: "drawer" | "bottom" }) {
   const active = tabFor(usePathname());
   const badges = useBadges();
   const count = { "/app": badges.messages, "/community": 0, "/app/activity": badges.votes } as const;
   const what = { "/app": "new messages", "/community": "", "/app/activity": "new votes" } as const;
   return (
-    <nav className={placement === "top" ? "tabs tabs-top" : "tabs tabs-bottom"} aria-label="App">
+    <nav className={placement === "drawer" ? "tabs tabs-drawer" : "tabs tabs-bottom"} aria-label="App">
       {TABS.map((t) => (
         <Link key={t.href} href={t.href} className={t.href === active ? "tab active" : "tab"} aria-current={t.href === active ? "page" : undefined}>
           <svg className="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

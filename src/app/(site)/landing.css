@@ -7,38 +7,32 @@
 
 /* First screen: navbar over the hero. */
 .l-first { height: 100vh; height: 100svh; display: flex; flex-direction: column; overflow: hidden; position: relative; }
-.l-nav { position: absolute; top: 0; left: 0; right: 0; z-index: 20; padding: 20px 24px; }
+.l-nav { position: absolute; top: 0; left: 0; right: 0; z-index: 20; padding: 20px var(--gutter-r) 20px var(--gutter-l); }
 .l-nav-row { display: flex; align-items: center; justify-content: space-between; }
 .l-logo { display: inline-flex; align-items: center; gap: 8px; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.025em; color: #000; text-decoration: none; }
 .l-logo-icon { width: 28px; height: 28px; color: #000; }
 .l-logo-sm { font-size: 18px; }
 .l-logo-sm .l-logo-icon { width: 22px; height: 22px; }
-.l-nav-links { display: none; gap: 32px; }
-.l-nav-link { font-size: 16px; line-height: 24px; color: #374151 !important; font-weight: 600; text-decoration: none; transition: color 200ms; }
-.l-nav-link:hover { color: #000 !important; }
-@media (min-width: 768px) { .l-nav-links { display: flex; } }
 
 /* Pills. */
 .pill { display: inline-flex; align-items: center; gap: 12px; background: #000; color: #fff !important; font-size: 16px; line-height: 24px; font-weight: 600; border-radius: 9999px; text-decoration: none; transition: background-color 200ms, color 200ms; padding: 8px 8px 8px 32px; }
-.pill:hover { background: #1f2937; }
 .pill-nav { padding: 10px 28px; }
 .pill-lg { font-size: 16px; }
 @media (min-width: 768px) { .pill-lg { font-size: 18px; line-height: 28px; } }
 .pill-ghost { background: rgba(255, 255, 255, 0.7); color: #000 !important; padding: 12px 28px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
 @media (min-width: 768px) { .pill-ghost { padding: 14px 28px; } }
-.pill-ghost:hover { background: #fff; }
 .pill-circle { display: inline-flex; background: #fff; border-radius: 9999px; padding: 8px; color: #000; transition: background-color 200ms; }
 .icon-5 { width: 20px; height: 20px; }
 .icon-4 { width: 16px; height: 16px; }
 
 /* Hero. */
-.l-hero-outer { flex: 1; padding: 80px 24px 24px; display: flex; align-items: flex-end; }
+.l-hero-outer { flex: 1; padding: 80px var(--gutter-r) 24px var(--gutter-l); display: flex; align-items: flex-end; }
 .l-hero { position: relative; width: 100%; border-radius: 16px; overflow: hidden; height: calc(100vh - 96px); height: calc(100svh - 96px); background: linear-gradient(160deg, #e9e4f5 0%, #dfe7f1 45%, #f3e9dd 100%); }
 .l-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .l-hero-content { position: relative; z-index: 10; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; height: 100%; padding: 48px; padding-top: min(144px, 14vh); }
 .l-h1 { color: #000; font-size: 48px; line-height: 1.25; font-weight: 600; max-width: 36rem; margin: 0 0 16px; letter-spacing: -0.04em; }
 @media (min-width: 768px) { .l-h1 { font-size: 60px; max-width: 46rem; } }
-.l-hero-p { color: rgba(0, 0, 0, 0.7); font-size: 16px; line-height: 1.625; max-width: 28rem; margin: 0 0 32px; font-family: "Inter", ui-sans-serif, system-ui, sans-serif; }
+.l-hero-p { color: rgba(0, 0, 0, 0.7); font-size: 16px; line-height: 1.625; max-width: 28rem; margin: 0 0 32px; }
 @media (min-width: 768px) { .l-hero-p { font-size: 18px; } }
 .l-ctas { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .built-label { margin: min(64px, 6vh) 0 8px; font-size: 13px; color: rgba(0, 0, 0, 0.6); font-weight: 600; }
@@ -54,7 +48,7 @@
 @keyframes backers-marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 
 /* Sections. */
-.l-section { background: #F5F5F5; padding-left: 24px; padding-right: 24px; }
+.l-section { background: #F5F5F5; padding-left: var(--gutter-l); padding-right: var(--gutter-r); }
 .l-py-24 { padding-top: 96px; padding-bottom: 96px; }
 .l-grid-2 { display: grid; grid-template-columns: 1fr; align-items: start; }
 @media (min-width: 768px) { .l-grid-2 { grid-template-columns: 1fr 1fr; } }
@@ -66,9 +60,6 @@
 .l-info-p { color: rgba(0, 0, 0, 0.7); font-size: 24px; line-height: 1.625; margin: 0; }
 @media (min-width: 768px) { .l-info-p { font-size: 30px; } }
 
-.l-cards { display: grid; grid-template-columns: 1fr; gap: 16px; }
-@media (min-width: 640px) { .l-cards { grid-template-columns: repeat(2, 1fr); } }
-@media (min-width: 1024px) { .l-cards { grid-template-columns: repeat(4, 1fr); } .l-card-image { grid-column: span 2; } }
 .l-card { border-radius: 16px; padding: 28px; min-height: 320px; display: flex; flex-direction: column; justify-content: space-between; }
 .l-card-image { background-color: #d9dfe9; background-size: cover; background-position: center; }
 .l-card-dark { background: #2B2644; }
@@ -85,18 +76,12 @@
 .l-backers-marquee { min-width: 0; }
 
 /* Ways to club. */
-.usecase-intro { padding: 0; }
-@media (min-width: 768px) { .usecase-intro { padding-right: 48px; padding-top: 8px; } }
 .l-eyebrow { color: rgba(0, 0, 0, 0.6); font-size: 14px; line-height: 20px; margin: 0 0 8px; }
 .l-h2-xl { font-size: 48px; line-height: 1; font-weight: 600; margin: 0 0 24px; letter-spacing: -0.04em; }
 @media (min-width: 768px) { .l-h2-xl { font-size: 60px; } }
 .l-muted-p { color: rgba(0, 0, 0, 0.6); font-size: 16px; line-height: 1.625; max-width: 24rem; margin: 0 0 24px; }
-.mode-tabs { display: inline-flex; gap: 4px; padding: 4px; background: #fff; border-radius: 9999px; }
-.mode-tab { font: inherit; font-size: 15px; font-weight: 600; border: 0; background: transparent; color: rgba(0, 0, 0, 0.6); padding: 8px 18px; border-radius: 9999px; cursor: pointer; transition: background-color 200ms, color 200ms; min-height: 40px; }
-.mode-tab:hover { color: #000; }
-.mode-tab.active { background: #000; color: #fff; }
-.usecase-card { position: relative; border-radius: 24px; overflow: hidden; min-height: 720px; background: linear-gradient(170deg, #efe7dc 0%, #e4e3f0 60%, #d8e2ee 100%); }
-@media (max-width: 767px) { .usecase-card { min-height: 520px; } }
+.usecase-card { position: relative; border-radius: 24px; overflow: hidden; min-height: 640px; background: linear-gradient(170deg, #efe7dc 0%, #e4e3f0 60%, #d8e2ee 100%); }
+@media (max-width: 767px) { .usecase-card { min-height: 480px; } }
 .usecase-content { position: relative; z-index: 10; padding: 40px; }
 @media (min-width: 768px) { .usecase-content { padding: 48px; } }
 .l-h3 { color: #000; font-size: 36px; line-height: 1.25; font-weight: 600; margin: 0 0 20px; letter-spacing: -0.03em; }
@@ -106,19 +91,18 @@
 .know-more-icon { width: 36px; height: 36px; border-radius: 9999px; background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; transition: background-color 200ms; color: #000; }
 .know-more:hover .know-more-icon { background: #fff; }
 
-.landing footer.l-footer { max-width: none; width: 100%; margin: 0; color: inherit; padding: 32px 24px 40px; border-top: 1px solid rgba(0, 0, 0, 0.08); }
+.landing footer.l-footer { max-width: none; width: 100%; margin: 0; color: inherit; padding: 32px var(--gutter-r) 40px var(--gutter-l); border-top: 1px solid rgba(0, 0, 0, 0.08); }
 .l-footer-row { display: flex; flex-wrap: wrap; gap: 12px 32px; align-items: center; justify-content: space-between; }
 .l-footer p { margin: 0; font-size: 13px; line-height: 20px; color: rgba(0, 0, 0, 0.55); max-width: 48rem; }
 
 /* Phones: the Sirri headline is much longer than the spec's, so it steps down a size to fit the first screen. */
 @media (max-width: 480px) {
-  .l-nav { padding: 16px 16px; }
-  .l-hero-outer { padding: 72px 12px 12px; }
+  .l-nav { padding-top: 16px; padding-bottom: 16px; }
+  .l-hero-outer { padding-top: 72px; padding-bottom: 12px; }
   .l-hero { height: calc(100svh - 84px); }
   .l-hero-content { padding: 28px 22px; padding-top: 40px; }
   .l-h1 { font-size: 34px; line-height: 1.15; }
   .built-label { margin-top: 40px; }
-  .l-section { padding-left: 16px; padding-right: 16px; }
   .l-py-24 { padding-top: 72px; padding-bottom: 72px; }
   .pill-nav { padding: 8px 18px; font-size: 15px; }
 }
@@ -127,3 +111,80 @@
   .marquee-track { animation-play-state: paused; }
 }
 .l-mt-8 { margin-top: 32px; }
+
+/* Pills use the same hover as the app's buttons: a circle from the bottom fills the pill. */
+.pill { --fill: #1f2937; position: relative; overflow: hidden; isolation: isolate; }
+.pill-ghost { --fill: #fff; }
+.pill::before { content: ""; position: absolute; left: 50%; top: 100%; z-index: -1; width: 250%; aspect-ratio: 1; border-radius: 50%; background: var(--fill); transform: translate(-50%, -50%) scale(0); transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1); pointer-events: none; }
+@media (hover: hover) { .pill:hover::before { transform: translate(-50%, -50%) scale(1); } }
+.pill:focus-visible::before { transform: translate(-50%, -50%) scale(1); }
+
+/* Phones: the hero and cards breathe less, and the widest type steps down to fit 320px screens. */
+@media (max-width: 767px) {
+  .l-card { padding: 22px; min-height: 260px; }
+  .usecase-content { padding: 28px 22px; }
+  .l-info-p { font-size: 20px; }
+}
+@media (max-width: 360px) {
+  .l-hero-content { padding: 24px 16px; padding-top: 32px; }
+  .l-h1 { font-size: 30px; }
+  .l-h2, .l-h3 { font-size: 30px; }
+  .l-h2-xl { font-size: 38px; }
+  .pill-arrow { font-size: 15px; padding-left: 22px; }
+  .pill-nav { padding: 8px 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .pill::before { transition: none; } }
+
+/* Bento: "Meet Sirri" and the wallet check as one grid of tiles.
+   Wide: intro + big image on top, the two feature tiles under the intro, the wallet check across. */
+.bento { display: grid; gap: 16px; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-areas: "intro intro image image" "vote prices image image" "exp exp exp exp"; }
+.bento-tile { background: #fff; border-radius: 24px; padding: 40px; }
+.bento .l-card { border-radius: 24px; }
+.bento-intro { grid-area: intro; display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 28px; }
+.bento-intro .l-h2 { margin: 0; }
+.bento-intro .l-info-p { font-size: clamp(18px, 1.7vw, 24px); }
+.bento-image { grid-area: image; min-height: 560px; }
+.bento-vote { grid-area: vote; }
+.bento-prices { grid-area: prices; }
+.l-card-light { background: #fff; }
+.bento-exposure { grid-area: exp; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: end; background: linear-gradient(160deg, #e9e4f5 0%, #dfe7f1 55%, #f3e9dd 100%); scroll-margin-top: 24px; }
+.bento-exposure .l-h2 { margin-bottom: 0; }
+.bento-exposure .l-info-p { font-size: clamp(18px, 1.7vw, 24px); }
+@media (max-width: 1023px) {
+  .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "intro intro" "image image" "vote prices" "exp exp"; }
+  .bento-image { min-height: 420px; }
+  .bento-exposure { grid-template-columns: 1fr; gap: 24px; }
+}
+@media (max-width: 639px) {
+  .bento { grid-template-columns: minmax(0, 1fr); grid-template-areas: "intro" "image" "vote" "prices" "exp"; gap: 12px; }
+  .bento-tile { padding: 28px 22px; border-radius: 20px; }
+  .bento .l-card { border-radius: 20px; min-height: 220px; }
+  .bento-image { min-height: 340px; }
+}
+
+/* Bento: "Ways to club". The left column (intro over three kind tiles) stretches to the video
+   card's height, so nothing floats in empty space. */
+.ways-bento { display: grid; gap: 16px; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
+.ways-side { display: grid; grid-template-rows: auto 1fr; gap: 16px; min-width: 0; }
+.usecase-intro .l-muted-p { margin-bottom: 0; }
+.ways-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.ways-tile { --fill: #ececec; position: relative; overflow: hidden; isolation: isolate; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 24px; min-height: 160px; padding: 24px; border: 0; border-radius: 24px; background: #fff; color: #000; font: inherit; text-align: left; cursor: pointer; transition: background-color 300ms, color 300ms; }
+.ways-tile::before { content: ""; position: absolute; left: 50%; top: 100%; z-index: -1; width: 250%; aspect-ratio: 1; border-radius: 50%; background: var(--fill); transform: translate(-50%, -50%) scale(0); transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1); pointer-events: none; }
+@media (hover: hover) { .ways-tile:not(.active):hover::before { transform: translate(-50%, -50%) scale(1); } }
+.ways-tile.active { background: #2B2644; color: #fff; }
+.ways-tile:focus-visible { outline: 2px solid #000; outline-offset: 2px; }
+.ways-tile-n { font-family: var(--font-mono); font-size: 13px; opacity: 0.6; }
+.ways-tile-label { font-size: clamp(20px, 2vw, 28px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; }
+@media (max-width: 1023px) {
+  .ways-bento { grid-template-columns: minmax(0, 1fr); }
+  .ways-tile { min-height: 120px; }
+}
+@media (max-width: 639px) {
+  .ways-bento, .ways-side, .ways-tiles { gap: 12px; }
+  .ways-tile { min-height: 96px; padding: 16px; border-radius: 20px; gap: 12px; }
+  .ways-tile-label { font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .ways-tile::before { transition: none; } }
+
+/* Landing nav: "Open app" lives in the menu on small phones. */
+@media (max-width: 480px) { .l-nav .pill-nav { display: none; } }
