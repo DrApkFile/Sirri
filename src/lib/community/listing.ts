@@ -70,8 +70,8 @@ export interface ChainFacts {
   readonly activeDays7: number | null;
   /** Buys the dealer priced for this club whose vote was carried out on chain. */
   readonly buysCompleted: number | null;
-  /** Its members on chain include Sirri's demo operator (src/lib/demo/operator.ts); null if unread. */
-  readonly demo: boolean | null;
+  /** Created by Sirri's operator wallet, read from the multisig's creation transaction (src/lib/demo/operator.ts); null if unread. */
+  readonly example: boolean | null;
 }
 
 export interface ClubRow {
@@ -82,14 +82,16 @@ export interface ClubRow {
   readonly age: string;
   readonly votes: string;
   readonly holdings: "Private";
-  /** Only true when read from chain; unread counts as not a demo. */
-  readonly demo: boolean;
 }
 
+/** One line per listed club: when it last did something on Solana (what it did stays private). */
 export interface ActivityItem {
+  readonly multisig: string;
   readonly name: string;
-  readonly when: string;
-  readonly demo: boolean;
+  /** "Last active 3 h ago". */
+  readonly text: string;
+  /** Created by Sirri's operator (read from chain). */
+  readonly example: boolean;
 }
 
 const DASH = "—";
@@ -112,38 +114,59 @@ function age(createdAtSec: number | null, nowSec: number): string {
 
 const count = (n: number | null) => (n === null ? DASH : n.toLocaleString("en-US"));
 
-export function clubRows(listed: readonly Listed[], facts: ReadonlyMap<string, ChainFacts>, nowSec: number): ClubRow[] {
-  return [...listed]
-    .sort((a, b) => b.listedAtSec - a.listedAtSec)
-    .map((l) => {
-      const f = facts.get(l.multisig);
-      return {
-        multisig: l.multisig,
-        name: l.name,
-        theme: l.theme,
-        members: count(f?.members ?? null),
-        age: age(f?.createdAtSec ?? null, nowSec),
-        votes: count(f?.votes ?? null),
-        holdings: "Private",
-        demo: f?.demo === true,
-      };
-    });
+function rowOf(l: Listed, f: ChainFacts | undefined, nowSec: number): ClubRow {
+  return {
+    multisig: l.multisig,
+    name: l.name,
+    theme: l.theme,
+    members: count(f?.members ?? null),
+    age: age(f?.createdAtSec ?? null, nowSec),
+    votes: count(f?.votes ?? null),
+    holdings: "Private",
+  };
 }
 
-/** Latest activity across listed clubs: a name and a time, never what happened inside. */
-export function activityFeed(
-  listed: readonly Listed[],
-  recent: ReadonlyMap<string, readonly number[]>,
-  nowSec: number,
-  limit = 12,
-  facts: ReadonlyMap<string, ChainFacts> = new Map(),
-): ActivityItem[] {
-  const items: { name: string; at: number; demo: boolean }[] = [];
-  for (const l of listed) for (const at of recent.get(l.multisig) ?? []) items.push({ name: l.name, at, demo: facts.get(l.multisig)?.demo === true });
+const newestListedFirst = (a: Listed, b: Listed) => b.listedAtSec - a.listedAtSec;
+
+/** Listed clubs that Sirri's operator didn't create (unread creators stay here: never called an example by guess). */
+export function clubRows(listed: readonly Listed[], facts: ReadonlyMap<string, ChainFacts>, nowSec: number): ClubRow[] {
+  return listed.filter((l) => facts.get(l.multisig)?.example !== true).sort(newestListedFirst).map((l) => rowOf(l, facts.get(l.multisig), nowSec));
+}
+
+/** Example clubs: listed clubs the chain says Sirri's operator created. */
+export function exampleRows(listed: readonly Listed[], facts: ReadonlyMap<string, ChainFacts>, nowSec: number): ClubRow[] {
+  return listed.filter((l) => facts.get(l.multisig)?.example === true).sort(newestListedFirst).map((l) => rowOf(l, facts.get(l.multisig), nowSec));
+}
+
+const shortAddress = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
+
+/**
+ * Latest activity across listed clubs: one line per club with when it last did something on
+ * Solana, newest first. The chain shows a time, not what happened, so the line says only that.
+ * A club with no readable time is left out; a name is never blank.
+ */
+export function activityFeed(listed: readonly Listed[], facts: ReadonlyMap<string, ChainFacts>, nowSec: number, limit = 12): ActivityItem[] {
+  const seen = new Set<string>();
+  const items: { l: Listed; at: number }[] = [];
+  for (const l of listed) {
+    if (seen.has(l.multisig)) continue;
+    seen.add(l.multisig);
+    const at = facts.get(l.multisig)?.lastActiveSec ?? null;
+    if (at !== null) items.push({ l, at });
+  }
   return items
     .sort((a, b) => b.at - a.at)
     .slice(0, limit)
-    .map((i) => ({ name: i.name, when: ago(i.at, nowSec), demo: i.demo }));
+    .map(({ l, at }) => {
+      const when = ago(at, nowSec);
+      const name = l.name.trim();
+      return {
+        multisig: l.multisig,
+        name: name === "" ? `Club ${shortAddress(l.multisig)}` : name,
+        text: when === "just now" ? "Active just now" : `Last active ${when}`,
+        example: facts.get(l.multisig)?.example === true,
+      };
+    });
 }
 
 /** Themes of listed clubs, most clubs first. */
@@ -167,7 +190,6 @@ export interface ActiveRow {
   readonly buys: string;
   readonly activeDays: string;
   readonly age: string;
-  readonly demo: boolean;
 }
 
 /** Distinct UTC days in the 7 days up to `nowSec` that have at least one of `times`. */
@@ -182,7 +204,8 @@ const desc = (a: number | null, b: number | null): number => (a === b ? 0 : a ==
 /**
  * Listed clubs ranked by members, then buys completed, then active days in the last 7, then
  * age (older first). Only public facts and Sirri's own count of completed buys: there is no
- * field for value, holdings or returns.
+ * field for value, holdings or returns. Only clubs the chain says Sirri's operator did NOT
+ * create: example clubs never rank, and a club whose creator can't be read waits until it can.
  */
 export function activeRanking(listed: readonly Listed[], facts: ReadonlyMap<string, ChainFacts>, nowSec: number, limit = 10): ActiveRow[] {
   const f = (m: string) => facts.get(m);
@@ -190,7 +213,8 @@ export function activeRanking(listed: readonly Listed[], facts: ReadonlyMap<stri
     const c = f(m)?.createdAtSec ?? null;
     return c === null ? null : nowSec - c;
   };
-  return [...listed]
+  return listed
+    .filter((l) => f(l.multisig)?.example === false)
     .sort(
       (a, b) =>
         desc(f(a.multisig)?.members ?? null, f(b.multisig)?.members ?? null) ||
@@ -212,7 +236,6 @@ export function activeRanking(listed: readonly Listed[], facts: ReadonlyMap<stri
         buys: count(x?.buysCompleted ?? null),
         activeDays: days === null ? DASH : `${days} of 7`,
         age: age(x?.createdAtSec ?? null, nowSec),
-        demo: x?.demo === true,
       };
     });
 }
@@ -229,7 +252,9 @@ export interface PricedBuy {
 /**
  * Counts over the clubs Sirri's server can see publicly: listed clubs and clubs its trading
  * partner priced a buy for. A club that never listed or bought is invisible to the server and
- * isn't counted (the page says so). Each count is null ("—") if any club it needs can't be read.
+ * isn't counted (the page says so). Example clubs (created by Sirri's operator, read from chain)
+ * are never counted. Each count is null ("—") if any club it needs can't be read, its creator
+ * included.
  */
 export interface LiveCounts {
   /** Known clubs whose multisig was created in the last 7 days. */
@@ -238,7 +263,7 @@ export interface LiveCounts {
   readonly privateBuysToday: number | null;
   /** Members across the known clubs. */
   readonly membersJoined: number | null;
-  /** How many clubs the counts cover. */
+  /** How many clubs the counts cover (example clubs left out). */
   readonly clubsSeen: number;
 }
 
@@ -257,25 +282,30 @@ export function liveCounts(
   const midnight = Math.floor(nowSec / 86_400) * 86_400;
   let clubsThisWeek: number | null = 0;
   let membersJoined: number | null = 0;
+  let clubsSeen = 0;
   for (const m of known) {
     const f = facts.get(m);
-    if (f === undefined || f.members === null) {
+    if (f === undefined || f.members === null || f.example === null) {
       clubsThisWeek = null;
       membersJoined = null;
+      clubsSeen = 0;
       break;
     }
+    if (f.example) continue;
+    clubsSeen += 1;
     membersJoined += f.members;
     // A readable club without a creation time has over 1,000 transactions of history: not new.
     if (clubsThisWeek !== null && f.createdAtSec !== null && f.createdAtSec > weekAgo) clubsThisWeek += 1;
   }
   let privateBuysToday: number | null = 0;
   for (const p of priced.filter((x) => x.boundAtSec >= midnight)) {
+    const example = facts.get(p.multisig)?.example;
     const done = executed.get(p.multisig);
-    if (done === undefined || done === null) {
+    if (example === undefined || example === null || done === undefined || done === null) {
       privateBuysToday = null;
       break;
     }
-    if (done.has(p.transactionIndex)) privateBuysToday += 1;
+    if (!example && done.has(p.transactionIndex)) privateBuysToday += 1;
   }
-  return { clubsThisWeek, privateBuysToday, membersJoined, clubsSeen: known.length };
+  return { clubsThisWeek, privateBuysToday, membersJoined, clubsSeen: clubsThisWeek === null ? known.length : clubsSeen };
 }

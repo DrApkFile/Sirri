@@ -8,12 +8,13 @@ import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { apiFetch } from "@/lib/club/apiFetch";
 import { holdersPath, parseHolders, type Holder } from "@/lib/coingecko/market";
 import { CATEGORIES_PATH, DEFAULT_THEMES, trendingCategories, type Category } from "@/lib/coingecko/themes";
-import { DemoTag } from "@/components/DemoTag";
+import { EXAMPLE_SUBHEADING } from "@/lib/demo/operator";
 import { ACTIVE_LINE, type ActiveRow, type ActivityItem, type ClubRow, type LiveCounts } from "@/lib/community/listing";
 import { TEST_MIRRORS } from "@/lib/dealer/inventory";
 
 interface Listing {
   readonly clubs: ClubRow[];
+  readonly examples: ClubRow[];
   readonly active: ActiveRow[];
   readonly counts: LiveCounts;
   readonly activity: ActivityItem[];
@@ -111,7 +112,7 @@ export function CommunityPage() {
 
       <section className="card">
         <h2>Most active clubs</h2>
-        <p className="muted">{ACTIVE_LINE} Listed clubs only, ranked by members, then buys completed, then days active in the last week, then age.</p>
+        <p className="muted">{ACTIVE_LINE} Listed clubs only, not the example clubs, ranked by members, then buys completed, then days active in the last week, then age.</p>
         {listing === "loading" ? <p className="muted">Loading…</p> : null}
         {listing === "failed" ? <p className="muted">The ranking isn&apos;t available right now: —</p> : null}
         {typeof listing === "object" && listing.active.length === 0 ? <p className="muted">{NO_CLUBS_LISTED}</p> : null}
@@ -131,7 +132,6 @@ export function CommunityPage() {
                 <tr key={c.multisig}>
                   <td>
                     {c.rank}. {c.name}
-                    {c.demo ? <DemoTag /> : null}
                     <br />
                     <span className="muted">{themeName(c.theme)}</span>
                   </td>
@@ -152,46 +152,30 @@ export function CommunityPage() {
         {listing === "loading" ? <p className="muted">Loading…</p> : null}
         {listing === "failed" ? <p className="muted">The list isn&apos;t available right now: —</p> : null}
         {typeof listing === "object" && listing.clubs.length === 0 ? <p className="muted">{NO_CLUBS_LISTED}</p> : null}
-        {typeof listing === "object" && listing.clubs.length > 0 ? (
-          <table>
-            <thead>
-              <tr>
-                <th>Club</th>
-                <th className="num">Members</th>
-                <th className="num">Age</th>
-                <th className="num">Votes</th>
-                <th className="num">Holdings</th>
-              </tr>
-            </thead>
-            <tbody>
-              {listing.clubs.map((c) => (
-                <tr key={c.multisig}>
-                  <td>
-                    {c.name}
-                    {c.demo ? <DemoTag /> : null}
-                    <br />
-                    <span className="muted">{themeName(c.theme)}</span>
-                  </td>
-                  <td className="num">{c.members}</td>
-                  <td className="num">{c.age}</td>
-                  <td className="num">{c.votes}</td>
-                  <td className="num">{c.holdings}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        ) : null}
+        {typeof listing === "object" && listing.clubs.length > 0 ? <ClubTable rows={listing.clubs} /> : null}
       </section>
+
+      {typeof listing === "object" && listing.examples.length > 0 ? (
+        <section className="card">
+          <h2>Example clubs</h2>
+          <p className="muted">{EXAMPLE_SUBHEADING}</p>
+          <ClubTable rows={listing.examples} />
+        </section>
+      ) : null}
 
       {typeof listing === "object" && listing.activity.length > 0 ? (
         <section className="card">
           <h2>Latest activity</h2>
-          <p className="muted">When listed clubs did something on Solana. What they did, and with how much, stays private.</p>
-          <ul>
-            {listing.activity.map((a, i) => (
-              <li key={`${a.name}-${i}`}>
-                {a.name}
-                {a.demo ? <DemoTag /> : null} <span className="muted">· {a.when}</span>
+          <p className="muted">When each listed club last did something on Solana. What it did, and with how much, stays private.</p>
+          <ul className="feed">
+            {listing.activity.map((a) => (
+              <li key={a.multisig} className="feed-item">
+                <span className="feed-dot" aria-hidden="true" />
+                <span className="feed-text">
+                  {a.name}
+                  {a.example ? <span className="muted"> · example</span> : null}
+                </span>
+                <span className="muted feed-when">{a.text}</span>
               </li>
             ))}
           </ul>
@@ -232,6 +216,38 @@ export function CommunityPage() {
   );
 }
 
+/** Listed clubs, or example clubs: public facts only; holdings are always "Private". */
+function ClubTable({ rows }: { rows: readonly ClubRow[] }) {
+  return (
+    <table>
+      <thead>
+        <tr>
+          <th>Club</th>
+          <th className="num">Members</th>
+          <th className="num">Age</th>
+          <th className="num">Votes</th>
+          <th className="num">Holdings</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((c) => (
+          <tr key={c.multisig}>
+            <td>
+              {c.name}
+              <br />
+              <span className="muted">{themeName(c.theme)}</span>
+            </td>
+            <td className="num">{c.members}</td>
+            <td className="num">{c.age}</td>
+            <td className="num">{c.votes}</td>
+            <td className="num">{c.holdings}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 const shown = (n: number | null | undefined) => (n === null || n === undefined ? "—" : n.toLocaleString("en-US"));
 
 /** Task 16: real counts from the chain, labelled as test-network figures; "—" when unreadable. */
@@ -253,7 +269,7 @@ function LiveCountsStrip({ counts }: { counts: LiveCounts | undefined }) {
       </ul>
       <p className="muted">
         On the test network, read from Solana just now. Counted over the {counts?.clubsSeen === 1 ? "1 club" : `${shown(counts?.clubsSeen)} clubs`} Sirri can see publicly: those listed here or that bought
-        through its trading partner. Other clubs stay invisible, so they aren&apos;t counted. &ldquo;Today&rdquo; is UTC.
+        through its trading partner, leaving out the example clubs Sirri runs. Other clubs stay invisible, so they aren&apos;t counted. &ldquo;Today&rdquo; is UTC.
       </p>
     </section>
   );

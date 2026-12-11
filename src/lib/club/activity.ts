@@ -44,7 +44,8 @@ export function clubFeed(events: readonly VoteEvent[], nowSec: number, limit = 3
     .map((e) => ({
       key: `${e.club}-${e.index}`,
       club: e.club,
-      clubName: e.clubName,
+      // A club saved without a name still gets a label, so no row starts blank.
+      clubName: e.clubName.trim() === "" ? `Club ${e.club.slice(0, 4)}…${e.club.slice(-4)}` : e.clubName,
       text: `Vote #${e.index.toString()}${e.creator === undefined ? "" : ` by ${nameOf(e.club, e.creator)}`} ${WORDS[e.status]}`,
       when: ago(e.atSec, nowSec),
       open: e.status === "Active" || e.status === "Draft",

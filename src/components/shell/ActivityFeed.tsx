@@ -94,17 +94,20 @@ export function ActivityFeed() {
 
       <section className="card">
         <h2>Listed clubs</h2>
-        <p className="muted">When clubs that chose to be listed did something on Solana. What they did, and with how much, stays private.</p>
+        <p className="muted">When each listed club last did something on Solana. What it did, and with how much, stays private.</p>
         {listed === "loading" ? <p className="muted">Loading…</p> : null}
         {listed === "failed" ? <p className="muted">—</p> : null}
         {Array.isArray(listed) && listed.length === 0 ? <p className="muted">Nothing yet.</p> : null}
         {Array.isArray(listed) && listed.length > 0 ? (
           <ul className="feed">
-            {listed.map((a, i) => (
-              <li key={`${a.name}-${i}`} className="feed-item">
+            {listed.map((a) => (
+              <li key={a.multisig} className="feed-item">
                 <span className="feed-dot" aria-hidden="true" />
-                <span className="feed-text">{a.name}</span>
-                <span className="muted feed-when">{a.when}</span>
+                <span className="feed-text">
+                  {a.name}
+                  {a.example ? <span className="muted"> · example</span> : null}
+                </span>
+                <span className="muted feed-when">{a.text}</span>
               </li>
             ))}
           </ul>

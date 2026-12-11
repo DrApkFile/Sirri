@@ -24,9 +24,8 @@ import { ClubSettings } from "./ClubSettings";
 import { HomeTab, type ClubAction } from "./HomeTab";
 import { MembersTab } from "./MembersTab";
 import { CashOutFlow } from "./CashOutFlow";
-import { DemoTag } from "@/components/DemoTag";
-import { readIsDemo } from "@/lib/club/demoCheck";
-import { browserConnection } from "@/lib/solana/browser";
+import { EXAMPLE_LABEL } from "@/lib/demo/operator";
+import { readIsExample } from "@/lib/club/exampleCheck";
 import { loadNames, saveNames, sameNames, type Names } from "@/lib/club/names";
 import { NamesProvider } from "./NamesContext";
 import { PastVotes } from "./PastVotes";
@@ -46,7 +45,7 @@ export function ClubPage({ club, seed, snap, readAt, refreshError, reload, pulse
   const [busy, setBusy] = useState(false);
   const [unreadChat, setUnreadChat] = useState(0);
   const [openVotes, setOpenVotes] = useState<string[]>([]);
-  const [demo, setDemo] = useState(false);
+  const [example, setExample] = useState(false);
   const [names, setNames] = useState<Names>(() => loadNames(club.multisig));
   const entries = ledger.kind === "ready" ? ledger.ledger.entries : undefined;
   const { events, votes } = useClubEvents(club.multisig, seed, entries, pulseTick);
@@ -80,8 +79,8 @@ export function ClubPage({ club, seed, snap, readAt, refreshError, reload, pulse
 
   useEffect(() => {
     let cancelled = false;
-    void readIsDemo(browserConnection(window.location.origin), club.multisig).then((d) => {
-      if (!cancelled) setDemo(d === true);
+    void readIsExample(club.multisig).then((d) => {
+      if (!cancelled) setExample(d === true);
     });
     return () => {
       cancelled = true;
@@ -131,7 +130,7 @@ export function ClubPage({ club, seed, snap, readAt, refreshError, reload, pulse
       <div className="club-head">
         <div>
           <h1>{club.name}</h1>
-          {demo ? <DemoTag /> : null}
+          {example ? <p className="example-line">{EXAMPLE_LABEL}</p> : null}
         </div>
         <ClubSettings />
       </div>

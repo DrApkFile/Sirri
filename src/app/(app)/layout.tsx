@@ -1,5 +1,5 @@
-// The app's frame: logo with the network pill, then the wallet and the hamburger menu (tabs and
-// "paste a token"); a bottom tab bar on phones; toasts and the credits.
+// The app's frame: the logo, then the wallet and the hamburger menu (tabs and
+// "paste a token"); a bottom tab bar on phones; toasts; the footer says the network and the credits.
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { LogoIcon } from "@/components/brand/Logo";
@@ -7,7 +7,7 @@ import { ConnectButton } from "@/components/ConnectButton";
 import { AppMenu } from "@/components/shell/AppMenu";
 import { AppTabs } from "@/components/shell/AppTabs";
 import { BadgeProvider } from "@/components/shell/useBadges";
-import { NetworkPill } from "@/components/shell/NetworkPill";
+import { NetworkNote } from "@/components/shell/NetworkNote";
 import { ToastProvider } from "@/components/ui/Toast";
 
 export default function AppLayout({ children }: { children: ReactNode }) {
@@ -21,7 +21,6 @@ export default function AppLayout({ children }: { children: ReactNode }) {
             <LogoIcon className="brand-icon" />
             <span>Sirri</span>
           </Link>
-          <NetworkPill />
         </div>
         <div className="top-actions">
           <ConnectButton />
@@ -30,6 +29,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       </header>
       {children}
       <footer>
+        <NetworkNote />
         Private balances by Helius Privacy Rings · private payments via Gloam&apos;s open-source relay · club votes by Squads · prices by{" "}
         <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
           CoinGecko

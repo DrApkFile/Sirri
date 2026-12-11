@@ -7,9 +7,8 @@ import { BuiltWithMarquee } from "@/components/landing/BuiltWith";
 import { LoopVideo } from "@/components/landing/LoopVideo";
 import { LANDING_MEDIA as media } from "@/components/landing/media";
 import { UseCases } from "@/components/landing/UseCases";
-import { NETWORK } from "@/lib/network";
 import { NavDrawer } from "@/components/shell/NavDrawer";
-import { NetworkPill } from "@/components/shell/NetworkPill";
+import { NetworkNote } from "@/components/shell/NetworkNote";
 import "./landing.css";
 
 
@@ -31,7 +30,6 @@ export default function Landing() {
                 <LogoIcon className="l-logo-icon" />
                 <span>Sirri</span>
               </Link>
-              <NetworkPill />
             </div>
             <div className="top-actions">
               <Link href="/app" className="pill pill-nav">
@@ -164,7 +162,8 @@ export default function Landing() {
             <span>Sirri</span>
           </span>
           <p>
-            {NETWORK === "devnet" ? "Runs on Solana's test network: no real money. " : ""}Private balances by Helius Privacy Rings · private payments via Gloam&apos;s
+            <NetworkNote />
+            Private balances by Helius Privacy Rings · private payments via Gloam&apos;s
             open-source relay · club votes by Squads · prices by{" "}
             <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
               CoinGecko

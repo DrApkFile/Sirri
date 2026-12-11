@@ -25,4 +25,11 @@ describe("club activity feed", () => {
   it("leaves out unknown statuses and index 0 rather than guessing", () => {
     expect(clubFeed([ev(1n, "Mystery", 10), ev(0n, "Executed", 10)], 20)).toEqual([]);
   });
+
+  it("never starts a row blank: a club saved without a name shows its short address", () => {
+    const club = "4SMqm7SRtV8aFYy8XAaUxDFu7vWLX4cdHgw5rw12Z5jw";
+    const feed = clubFeed([{ ...ev(1n, "Executed", 10, club), clubName: " " }], 20);
+    expect(feed[0]?.clubName).toBe("Club 4SMq…Z5jw");
+    expect(feed[0]?.text).toBe("Vote #1 was completed");
+  });
 });

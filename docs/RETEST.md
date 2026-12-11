@@ -6,7 +6,7 @@ this list covers only what the redesign touched and what to look for. Tick each 
 signature of anything that sends a transaction. Stop at the first ✗ and send me its Details text.
 
 ## 0. Frame (both profiles)
-- [ ] `/` shows the landing page: hero, a "Devnet" pill by the logo (hover: "Test network: no real money"), Meet Sirri cards, Built with, Ways to club tabs (Friends / Family / Office switch the text). The media show the placeholders unless you added your files to `public/landing/`. No broken images, nothing loads from another site (browser devtools → Network: only this domain).
+- [ ] `/` shows the landing page: hero, no network pill in the top bar ("Running on Solana devnet" is in the footer only), Meet Sirri cards, Built with, Ways to club tabs (Friends / Family / Office switch the text). The media show the placeholders unless you added your files to `public/landing/`. No broken images, nothing loads from another site (browser devtools → Network: only this domain).
 - [ ] "Open app" / "Try the app" go to `/app`; "See a demo club" to `/demo`; Community and Demo links work.
 - [ ] `/app` shows the shell: Clubs / Community / Activity tabs on top (desktop) or along the bottom (phone), wallet button, test-network notice, credits footer.
 - [ ] `/demo` loads the recorded club with live CoinGecko values, no wallet asked.
@@ -46,7 +46,7 @@ signature of anything that sends a transaction. Stop at the first ✗ and send m
 - [ ] **Club events in chat**: "X added money", "X proposed a $1 buy of tokenized S&P 500 (SPYx, test mirror)", "Buy completed", "X proposed a 25% cash-out", "Cash-out paid". Each vote line opens the Votes tab at that vote (open votes, or **Past votes** once finished).
 - [ ] Turn the network off and send: the message shows "Not sent. Retry · Delete"; Retry with the network back sends it once.
 - [ ] Chat refuses 1,001 characters (counter turns red, Send disabled). A wallet that isn't a member gets "Only the club's members can read and write in its chat."
-- [ ] List the club from its **Members** tab, then **Community**: the live counts strip ("clubs formed this week", "private buys today", "members joined", labelled test network), the club in **Most active clubs** with members, buys, active days, age, and "Clubs are private, so we rank activity, not returns." No dollar figure anywhere for clubs.
+- [ ] List the club from its **Members** tab, then **Community**: the live counts strip ("clubs formed this week", "private buys today", "members joined", labelled test network), the club in **Most active clubs** with members, buys, active days, age, and "Clubs are private, so we rank activity, not returns." No dollar figure anywhere for clubs. Example clubs (created by Sirri's operator wallet) sit only in their own "Example clubs" section under "Run by the Sirri team to show how clubs work", never in Most active clubs or the counts; no "Demo club" labels on any card. Latest activity (here and on the Activity tab) has one line per club, "Last active 3 h ago", never a bare repeated name or a blank row. An example club's own page shows one small "Example club" line.
 
 ## 8. Phone (390 px, B)
 - [ ] Landing, Clubs, club page (all four tabs; the tab bar stays under the top bar when scrolling), the three sheets, the settings (gear) menu, Activity, Community: nothing cut off or overlapping; the bottom tab bar doesn't cover buttons.
