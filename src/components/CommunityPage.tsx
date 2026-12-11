@@ -73,7 +73,12 @@ export function CommunityPage() {
 
   return (
     <>
-      <h1>Community</h1>
+      <div className="page-head">
+        <h1>Community</h1>
+        <Link className="btn secondary" href="/exposure">
+          Your wallet&apos;s exposure
+        </Link>
+      </div>
       <p className="lede">On a normal blockchain anyone can see who holds what. Sirri clubs show that they exist, never what they own.</p>
       <LiveCountsStrip counts={typeof listing === "object" ? listing.counts : undefined} />
 

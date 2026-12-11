@@ -48,6 +48,7 @@ signature of anything that sends a transaction. Stop at the first ✗ and send m
 - [ ] Turn the network off and send: the message shows "Not sent. Retry · Delete"; Retry with the network back sends it once.
 - [ ] Chat refuses 1,001 characters (counter turns red, Send disabled). A wallet that isn't a member gets "Only the club's members can read and write in its chat."
 - [ ] List the club from its **Members** tab, then **Community**: the live counts strip ("clubs formed this week", "private buys today", "members joined", labelled test network), the club in **Most active clubs** with members, buys, active days, age, and "Clubs are private, so we rank activity, not returns." No dollar figure anywhere for clubs. Example clubs (created by Sirri's operator wallet) sit only in their own "Example clubs" section under "Run by the Sirri team to show how clubs work", never in Most active clubs or the counts; no "Demo club" labels on any card. Latest activity (here and on the Activity tab) has one line per club, "Last active 3 h ago", never a bare repeated name or a blank row. An example club's own page shows one small "Example club" line.
+- [ ] **Community**: the header's **Your wallet's exposure** button opens `/exposure`; at 390 px the button sits under the title without overlapping it.
 
 ## 8. Phone (390 px, B)
 - [ ] Landing, Clubs, club page (all four tabs; the tab bar stays under the top bar when scrolling), the three sheets, the settings (gear) menu, Activity, Community: nothing cut off or overlapping; the bottom tab bar doesn't cover buttons.
