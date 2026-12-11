@@ -20,7 +20,7 @@ import { syncWallet } from "@heliuslabs/spr";
 import { buildDepositTransaction } from "@heliuslabs/spr/wallet";
 import bs58 from "bs58";
 import { accept, refuse, type Result } from "@/core/errors";
-import { BUY_BAR, checkBuyBar, type BuyBar } from "@/core/buyBar";
+import { checkBuyBar, type BuyBar } from "@/core/buyBar";
 import type { PricePoint } from "@/core/nav";
 import { cgRequest, priceSolanaMints } from "@/lib/coingecko/client";
 import { infoPath, parsePools, poolsPath, POOLS_QUERY } from "@/lib/coingecko/market";
@@ -32,6 +32,7 @@ import { pollSignature } from "@/lib/solana/confirm";
 import { mirrorByMainnetMint, registerOnDemand, type MirrorAsset } from "./inventory";
 import { MIRROR_LIMITS, decideClaim, type ClaimDecision, inventoryUnits, mirrorAssetOf, mirrorSymbol, type MirrorLimits, type MirrorRecord } from "./onDemand";
 import { exclusive, getDealer, parseDealerSeed, type Dealer, type DealerConfig } from "./server";
+import { barLimitsFor } from "./tokenPicks";
 
 const Record_ = z.object({
   mainnetMint: z.string(),
@@ -96,7 +97,7 @@ async function readBar(mainnetMint: string): Promise<Result<BarReport>> {
   const infoJson = json(info);
   const p = prices.ok ? prices.value.get(mainnetMint) : undefined;
   const price = p?.kind === "priced" ? p : undefined;
-  const bar = checkBuyBar(barInput(price, parsePools(json(pools), mainnetMint), parseTrailInfo(infoJson)), BUY_BAR, Math.floor(Date.now() / 1000));
+  const bar = checkBuyBar(barInput(price, parsePools(json(pools), mainnetMint), parseTrailInfo(infoJson)), barLimitsFor(mainnetMint), Math.floor(Date.now() / 1000));
   return accept({ bar, identity: parseTokenIdentity(infoJson, mainnetMint), price });
 }
 

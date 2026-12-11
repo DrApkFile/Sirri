@@ -56,6 +56,9 @@ export const TEST_MIRRORS: readonly MirrorAsset[] = [
   xstock("tQQQx", "Nasdaq-100", "QQQx", "AtqaPf1WRSyRaR3wzS5h2tznGjR9MmFwdR5cubKGfBE7", "Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ", "nasdaq-xstock"),
 ];
 
+/** Every fixed mirror above is a tokenized stock (xStocks); their real mints get the stock bar (D15). */
+export const XSTOCK_MAINNET_MINTS: ReadonlySet<string> = new Set(TEST_MIRRORS.map((m) => m.pricedBy.mainnetMint));
+
 /** Clubs pay in SOL (lamports), priced by CoinGecko id "solana". */
 export const PAY_ASSET = { symbol: "SOL", coingeckoId: "solana", decimals: 9 } as const;
 

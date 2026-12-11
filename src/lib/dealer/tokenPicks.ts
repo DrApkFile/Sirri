@@ -4,12 +4,13 @@
 // - TOKEN_PICKS are the Solana tokens Sirri proposes to stock ahead of any club asking
 //   (`npm run mirror:tokens` checks each against the bar on the server and asks the dealer to
 //   make the first three that pass, one of them DeFi). A pick that fails the bar is never made.
-// - One bar: every mirror, stock or token, is offered only while it passes the same bar as a
-//   pasted token (src/core/buyBar.ts); one that fails is shown off sale with the failed checks.
+// - One bar: every mirror is offered only while it passes Sirri's bar (src/core/buyBar.ts): the
+//   fixed xStocks pass the stock bar (XSTOCK_BAR, D15), every other token the same bar as a pasted
+//   token (BUY_BAR). One that fails is shown off sale with the failed checks.
 // - Suggestions by theme: the club's theme (a CoinGecko category id) against each mirror's
 //   themes. The themes are Sirri's grouping by what each project does, not CoinGecko's list.
-import type { BarCheck, BuyBar } from "@/core/buyBar";
-import type { MirrorAsset } from "./inventory";
+import { BUY_BAR, XSTOCK_BAR, type BarCheck, type BuyBar, type BuyBarLimits } from "@/core/buyBar";
+import { XSTOCK_MAINNET_MINTS, type MirrorAsset } from "./inventory";
 
 export type MirrorKind = "stock" | "token";
 
@@ -91,3 +92,6 @@ export function firstOnSale(groups: readonly PickerGroup[], standing: (m: Mirror
   for (const g of groups) for (const m of g.mirrors) if (standing(m).kind === "on-sale") return m;
   return undefined;
 }
+
+/** The bar a real token is checked against: the stock bar for the fixed xStocks' mints, the token bar for everything else (D15). */
+export const barLimitsFor = (mainnetMint: string): BuyBarLimits => (XSTOCK_MAINNET_MINTS.has(mainnetMint) ? XSTOCK_BAR : BUY_BAR);

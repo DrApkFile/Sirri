@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { PublicKey } from "@solana/web3.js";
-import { BUY_BAR, checkBuyBar } from "@/core/buyBar";
+import { BUY_BAR, XSTOCK_BAR, checkBuyBar } from "@/core/buyBar";
 import { TEST_MIRRORS, type MirrorAsset } from "./inventory";
-import { TOKEN_PICKS, choosePicks, firstOnSale, mirrorKind, pickerGroups, standingOf, themesOf } from "./tokenPicks";
+import { TOKEN_PICKS, barLimitsFor, choosePicks, firstOnSale, mirrorKind, pickerGroups, standingOf, themesOf } from "./tokenPicks";
 
 const NOW = 1_796_000_000;
 const tokenMirror = (mainnetMint: string, symbol: string): MirrorAsset => ({
@@ -74,5 +74,15 @@ describe("the Buy sheet's picker", () => {
     expect(firstOnSale(groups, () => ({ kind: "on-sale" }))?.symbol).toBe("tRAY");
     expect(firstOnSale(groups, (m) => (m.symbol === "tTSLAx" ? { kind: "on-sale" } : { kind: "off-sale", reasons: ["x"] }))?.symbol).toBe("tTSLAx");
     expect(firstOnSale(groups, () => ({ kind: "off-sale", reasons: ["x"] }))).toBeUndefined();
+  });
+});
+
+describe("which bar a token gets (D15)", () => {
+  it("gives every fixed xStock mirror the stock bar and every token pick the token bar", () => {
+    for (const m of TEST_MIRRORS) expect(barLimitsFor(m.pricedBy.mainnetMint)).toBe(XSTOCK_BAR);
+    for (const p of TOKEN_PICKS) expect(barLimitsFor(p.mainnetMint)).toBe(BUY_BAR);
+  });
+  it("lists only tokenized stocks as fixed mirrors", () => {
+    for (const m of TEST_MIRRORS) expect(m.coingeckoId).toMatch(/-xstock$/);
   });
 });

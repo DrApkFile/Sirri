@@ -26,7 +26,7 @@ signature of anything that sends a transaction. Stop at the first ✗ and send m
 - [ ] After both: **Members** → Shares shows two rows about 50% each, same numbers in both profiles; Home's "Your share" matches. **Clubs** tab shows the club's value and "your share".
 
 ## 4. Buy (A proposes, B approves, B completes)
-- [ ] Home → **Buy**: the picker groups "Fits your club's theme", "Stocks" and "Tokens"; a mirror that fails Sirri's bar is greyed and listed under **Off sale** with the failed checks, and **Get a price** stays off for it.
+- [ ] Home → **Buy**: the picker groups "Fits your club's theme", "Stocks" and "Tokens"; a mirror that fails Sirri's bar is greyed and listed under **Off sale** with the failed checks, and **Get a price** stays off for it (on 11 Dec's readings: tAAPLx off sale; tSPYx on sale with the issuer's freeze authority shown as a warning).
 - [ ] Home → **Buy** opens a sheet with the theme card under the form. **Get a price** for `2`: the card names the CoinGecko price the trading partner used and the time, and this browser's own CoinGecko read with the gap. "Before you vote" appears.
 - [ ] **Propose this buy**: result screen with **See the vote** (goes to the Votes tab). B sees a badge on the club's **Votes** tab and on **Activity**, and on Votes the same price and **Approve this buy** ("Approved" toast).
 - [ ] **Complete the buy** (Votes tab): "Buy completed" toast and "Bought. … tSPYx (test mirror) is now in the club." Note the signature. Club value gains a tSPYx line; shares unchanged.

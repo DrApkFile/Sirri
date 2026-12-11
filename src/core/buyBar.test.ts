@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BUY_BAR, checkBuyBar, type BuyBarInput } from "./buyBar";
+import { BUY_BAR, XSTOCK_BAR, checkBuyBar, type BuyBarInput } from "./buyBar";
 
 const NOW = 1_796_800_000;
 const GOOD: BuyBarInput = { price: { usd: 0.42, pricedAtSec: NOW - 60 }, mainPoolUsd: 580_194, holders: 19_536, freezeAuthority: "no", mintAuthority: "no", top10Pct: 20.25 };
@@ -7,7 +7,7 @@ const failed = (input: BuyBarInput) => checkBuyBar(input, BUY_BAR, NOW).checks.f
 
 describe("the bar for buying a pasted token", () => {
   it("keeps its thresholds in one place", () => {
-    expect(BUY_BAR).toEqual({ maxPriceAgeSec: 3_600, minMainPoolUsd: 100_000, minHolders: 1_000, maxTop10Pct: 60 });
+    expect(BUY_BAR).toEqual({ maxPriceAgeSec: 3_600, minMainPoolUsd: 100_000, minHolders: 1_000, maxTop10Pct: 60, kind: "token" });
   });
   it("passes a priced, liquid, widely held token with both authorities revoked", () => {
     const bar = checkBuyBar(GOOD, BUY_BAR, NOW);
@@ -36,5 +36,35 @@ describe("the bar for buying a pasted token", () => {
       expect(bar.pass).toBe(true);
       expect(bar.checks.find((c) => c.id === "mint")?.result).toBe("warn");
     }
+  });
+});
+
+describe("the bar for tokenized stocks (D15)", () => {
+  const result = (input: BuyBarInput) => checkBuyBar(input, XSTOCK_BAR, NOW);
+  const STOCK: BuyBarInput = { ...GOOD, freezeAuthority: "yes", mintAuthority: "yes", top10Pct: 67 };
+  it("differs from the token bar only in the holder cap and the freeze authority", () => {
+    expect(XSTOCK_BAR).toEqual({ ...BUY_BAR, maxTop10Pct: 80, kind: "xstock" });
+  });
+  it("allows the issuer's freeze authority, read or unread, as a warning", () => {
+    for (const freezeAuthority of ["yes", "unknown"] as const) {
+      const bar = result({ ...STOCK, freezeAuthority });
+      expect(bar.pass).toBe(true);
+      expect(bar.checks.find((c) => c.id === "freeze")?.result).toBe("warn");
+    }
+  });
+  it("still fails the same input under the token bar", () => {
+    expect(checkBuyBar(STOCK, BUY_BAR, NOW).checks.filter((c) => c.result === "fail").map((c) => c.id)).toEqual(["freeze", "top10"]);
+  });
+  it("caps the 10 largest holders at 80% and says it is the stock bar", () => {
+    expect(result({ ...STOCK, top10Pct: 80 }).pass).toBe(true);
+    const over = result({ ...STOCK, top10Pct: 94.6 });
+    expect(over.pass).toBe(false);
+    expect(over.checks.find((c) => c.id === "top10")?.text).toBe("Its 10 largest holders own 94.6%; the bar for tokenized stocks is 80%.");
+  });
+  it("keeps every other check as strict as the token bar, missing data included", () => {
+    expect(result({ ...STOCK, mainPoolUsd: 2_000 }).pass).toBe(false);
+    expect(result({ ...STOCK, holders: 999 }).pass).toBe(false);
+    expect(result({ ...STOCK, price: { usd: 1, pricedAtSec: NOW - 7_200 } }).pass).toBe(false);
+    expect(result({ ...STOCK, top10Pct: undefined }).pass).toBe(false);
   });
 });
