@@ -481,3 +481,8 @@ header.top .token-search.compact button { padding: 8px 16px; font-size: 14px; ba
   header.top .brand-icon { width: 22px; height: 22px; }
   .drawer .pill { padding-left: 18px; font-size: 14px; gap: 8px; }
 }
+
+/* Buy sheet: mirrors off sale because they fail Sirri's bar (task 23). */
+.off-sale { margin: 8px 0 4px; font-size: 13px; }
+.off-sale summary { cursor: pointer; }
+.off-sale ul { margin: 6px 0 0; padding-left: 18px; }

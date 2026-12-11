@@ -25,7 +25,8 @@
     "db:restart-check": "tsx --conditions=react-server scripts/db-restart-check.ts",
     "seed:demo": "tsx scripts/seed-demo.ts",
     "mirror:add": "tsx scripts/add-mirrors.ts",
-    "mirror:buy": "tsx scripts/mirror-buy.ts"
+    "mirror:buy": "tsx scripts/mirror-buy.ts",
+    "mirror:tokens": "tsx scripts/token-mirrors.ts"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "5.3.1",

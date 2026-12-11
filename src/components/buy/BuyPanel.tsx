@@ -10,6 +10,7 @@ import type { ClubSnapshot } from "@/lib/club/snapshot";
 import type { StoredClub } from "@/lib/club/store";
 import { TEST_MIRRORS, allMirrors, type MirrorAsset } from "@/lib/dealer/inventory";
 import { loadMirrors, makeMirror, readBar, type BarAnswer } from "@/lib/dealer/mirrorsClient";
+import { firstOnSale, pickerGroups, standingOf, type BarStanding } from "@/lib/dealer/tokenPicks";
 import { browserConnection, signAndSend } from "@/lib/solana/browser";
 import { proposalStatus } from "@/lib/squads/instructions";
 import { solscanTx } from "@/lib/network";
@@ -46,6 +47,8 @@ export function BuyPanel({ pastedMint, club, seed, snap, cashOutOpen, onProposed
   const [assetMint, setAssetMint] = useState(TEST_MIRRORS[0]?.devnetMint ?? "");
   const [usd, setUsd] = useState("");
   const [mirrors, setMirrors] = useState<readonly MirrorAsset[]>(allMirrors());
+  // One bar (task 23): every mirror is offered only while it passes the same bar as a pasted token.
+  const [bars, setBars] = useState<ReadonlyMap<string, BarStanding>>(new Map());
   const [pasted, setPasted] = useState<{ kind: "loading" } | { kind: "ready"; answer: BarAnswer } | { kind: "unreadable"; detail: string } | undefined>(pastedMint === undefined ? undefined : { kind: "loading" });
 
   useEffect(() => {
@@ -69,6 +72,40 @@ export function BuyPanel({ pastedMint, club, seed, snap, cashOutOpen, onProposed
       cancelled = true;
     };
   }, [pastedMint]);
+
+  // Check every listed mirror against the bar (the server caches each read for 10 minutes).
+  const mirrorKey = mirrors.map((m) => m.devnetMint).join(",");
+  useEffect(() => {
+    let cancelled = false;
+    for (const m of mirrors) {
+      if (bars.has(m.devnetMint)) continue;
+      void readBar(m.pricedBy.mainnetMint)
+        .then((r) => standingOf(r.ok ? r.value.bar : undefined))
+        .catch(() => standingOf(undefined))
+        .then((st) => {
+          if (!cancelled) setBars((old) => new Map(old).set(m.devnetMint, st));
+        });
+    }
+    return () => {
+      cancelled = true;
+    };
+    // Keyed on the list of mirrors only: a standing already read isn't read again while the sheet is open.
+  }, [mirrorKey]);
+  const standing = (m: MirrorAsset): BarStanding => bars.get(m.devnetMint) ?? { kind: "checking" };
+  const groups = pickerGroups(mirrors, club.theme);
+  const chosen = mirrors.find((m) => m.devnetMint === assetMint);
+  const chosenStanding = chosen === undefined ? undefined : standing(chosen);
+  const offSale = mirrors.flatMap((m) => {
+    const st = standing(m);
+    return st.kind === "off-sale" ? [{ m, reasons: st.reasons }] : [];
+  });
+  // Move off a mirror that turned out to be off sale, to the first one on sale.
+  useEffect(() => {
+    if (chosenStanding?.kind !== "off-sale") return;
+    const next = firstOnSale(groups, standing);
+    if (next !== undefined) setAssetMint(next.devnetMint);
+    // Follows the chosen mirror's standing only.
+  }, [chosenStanding?.kind]);
 
   async function getPrice(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -212,15 +249,38 @@ export function BuyPanel({ pastedMint, club, seed, snap, cashOutOpen, onProposed
       {pasted === undefined ? null : <PastedNote pasted={pasted} mint={pastedMint} />}
       <label htmlFor="buy-asset">What to buy</label>
       <select id="buy-asset" value={assetMint} onChange={(e) => setAssetMint(e.target.value)}>
-        {mirrors.map((m) => (
-          <option key={m.devnetMint} value={m.devnetMint}>
-            {m.name}
-          </option>
+        {groups.map((g) => (
+          <optgroup key={g.label} label={g.label}>
+            {g.mirrors.map((m) => {
+              const st = standing(m);
+              return (
+                <option key={m.devnetMint} value={m.devnetMint} disabled={st.kind === "off-sale"}>
+                  {m.name}
+                  {st.kind === "off-sale" ? " (off sale: fails Sirri's bar)" : st.kind === "checking" ? " (checking Sirri's bar…)" : ""}
+                </option>
+              );
+            })}
+          </optgroup>
         ))}
         {pasted?.kind === "ready" && pasted.answer.stocked === null && pasted.answer.bar.pass ? (
           <option value={PASTED}>{pasted.answer.symbol ?? "Pasted token"}, test copy made on this first buy</option>
         ) : null}
       </select>
+      {assetMint !== PASTED && chosenStanding?.kind === "checking" ? <p className="muted">Checking it against Sirri&apos;s bar…</p> : null}
+      {offSale.length === 0 ? null : (
+        <details className="off-sale">
+          <summary className="muted">
+            {offSale.length === 1 ? "1 test mirror is" : `${offSale.length} test mirrors are`} off sale: they fail the same bar as a pasted token
+          </summary>
+          <ul>
+            {offSale.map(({ m, reasons }) => (
+              <li key={m.devnetMint}>
+                {m.realName}: {reasons.join(" ")}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       <label htmlFor="buy-usd">How much (US dollars)</label>
       <input id="buy-usd" inputMode="decimal" value={usd} onChange={(e) => setUsd(e.target.value)} placeholder="2" required />
       {phase.kind === "form" && phase.error !== undefined ? (
@@ -234,7 +294,7 @@ export function BuyPanel({ pastedMint, club, seed, snap, cashOutOpen, onProposed
         </p>
       ) : null}
       <p className="sheet-actions">
-        <button className="btn" type="submit" disabled={phase.kind === "pricing"}>
+        <button className="btn" type="submit" disabled={phase.kind === "pricing" || (assetMint !== PASTED && chosenStanding?.kind !== "on-sale")}>
           {phase.kind === "pricing" ? (phase.step ?? "Asking the trading partner…") : "Get a price"}
         </button>
       </p>

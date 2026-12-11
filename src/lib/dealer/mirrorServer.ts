@@ -70,8 +70,20 @@ export interface BarReport {
   readonly price: PricePoint | undefined;
 }
 
-/** Sirri's bar for the real token, from CoinGecko, checked on the server. */
-export async function barForToken(mainnetMint: string): Promise<Result<BarReport>> {
+/** A bar read is kept this long: the Buy sheet checks every mirror each time it opens. */
+const BAR_CACHE_MS = 10 * 60_000;
+const barCache = new Map<string, { at: number; report: BarReport }>();
+
+/** Sirri's bar for the real token, from CoinGecko, checked on the server (cached for 10 minutes; `fresh` skips the cache). */
+export async function barForToken(mainnetMint: string, fresh = false): Promise<Result<BarReport>> {
+  const hit = barCache.get(mainnetMint);
+  if (!fresh && hit !== undefined && Date.now() - hit.at < BAR_CACHE_MS) return accept(hit.report);
+  const read = await readBar(mainnetMint);
+  if (read.ok) barCache.set(mainnetMint, { at: Date.now(), report: read.value });
+  return read;
+}
+
+async function readBar(mainnetMint: string): Promise<Result<BarReport>> {
   const [info, pools, prices] = await Promise.all([cgRequest(infoPath(mainnetMint), new URLSearchParams()), cgRequest(poolsPath(mainnetMint), new URLSearchParams(POOLS_QUERY)), priceSolanaMints([mainnetMint])]);
   const json = (r: typeof info): unknown => {
     if (!r.ok || r.value.status !== 200) return undefined;
@@ -100,7 +112,7 @@ export async function ensureMirror(mainnetMint: string, cfg: DealerConfig, limit
   const known = mirrorByMainnetMint(mainnetMint);
   if (known !== undefined) return accept({ mirror: known, made: false });
 
-  const report = await barForToken(mainnetMint);
+  const report = await barForToken(mainnetMint, true); // fresh: the bar is checked again right before a mirror is made
   if (!report.ok) return report;
   const { bar, identity, price } = report.value;
   if (!bar.pass) return refuse("MIRROR_BAR_FAILED", bar.checks.filter((c) => c.result === "fail").map((c) => c.text).join(" "));
