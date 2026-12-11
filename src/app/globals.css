@@ -339,7 +339,7 @@ fieldset.choices { border: 0; padding: 0; margin: 8px 0; min-width: 0; }
 .token-search .error { margin: 6px 0 0; font-size: 14px; }
 header.top .token-search.compact { flex: 0 1 300px; }
 header.top .token-search.compact input { background: #fff; padding: 9px 14px; border-radius: 9999px; font-size: 14px; }
-header.top .token-search.compact button { padding: 8px 16px; font-size: 14px; background: #fff; --fill: #ececec; }
+header.top .token-search.compact button { padding: 8px 16px; font-size: 14px; background: #fff; }
 @media (max-width: 720px) {
   header.top { flex-wrap: nowrap; }
   header.top .brand-row { min-width: 0; }
@@ -371,26 +371,31 @@ header.top .token-search.compact button { padding: 8px 16px; font-size: 14px; ba
 .bar-warn .bar-mark { color: var(--warn, #9a6700); }
 .buy-bar .sheet-actions { flex-wrap: wrap; }
 
-/* Buttons: on hover a circle grows from the bottom centre until it covers the whole button in the
-   hover colour (--fill). The circle is 250% of the button's width, so it covers square icon buttons
-   as well as wide pills. Pointer devices only, so a tap on a phone doesn't leave a button filled. */
-.btn, .icon-btn, .sheet-close, .toast-close, .room-pill, .wallet-adapter-button-trigger { --fill: #1f2937; overflow: hidden; isolation: isolate; }
+/* Buttons: on hover a circle grows from the bottom centre until it covers the whole button in a
+   clearly different colour (--fill), and the text flips to stay readable (--fill-text). Black
+   buttons fill violet; white and outlined ones fill black. The circle is 250% of the button's width,
+   so it covers square icon buttons as well as wide pills. Pointer devices only, so a tap on a
+   phone doesn't leave a button filled. */
+:root { --hover-violet: #5B4BDB; }
+.btn, .icon-btn, .sheet-close, .toast-close, .room-pill, .wallet-adapter-button-trigger { --fill: var(--hover-violet); --fill-text: #fff; overflow: hidden; isolation: isolate; }
 .btn, .icon-btn, .sheet-close, .toast-close, .wallet-adapter-button-trigger { position: relative; }
 .btn::before, .icon-btn::before, .sheet-close::before, .toast-close::before, .room-pill::before, .wallet-adapter-button-trigger::before {
   content: ""; position: absolute; left: 50%; top: 100%; z-index: -1; width: 250%; aspect-ratio: 1; border-radius: 50%;
   background: var(--fill); transform: translate(-50%, -50%) scale(0); transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1); pointer-events: none;
 }
-.btn.secondary { --fill: #fff; }
-.icon-btn { --fill: #ececec; }
-.sheet-close { --fill: #e5e5e5; }
-.toast-close { --fill: rgba(255, 255, 255, 0.28); }
-.contrast .btn.secondary { --fill: rgba(255, 255, 255, 0.24); }
-.contrast a.btn:not(.secondary) { --fill: #ece9f7; }
-header.top .token-search.compact button { --fill: #ececec; }
+.btn.secondary { --fill: #000; }
+.icon-btn, .sheet-close { --fill: #000; }
+.toast-close { --fill: #fff; --fill-text: #000; }
+.contrast .btn.secondary { --fill: #fff; --fill-text: var(--brand); }
+.contrast a.btn:not(.secondary) { --fill: #000; }
 @media (hover: hover) {
   .btn:hover:not(:disabled)::before, .icon-btn:hover::before, .sheet-close:hover:not(:disabled)::before, .toast-close:hover::before, .room-pill:hover::before, .wallet-adapter-button-trigger:hover:not([disabled])::before { transform: translate(-50%, -50%) scale(1); }
+  .btn:hover:not(:disabled), a.btn:hover, a.btn.secondary:hover, .icon-btn:hover, .sheet-close:hover:not(:disabled), .toast-close:hover, .room-pill:hover,
+  .contrast a.btn:not(.secondary):hover, .contrast .btn.secondary:hover { color: var(--fill-text); }
 }
 .btn:focus-visible::before, .icon-btn:focus-visible::before, .sheet-close:focus-visible::before, .wallet-adapter-button-trigger:focus-visible::before { transform: translate(-50%, -50%) scale(1); }
+.btn:focus-visible, .icon-btn:focus-visible, .sheet-close:focus-visible { color: var(--fill-text); }
+.icon-btn, .sheet-close, .toast-close { transition: color 250ms ease 80ms; }
 @media (prefers-reduced-motion: reduce) {
   .btn::before, .icon-btn::before, .sheet-close::before, .toast-close::before, .room-pill::before, .wallet-adapter-button-trigger::before { transition: none; }
 }

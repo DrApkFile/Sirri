@@ -113,8 +113,9 @@
 .l-mt-8 { margin-top: 32px; }
 
 /* Pills use the same hover as the app's buttons: a circle from the bottom fills the pill. */
-.pill { --fill: #1f2937; position: relative; overflow: hidden; isolation: isolate; }
-.pill-ghost { --fill: #fff; }
+.pill { --fill: #5B4BDB; position: relative; overflow: hidden; isolation: isolate; }
+.pill-ghost { --fill: #000; }
+@media (hover: hover) { .pill-ghost:hover { color: #fff !important; } }
 .pill::before { content: ""; position: absolute; left: 50%; top: 100%; z-index: -1; width: 250%; aspect-ratio: 1; border-radius: 50%; background: var(--fill); transform: translate(-50%, -50%) scale(0); transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1); pointer-events: none; }
 @media (hover: hover) { .pill:hover::before { transform: translate(-50%, -50%) scale(1); } }
 .pill:focus-visible::before { transform: translate(-50%, -50%) scale(1); }
@@ -147,19 +148,35 @@
 .bento-vote { grid-area: vote; }
 .bento-prices { grid-area: prices; }
 .l-card-light { background: #fff; }
-.bento-exposure { grid-area: exp; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: end; background: linear-gradient(160deg, #e9e4f5 0%, #dfe7f1 55%, #f3e9dd 100%); scroll-margin-top: 24px; }
+/* Image tiles (public/landing/*.jpg): the object sits bottom-right in each picture, so the words go
+   top-left; each tile's colour is the picture's own background, so no edge shows. */
+.l-card-photo { justify-content: flex-start; gap: 10px; min-height: 440px; background-size: cover; background-position: right bottom; background-repeat: no-repeat; }
+.l-card-photo .l-card-body { color: rgba(0, 0, 0, 0.7); max-width: 16rem; }
+.bento-vote { background-color: #c8cbe5; background-image: url("/landing/vote.jpg"); }
+.bento-prices { background-color: #ddd1e0; background-image: url("/landing/prices.jpg"); }
+.bento-exposure { --exp-bg: #dcd3ec; grid-area: exp; display: flex; flex-direction: column; gap: 20px; min-height: 420px; padding-right: 48%; background: #d8d3ec url("/landing/exposure.jpg") right center / cover no-repeat; scroll-margin-top: 24px; }
 .bento-exposure .l-h2 { margin-bottom: 0; }
-.bento-exposure .l-info-p { font-size: clamp(18px, 1.7vw, 24px); }
+.bento-exposure .l-info-p { font-size: clamp(17px, 1.5vw, 22px); }
+.bento-exposure .l-mt-8 { margin-top: 8px; }
 @media (max-width: 1023px) {
   .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "intro intro" "image image" "vote prices" "exp exp"; }
   .bento-image { min-height: 420px; }
-  .bento-exposure { grid-template-columns: 1fr; gap: 24px; }
+  /* The picture becomes a band under the words; its top and left edges fade into the tile (the
+     fades are sized to the picture: 1584x672 drawn 280 px tall is 660 px wide; 200 px tall, 471). */
+  .bento-exposure { min-height: 0; padding-right: 40px; padding-bottom: 290px;
+    background:
+      linear-gradient(to bottom, var(--exp-bg), rgba(220, 211, 236, 0) 45%) right bottom / 660px 280px no-repeat,
+      linear-gradient(to right, var(--exp-bg) 10%, rgba(220, 211, 236, 0) 65%) right bottom / 660px 280px no-repeat,
+      url("/landing/exposure.jpg") right bottom / auto 280px no-repeat,
+      linear-gradient(to bottom, var(--exp-bg), #d6d5eb); }
 }
 @media (max-width: 639px) {
   .bento { grid-template-columns: minmax(0, 1fr); grid-template-areas: "intro" "image" "vote" "prices" "exp"; gap: 12px; }
   .bento-tile { padding: 28px 22px; border-radius: 20px; }
   .bento .l-card { border-radius: 20px; min-height: 220px; }
   .bento-image { min-height: 340px; }
+  .bento .l-card-photo { min-height: 420px; }
+  .bento-exposure { padding-right: 22px; padding-bottom: 210px; background-size: 471px 200px, 471px 200px, auto 200px, auto; }
 }
 
 /* Bento: "Ways to club". The left column (intro over three kind tiles) stretches to the video
@@ -168,7 +185,7 @@
 .ways-side { display: grid; grid-template-rows: auto 1fr; gap: 16px; min-width: 0; }
 .usecase-intro .l-muted-p { margin-bottom: 0; }
 .ways-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.ways-tile { --fill: #ececec; position: relative; overflow: hidden; isolation: isolate; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 24px; min-height: 160px; padding: 24px; border: 0; border-radius: 24px; background: #fff; color: #000; font: inherit; text-align: left; cursor: pointer; transition: background-color 300ms, color 300ms; }
+.ways-tile { --fill: #d9d2fb; position: relative; overflow: hidden; isolation: isolate; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; gap: 24px; min-height: 160px; padding: 24px; border: 0; border-radius: 24px; background: #fff; color: #000; font: inherit; text-align: left; cursor: pointer; transition: background-color 300ms, color 300ms; }
 .ways-tile::before { content: ""; position: absolute; left: 50%; top: 100%; z-index: -1; width: 250%; aspect-ratio: 1; border-radius: 50%; background: var(--fill); transform: translate(-50%, -50%) scale(0); transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1); pointer-events: none; }
 @media (hover: hover) { .ways-tile:not(.active):hover::before { transform: translate(-50%, -50%) scale(1); } }
 .ways-tile.active { background: #2B2644; color: #fff; }

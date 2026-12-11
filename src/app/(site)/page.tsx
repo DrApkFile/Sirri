@@ -101,7 +101,7 @@ export default function Landing() {
             <h3 className="l-card-title">Private by default</h3>
             <p className="l-card-body">Members see the holdings; outsiders don&apos;t.</p>
           </article>
-          <article className="l-card l-card-dark bento-vote">
+          <article className="l-card l-card-photo bento-vote">
             <h3 className="l-card-title">
               Vote together,
               <br />
@@ -109,7 +109,7 @@ export default function Landing() {
             </h3>
             <p className="l-card-body">Every buy needs the club&apos;s approval.</p>
           </article>
-          <article className="l-card l-card-light bento-prices">
+          <article className="l-card l-card-photo bento-prices">
             <h3 className="l-card-title">
               Fair prices,
               <br />
