@@ -1,18 +1,16 @@
 {
   "test": "mirror-bar",
   "server": "https://sirri-ivory.vercel.app",
-  "checkedAt": "2026-12-11T22:42:33.797Z",
+  "checkedAt": "2026-12-11T23:37:41.052Z",
   "rows": [
     {
       "label": "tSPYx",
       "kind": "stock",
       "mainnetMint": "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W",
-      "pass": false,
-      "failed": [
-        "We couldn't check whether someone can freeze holders' tokens.",
-        "Its 10 largest holders own 63.8%; the bar is 60%."
-      ],
+      "pass": true,
+      "failed": [],
       "warnings": [
+        "We couldn't check whether the issuer can freeze holders' tokens; tokenized stocks allow it.",
         "We couldn't check whether someone can create more of it."
       ]
     },
@@ -20,12 +18,10 @@
       "label": "tNVDAx",
       "kind": "stock",
       "mainnetMint": "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh",
-      "pass": false,
-      "failed": [
-        "Someone can freeze holders' tokens.",
-        "Its 10 largest holders own 67.0%; the bar is 60%."
-      ],
+      "pass": true,
+      "failed": [],
       "warnings": [
+        "The issuer can freeze holders' tokens, as with every tokenized stock.",
         "Someone can still create more of it."
       ]
     },
@@ -33,12 +29,10 @@
       "label": "tTSLAx",
       "kind": "stock",
       "mainnetMint": "XsDoVfqeBukxuZHWhdvWHBhgEHjGNst4MLodqsJHzoB",
-      "pass": false,
-      "failed": [
-        "Someone can freeze holders' tokens.",
-        "Its 10 largest holders own 66.6%; the bar is 60%."
-      ],
+      "pass": true,
+      "failed": [],
       "warnings": [
+        "The issuer can freeze holders' tokens, as with every tokenized stock.",
         "Someone can still create more of it."
       ]
     },
@@ -48,10 +42,10 @@
       "mainnetMint": "XsbEhLAtcf6HdfpFZ5xEMdqW8nfAvcsP5bdudRLJzJp",
       "pass": false,
       "failed": [
-        "Someone can freeze holders' tokens.",
-        "Its 10 largest holders own 94.6%; the bar is 60%."
+        "Its 10 largest holders own 94.6%; the bar for tokenized stocks is 80%."
       ],
       "warnings": [
+        "The issuer can freeze holders' tokens, as with every tokenized stock.",
         "Someone can still create more of it."
       ]
     },
@@ -59,12 +53,10 @@
       "label": "tQQQx",
       "kind": "stock",
       "mainnetMint": "Xs8S1uUs1zvS2p7iwtsG3b6fkhpvmwz4GYU3gWAmWHZ",
-      "pass": false,
-      "failed": [
-        "We couldn't check whether someone can freeze holders' tokens.",
-        "Its 10 largest holders own 76.2%; the bar is 60%."
-      ],
+      "pass": true,
+      "failed": [],
       "warnings": [
+        "We couldn't check whether the issuer can freeze holders' tokens; tokenized stocks allow it.",
         "We couldn't check whether someone can create more of it."
       ]
     },
@@ -72,6 +64,30 @@
       "label": "tWIF",
       "kind": "token mirror",
       "mainnetMint": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
+      "pass": true,
+      "failed": [],
+      "warnings": []
+    },
+    {
+      "label": "tJTO",
+      "kind": "token mirror",
+      "mainnetMint": "jtojtomepa8beP8AuQc6eXt5FriJwfFMwQx2v2f9mCL",
+      "pass": true,
+      "failed": [],
+      "warnings": []
+    },
+    {
+      "label": "tKMNO",
+      "kind": "token mirror",
+      "mainnetMint": "KMNo3nJsBXfcpJTVhZcXLW7RmTwTt4GVFE7suUBo9sS",
+      "pass": true,
+      "failed": [],
+      "warnings": []
+    },
+    {
+      "label": "tBonk",
+      "kind": "token mirror",
+      "mainnetMint": "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
       "pass": true,
       "failed": [],
       "warnings": []
@@ -112,7 +128,7 @@
       "mainnetMint": "DriFtupJYLTosbwoN8koMbEYSx54aFAVLddWsbksjwg7",
       "pass": false,
       "failed": [
-        "Its main pool holds $2,210; the bar is $100,000."
+        "Its main pool holds $2,221; the bar is $100,000."
       ],
       "warnings": []
     },
