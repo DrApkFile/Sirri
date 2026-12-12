@@ -3,7 +3,7 @@
 // hidden, for the badge), optimistic sends with retry, and display names. Same encryption, server
 // and checks as before: everything is sealed in this browser with the club key.
 import { useCallback, useEffect, useRef, useState } from "react";
-import { chatKey, openMessage, sealMessage, sealName, type OpenedMessage, type SealedMessage } from "@/lib/club/chat";
+import { chatKey, openMessage, sealMessage, sealName, type MessageExtras, type OpenedMessage, type SealedMessage } from "@/lib/club/chat";
 import { forgetSession, openChatSession, readChat, savedSession, sendChat } from "@/lib/club/chatClient";
 import type { PendingMessage } from "@/lib/club/chatView";
 import { REFUSAL_TEXT } from "@/components/refusalText";
@@ -99,10 +99,10 @@ export function useChat(multisig: string, seed: Uint8Array, me: string | undefin
     return { ok: true, message: await openMessage(await key(), multisig, r.value.message) };
   }
 
-  async function sendText(localId: string, text: string) {
+  async function sendText(localId: string, text: string, extras: MessageExtras) {
     setPending((p) => p.map((x) => (x.localId === localId ? { ...x, state: "sending" } : x)));
     try {
-      const sent = await deliver(await sealMessage(await key(), multisig, me ?? "", text));
+      const sent = await deliver(await sealMessage(await key(), multisig, me ?? "", text, extras));
       if (!sent.ok) {
         setNotice(sent.why);
         return setPending((p) => p.map((x) => (x.localId === localId ? { ...x, state: "failed" } : x)));
@@ -114,15 +114,15 @@ export function useChat(multisig: string, seed: Uint8Array, me: string | undefin
     }
   }
 
-  function send(text: string) {
+  function send(text: string, extras: MessageExtras = {}) {
     const localId = crypto.randomUUID();
-    setPending((p) => [...p, { localId, text, atSec: Math.floor(Date.now() / 1000), state: "sending" }]);
-    void sendText(localId, text);
+    setPending((p) => [...p, { localId, text, ...(extras.card === undefined ? {} : { card: extras.card }), atSec: Math.floor(Date.now() / 1000), state: "sending" }]);
+    void sendText(localId, text, extras);
   }
 
   function retry(localId: string) {
     const p = pending.find((x) => x.localId === localId);
-    if (p !== undefined) void sendText(localId, p.text);
+    if (p !== undefined) void sendText(localId, p.text, p.card === undefined ? {} : { card: p.card });
   }
 
   const discard = (localId: string) => setPending((p) => p.filter((x) => x.localId !== localId));

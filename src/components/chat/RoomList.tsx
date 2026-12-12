@@ -9,6 +9,7 @@ import { RoomRow } from "./RoomRow";
 const NEAR_BOTTOM = 48;
 
 export interface RoomActions {
+  readonly multisig: string;
   readonly nameOf: (address: string) => string;
   readonly onShowVote: (index: bigint) => void;
   readonly onRetry: (localId: string) => void;

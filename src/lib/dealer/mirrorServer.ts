@@ -20,19 +20,12 @@ import { syncWallet } from "@heliuslabs/spr";
 import { buildDepositTransaction } from "@heliuslabs/spr/wallet";
 import bs58 from "bs58";
 import { accept, refuse, type Result } from "@/core/errors";
-import { checkBuyBar, type BuyBar } from "@/core/buyBar";
-import type { PricePoint } from "@/core/nav";
-import { cgRequest, priceSolanaMints } from "@/lib/coingecko/client";
-import { infoPath, parsePools, poolsPath, POOLS_QUERY } from "@/lib/coingecko/market";
-import { parseTokenIdentity, parseTrailInfo, type TokenIdentity } from "@/lib/coingecko/trail";
-import { barInput } from "@/lib/trail/bar";
 import { serverState, type Persisted } from "@/lib/store/persist";
 import { balanceOf, PATIENT_POLL } from "@/lib/rings/vault";
 import { pollSignature } from "@/lib/solana/confirm";
 import { mirrorByMainnetMint, registerOnDemand, type MirrorAsset } from "./inventory";
 import { MIRROR_LIMITS, decideClaim, type ClaimDecision, inventoryUnits, mirrorAssetOf, mirrorSymbol, type MirrorLimits, type MirrorRecord } from "./onDemand";
 import { exclusive, getDealer, parseDealerSeed, type Dealer, type DealerConfig } from "./server";
-import { barLimitsFor } from "./tokenPicks";
 
 const Record_ = z.object({
   mainnetMint: z.string(),
@@ -65,41 +58,8 @@ export async function serverMirrors(): Promise<readonly MirrorAsset[]> {
 /** Seed for the devnet mint account: at most 32 characters, one per real mint. */
 export const seedFor = (mainnetMint: string): string => `od-${mainnetMint.slice(0, 29)}`;
 
-export interface BarReport {
-  readonly bar: BuyBar;
-  readonly identity: TokenIdentity | undefined;
-  readonly price: PricePoint | undefined;
-}
-
-/** A bar read is kept this long: the Buy sheet checks every mirror each time it opens. */
-const BAR_CACHE_MS = 10 * 60_000;
-const barCache = new Map<string, { at: number; report: BarReport }>();
-
-/** Sirri's bar for the real token, from CoinGecko, checked on the server (cached for 10 minutes; `fresh` skips the cache). */
-export async function barForToken(mainnetMint: string, fresh = false): Promise<Result<BarReport>> {
-  const hit = barCache.get(mainnetMint);
-  if (!fresh && hit !== undefined && Date.now() - hit.at < BAR_CACHE_MS) return accept(hit.report);
-  const read = await readBar(mainnetMint);
-  if (read.ok) barCache.set(mainnetMint, { at: Date.now(), report: read.value });
-  return read;
-}
-
-async function readBar(mainnetMint: string): Promise<Result<BarReport>> {
-  const [info, pools, prices] = await Promise.all([cgRequest(infoPath(mainnetMint), new URLSearchParams()), cgRequest(poolsPath(mainnetMint), new URLSearchParams(POOLS_QUERY)), priceSolanaMints([mainnetMint])]);
-  const json = (r: typeof info): unknown => {
-    if (!r.ok || r.value.status !== 200) return undefined;
-    try {
-      return JSON.parse(r.value.body) as unknown;
-    } catch {
-      return undefined; // not JSON: the checks it feeds fail as "couldn't see"
-    }
-  };
-  const infoJson = json(info);
-  const p = prices.ok ? prices.value.get(mainnetMint) : undefined;
-  const price = p?.kind === "priced" ? p : undefined;
-  const bar = checkBuyBar(barInput(price, parsePools(json(pools), mainnetMint), parseTrailInfo(infoJson)), barLimitsFor(mainnetMint), Math.floor(Date.now() / 1000));
-  return accept({ bar, identity: parseTokenIdentity(infoJson, mainnetMint), price });
-}
+import { barForToken } from "./barServer";
+export { barForToken, type BarReport } from "./barServer";
 
 export type EnsureOutcome = { readonly mirror: MirrorAsset; readonly made: boolean };
 

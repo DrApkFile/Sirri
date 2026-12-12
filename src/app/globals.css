@@ -51,7 +51,7 @@ footer { width: 100%; max-width: 760px; margin: 0 auto; padding: 16px var(--gutt
 .tab-icon { width: 18px; height: 18px; flex-shrink: 0; }
 .tabs-bottom { display: none; }
 @media (max-width: 720px) {
-  .tabs-bottom { display: grid; grid-template-columns: repeat(3, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; gap: 0; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line); }
+  .tabs-bottom { display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; gap: 0; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: rgba(255, 255, 255, 0.92); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line); }
   .tabs-bottom .tab { flex-direction: column; gap: 2px; font-size: 12px; padding: 6px 4px; min-height: 52px; justify-content: center; border-radius: 12px; }
   .tabs-bottom .tab.active { background: transparent; color: #000; }
   .tabs-bottom .tab-icon { width: 22px; height: 22px; }
@@ -486,3 +486,61 @@ header.top .token-search.compact button { padding: 8px 16px; font-size: 14px; ba
 .off-sale { margin: 8px 0 4px; font-size: 13px; }
 .off-sale summary { cursor: pointer; }
 .off-sale ul { margin: 6px 0 0; padding-left: 18px; }
+
+/* ---- Research: a vertical feed of token cards, one per screen (scroll-snap) ---- */
+.research-main { padding-bottom: 0; }
+.research-head h1 { margin: 8px 0 2px; }
+.research-head p { margin: 0 0 12px; }
+.research-feed { height: calc(100dvh - var(--header-h) - 150px); min-height: 460px; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; border-radius: var(--radius); scrollbar-width: none; }
+.research-feed::-webkit-scrollbar { display: none; }
+.research-slide { scroll-snap-align: start; scroll-snap-stop: always; height: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; padding: 20px; margin-bottom: 12px; background: var(--panel); border-radius: var(--radius); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); overflow: hidden; }
+.research-note { align-items: center; justify-content: center; text-align: center; }
+.tc-top { display: flex; align-items: center; gap: 12px; }
+.tc-logo { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; flex-shrink: 0; background: var(--bg); }
+.tc-logo-empty { display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 20px; }
+.tc-name { flex: 1; min-width: 0; }
+.tc-name h2 { margin: 0; font-size: 24px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tc-name p { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.score-badge { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-width: 76px; padding: 6px 10px; border-radius: 14px; background: var(--bg); line-height: 1.1; }
+.score-badge .score-num { font-family: var(--font-mono); font-size: 26px; font-weight: 700; }
+.score-badge .score-of { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.score-badge.healthy { background: #e6f4ed; color: var(--good); }
+.score-badge.mixed { background: var(--warn-bg); color: var(--warn); }
+.score-badge.red { background: var(--bad-bg); color: var(--bad); }
+.score-badge.compact { min-width: 0; flex-direction: row; gap: 2px; padding: 2px 8px; border-radius: 9999px; }
+.score-badge.compact .score-num { font-size: 15px; }
+.tc-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; font-family: var(--font-mono); }
+.tc-big { font-size: 32px; font-weight: 700; }
+.tc-chart { min-height: 64px; display: flex; align-items: center; }
+.tc-chart .holding-chart { width: 100%; }
+.tc-chart .spark { width: 100%; height: 64px; }
+.tc-facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 16px; margin: 0; }
+.tc-facts div { display: flex; flex-direction: column; }
+.tc-facts dt { font-size: 13px; color: var(--muted); }
+.tc-facts dd { margin: 0; font-family: var(--font-mono); font-size: 17px; font-weight: 600; }
+.tc-bar summary { cursor: pointer; font-size: 14px; color: var(--muted); }
+.tc-bar .bar-checks { margin: 8px 0 0; font-size: 14px; }
+.tc-actions { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.tc-actions .btn { flex: 1 1 auto; }
+.tc-why { margin: 0; font-size: 13px; }
+.pick-list { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-direction: column; gap: 4px; }
+.pick-list .btn { width: 100%; justify-content: flex-start; }
+@media (max-width: 720px) {
+  .research-feed { height: calc(100dvh - var(--header-h) - 210px); }
+  .research-slide { padding: 16px; gap: 10px; }
+  .tc-big { font-size: 26px; }
+  .tc-name h2 { font-size: 20px; }
+}
+
+/* A token card shared into a club's chat */
+.chat-card { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 14px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); min-width: 220px; max-width: 320px; color: var(--text); }
+.room-msg.mine .chat-card { background: #fff; }
+.chat-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.chat-card-top strong { font-size: 17px; }
+.chat-card-price { font-family: var(--font-mono); display: flex; gap: 10px; flex-wrap: wrap; }
+.chat-card-links { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 14px; }
+.chat-card .muted { font-size: 12px; margin: 0; }
+.share-draft { margin: 8px 0; padding: 12px; border-radius: 14px; background: var(--bg); display: flex; flex-direction: column; gap: 8px; }
+.share-draft .sheet-actions { margin: 0; }
+.tc-bar .bar-checks li { grid-template-columns: 18px minmax(0, 1fr); }
+.bubble.bubble-card { background: transparent; padding: 0; box-shadow: none; }

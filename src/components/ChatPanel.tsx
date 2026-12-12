@@ -18,10 +18,14 @@ import { NameEditor } from "@/components/chat/NameEditor";
 import { RoomList } from "@/components/chat/RoomList";
 import { useChat } from "@/components/chat/useChat";
 import { useFillHeight } from "@/components/chat/useFillHeight";
+import { ChatTokenCard } from "@/components/chat/ChatTokenCard";
+import type { TokenCardData } from "@/lib/club/chat";
+import { clearShare, peekShare } from "@/lib/research/client";
 
 export function ChatPanel({
   club,
   seed,
+  shareMint,
   visible,
   events,
   names,
@@ -31,6 +35,8 @@ export function ChatPanel({
 }: {
   club: StoredClub;
   seed: Uint8Array;
+  /** A token card from the Research tab waiting in this tab's storage to be sent. */
+  shareMint?: string;
   visible: boolean;
   events: readonly ClubEvent[];
   names: Names;
@@ -46,6 +52,17 @@ export function ChatPanel({
   const roomRef = useRef<HTMLElement>(null);
   const align = useFillHeight(roomRef, visible);
   const [unreadAfter, setUnreadAfter] = useState<number | undefined>(undefined);
+  const [share, setShare] = useState<TokenCardData | undefined>(undefined);
+
+  useEffect(() => {
+    setShare(shareMint === undefined ? undefined : peekShare(shareMint));
+  }, [shareMint]);
+
+  function sendShare(card: TokenCardData) {
+    chat.send(`Shared ${card.symbol === "" ? card.name : card.symbol} from Research`, { card });
+    clearShare(card.mint);
+    setShare(undefined);
+  }
 
   // The divider marks what arrived since this browser last looked, each time the tab opens.
   useEffect(() => {
@@ -81,8 +98,33 @@ export function ChatPanel({
         </div>
       </header>
       {chat.token !== undefined && me !== undefined ? <NameEditor current={myName ?? shortAddr(me)} hasName={myName !== undefined} onSave={chat.setName} /> : null}
-      <RoomList items={items} active={visible} empty={empty} actions={{ nameOf, onShowVote, onRetry: chat.retry, onDiscard: chat.discard }} />
+      <RoomList items={items} active={visible} empty={empty} actions={{ multisig: club.multisig, nameOf, onShowVote, onRetry: chat.retry, onDiscard: chat.discard }} />
       {chat.notice === undefined ? null : <p className="room-notice">{chat.notice}</p>}
+      {share === undefined ? null : (
+        <div className="share-draft">
+          <span className="muted">From Research, ready to share with the club:</span>
+          <ChatTokenCard card={share} multisig={club.multisig} />
+          {chat.token === undefined ? (
+            <span className="muted">Open the chat to send it.</span>
+          ) : (
+            <p className="sheet-actions">
+              <button className="btn" type="button" onClick={() => sendShare(share)}>
+                Send to the chat
+              </button>
+              <button
+                className="btn secondary"
+                type="button"
+                onClick={() => {
+                  clearShare(share.mint);
+                  setShare(undefined);
+                }}
+              >
+                Don&apos;t share
+              </button>
+            </p>
+          )}
+        </div>
+      )}
       {chat.token === undefined ? (
         <div className="room-open">
           <button className="btn" type="button" disabled={chat.opening} onClick={() => void chat.open(signMessage)}>

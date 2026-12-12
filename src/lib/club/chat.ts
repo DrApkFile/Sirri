@@ -28,13 +28,40 @@ export const StoredMessage = z.strictObject({
 });
 export type StoredMessage = z.infer<typeof StoredMessage>;
 
+/**
+ * A token card shared from the Research tab: what the sharer saw (CoinGecko's figures and Sirri's
+ * score at that moment), sealed like any message. Members open its trail or propose a buy from it.
+ */
+export const TokenCardData = z.strictObject({
+  t: z.literal("token"),
+  mint: z.string().regex(/^[1-9A-HJ-NP-Za-km-z]{32,44}$/),
+  symbol: z.string().max(24),
+  name: z.string().max(64),
+  score: z.number().int().min(0).max(100).nullable(),
+  priceUsd: z.string().regex(/^\d+(\.\d+)?([eE][-+]?\d+)?$/).max(40).nullable(),
+  change24hPct: z.number().finite().nullable(),
+  /** Passed Sirri's buy bar when shared. */
+  buyable: z.boolean(),
+  /** When the figures were read (unix seconds). */
+  readAtSec: z.number().int().nonnegative(),
+});
+export type TokenCardData = z.infer<typeof TokenCardData>;
+
+/** What a message may carry besides its text. */
+export interface MessageExtras {
+  readonly card?: TokenCardData;
+}
+
 export type OpenedMessage =
-  | { readonly kind: "text"; readonly id: number; readonly sender: string; readonly atSec: number; readonly text: string }
+  | { readonly kind: "text"; readonly id: number; readonly sender: string; readonly atSec: number; readonly text: string; readonly card?: TokenCardData }
   /** The sender's display name in this club (the newest one counts). Sealed like a message, so only members read it. */
   | { readonly kind: "name"; readonly id: number; readonly sender: string; readonly atSec: number; readonly name: string }
   | { readonly kind: "unreadable"; readonly id: number; readonly sender: string; readonly atSec: number };
 
-const Plain = z.union([z.strictObject({ v: z.literal(1), text: z.string().min(1) }), z.strictObject({ v: z.literal(1), name: z.string().min(1) })]);
+const Plain = z.union([
+  z.strictObject({ v: z.literal(1), text: z.string().min(1), card: TokenCardData.optional() }),
+  z.strictObject({ v: z.literal(1), name: z.string().min(1) }),
+]);
 
 const enc = new TextEncoder();
 const dec = new TextDecoder("utf-8", { fatal: true });
@@ -88,10 +115,11 @@ export function checkDisplayName(raw: string): CheckedText {
   return { ok: true, text: name };
 }
 
-export async function sealMessage(key: CryptoKey, multisig: string, sender: string, text: string): Promise<SealedMessage> {
+export async function sealMessage(key: CryptoKey, multisig: string, sender: string, text: string, extras: MessageExtras = {}): Promise<SealedMessage> {
   const checked = checkChatText(text);
   if (!checked.ok) throw new RangeError(checked.reason);
-  return seal(key, multisig, sender, { v: 1, text: checked.text });
+  const card = extras.card === undefined ? undefined : TokenCardData.parse(extras.card);
+  return seal(key, multisig, sender, { v: 1, text: checked.text, ...(card === undefined ? {} : { card }) });
 }
 
 /** Seals the sender's display name for the club, with the same key and binding as a message. */
@@ -121,7 +149,7 @@ export async function openMessage(key: CryptoKey, multisig: string, m: StoredMes
       return name.ok && name.text === parsed.data.name ? { kind: "name", ...meta, name: name.text } : { kind: "unreadable", ...meta }; // only a clean name is shown
     }
     if (!checkChatText(parsed.data.text).ok) return { kind: "unreadable", ...meta };
-    return { kind: "text", ...meta, text: parsed.data.text };
+    return { kind: "text", ...meta, text: parsed.data.text, ...(parsed.data.card === undefined ? {} : { card: parsed.data.card }) };
   } catch {
     return { kind: "unreadable", ...meta }; // wrong key, tampered, moved or relabelled: shown as unreadable
   }

@@ -41,6 +41,9 @@ export function ClubPage({ club, seed, snap, readAt, refreshError, reload, pulse
   // `?buy=<mainnet mint>`: opened from a token's trail page ("Propose a buy for …").
   const buyParam = useSearchParams().get("buy");
   const pastedMint = buyParam !== null && isSolanaAddress(buyParam) ? buyParam : undefined;
+  // `?tab=chat&share=<mint>`: a token card from the Research tab, waiting to be sent to the chat.
+  const shareParam = useSearchParams().get("share");
+  const shareMint = shareParam !== null && isSolanaAddress(shareParam) ? shareParam : undefined;
   const [sheet, setSheet] = useState<ClubAction | undefined>(pastedMint === undefined ? undefined : "buy");
   const [busy, setBusy] = useState(false);
   const [unreadChat, setUnreadChat] = useState(0);
@@ -149,7 +152,7 @@ export function ClubPage({ club, seed, snap, readAt, refreshError, reload, pulse
         <PastVotes events={events} votes={votes} />
       </div>
       <div {...panel("chat")}>
-        <ChatPanel club={club} seed={seed} visible={tab === "chat"} events={events} names={names} onUnread={setUnreadChat} onNames={onNames} onShowVote={showVote} />
+        <ChatPanel club={club} seed={seed} shareMint={shareMint} visible={tab === "chat"} events={events} names={names} onUnread={setUnreadChat} onNames={onNames} onShowVote={showVote} />
       </div>
       <div {...panel("members")}>
         <MembersTab club={club} seed={seed} snap={snap} ledger={ledger} nav={nav} onChange={reload} />

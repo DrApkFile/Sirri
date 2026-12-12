@@ -13,3 +13,4 @@ export const ClubDashboardInBrowser = dynamic(() => import("@/components/ClubDas
 export const JoinClubInBrowser = dynamic(() => import("@/components/JoinClub").then((m) => m.JoinClub), { ssr: false, loading: Opening });
 export const ClubsHomeInBrowser = dynamic(() => import("@/components/shell/ClubsHome").then((m) => m.ClubsHome), { ssr: false, loading: Loading });
 export const ActivityFeedInBrowser = dynamic(() => import("@/components/shell/ActivityFeed").then((m) => m.ActivityFeed), { ssr: false, loading: Loading });
+export const ResearchFeedInBrowser = dynamic(() => import("@/components/research/ResearchFeed").then((m) => m.ResearchFeed), { ssr: false, loading: Loading });
