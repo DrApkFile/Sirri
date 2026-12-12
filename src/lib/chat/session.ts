@@ -23,7 +23,8 @@ export interface ChatChecks {
   /** Ed25519 over the UTF-8 message, by `member`. */
   readonly verify: (member: string, message: Uint8Array, signature: Uint8Array) => Promise<boolean>;
   /** The multisig's members on chain, or undefined if unreadable (refused: fail closed). */
-  readonly members: (multisig: string) => Promise<readonly string[] | undefined>;
+  /** `wallet` is the one being checked, so a cache can re-read the chain for someone just voted in. */
+  readonly members: (multisig: string, wallet?: string) => Promise<readonly string[] | undefined>;
 }
 
 export interface Session {
@@ -60,7 +61,7 @@ export function readToken(key: Buffer, token: string, nowSec: number): Result<Se
 }
 
 async function isMember(c: ChatChecks, multisig: string, member: string): Promise<Result<true>> {
-  const members = await c.members(multisig);
+  const members = await c.members(multisig, member);
   if (members === undefined) return refuse("CHAT_MEMBERS_UNREADABLE", "couldn't read the club's members on chain");
   if (!members.includes(member)) return refuse("CHAT_NOT_MEMBER", "this wallet is not a member of the club");
   return accept(true);
