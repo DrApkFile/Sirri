@@ -3,6 +3,7 @@
 // 96-bit nonce, and the club and the sender are bound in as associated data, so the server can't
 // move a message to another club or relabel who sent it without it failing to open. The server
 // stores and returns only {sender, time, nonce, ciphertext}. Works in the browser and in Node.
+import { FileRef } from "./chatFile";
 import { z } from "zod";
 
 const SALT = "sirri/chat/v1";
@@ -50,16 +51,17 @@ export type TokenCardData = z.infer<typeof TokenCardData>;
 /** What a message may carry besides its text. */
 export interface MessageExtras {
   readonly card?: TokenCardData;
+  readonly file?: FileRef;
 }
 
 export type OpenedMessage =
-  | { readonly kind: "text"; readonly id: number; readonly sender: string; readonly atSec: number; readonly text: string; readonly card?: TokenCardData }
+  | { readonly kind: "text"; readonly id: number; readonly sender: string; readonly atSec: number; readonly text: string; readonly card?: TokenCardData; readonly file?: FileRef }
   /** The sender's display name in this club (the newest one counts). Sealed like a message, so only members read it. */
   | { readonly kind: "name"; readonly id: number; readonly sender: string; readonly atSec: number; readonly name: string }
   | { readonly kind: "unreadable"; readonly id: number; readonly sender: string; readonly atSec: number };
 
 const Plain = z.union([
-  z.strictObject({ v: z.literal(1), text: z.string().min(1), card: TokenCardData.optional() }),
+  z.strictObject({ v: z.literal(1), text: z.string().min(1), card: TokenCardData.optional(), file: FileRef.optional() }),
   z.strictObject({ v: z.literal(1), name: z.string().min(1) }),
 ]);
 
@@ -119,7 +121,8 @@ export async function sealMessage(key: CryptoKey, multisig: string, sender: stri
   const checked = checkChatText(text);
   if (!checked.ok) throw new RangeError(checked.reason);
   const card = extras.card === undefined ? undefined : TokenCardData.parse(extras.card);
-  return seal(key, multisig, sender, { v: 1, text: checked.text, ...(card === undefined ? {} : { card }) });
+  const file = extras.file === undefined ? undefined : FileRef.parse(extras.file);
+  return seal(key, multisig, sender, { v: 1, text: checked.text, ...(card === undefined ? {} : { card }), ...(file === undefined ? {} : { file }) });
 }
 
 /** Seals the sender's display name for the club, with the same key and binding as a message. */
@@ -149,7 +152,7 @@ export async function openMessage(key: CryptoKey, multisig: string, m: StoredMes
       return name.ok && name.text === parsed.data.name ? { kind: "name", ...meta, name: name.text } : { kind: "unreadable", ...meta }; // only a clean name is shown
     }
     if (!checkChatText(parsed.data.text).ok) return { kind: "unreadable", ...meta };
-    return { kind: "text", ...meta, text: parsed.data.text, ...(parsed.data.card === undefined ? {} : { card: parsed.data.card }) };
+    return { kind: "text", ...meta, text: parsed.data.text, ...(parsed.data.card === undefined ? {} : { card: parsed.data.card }), ...(parsed.data.file === undefined ? {} : { file: parsed.data.file }) };
   } catch {
     return { kind: "unreadable", ...meta }; // wrong key, tampered, moved or relabelled: shown as unreadable
   }

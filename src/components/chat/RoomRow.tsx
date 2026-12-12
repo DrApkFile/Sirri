@@ -5,6 +5,7 @@ import { avatarColor, avatarInitial, type RoomItem } from "@/lib/club/chatView";
 import { shortAddr } from "@/lib/club/names";
 import type { RoomActions } from "./RoomList";
 import { ChatTokenCard } from "./ChatTokenCard";
+import { ChatAttachment } from "./ChatAttachment";
 
 const clock = (sec: number) => new Date(sec * 1000).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
 const full = (sec: number) => new Date(sec * 1000).toLocaleString();
@@ -72,6 +73,7 @@ export function RoomRow({ item, actions, showTime, onTap }: { item: RoomItem; ac
             {!item.mine && item.first ? <span className="room-who">{name}</span> : null}
             {item.card === undefined ? (
               <div className={item.text === undefined ? "bubble unreadable" : item.state === "failed" ? "bubble failed" : "bubble"} onClick={onTap}>
+                {item.file === undefined ? null : <ChatAttachment file={item.file} load={actions.loadFile} />}
                 {item.text ?? "This message can't be opened (it was changed or isn't for this club)."}
               </div>
             ) : (

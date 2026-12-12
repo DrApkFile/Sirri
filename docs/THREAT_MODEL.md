@@ -56,6 +56,12 @@
 - Losing the wallet loses the backup; the invite links still work. A wallet whose signatures aren't deterministic can't reopen its backup (the restore says so; nothing is overwritten).
 - Abuse: any wallet can store one blob of up to 64,000 characters; there is no limit on the number of wallets. Acceptable on devnet; a per-IP limit would be needed on mainnet.
 
+## Chat attachments (task 24, D19)
+- A picture (PNG, JPEG, GIF, WebP) or PDF of up to 2 MB is sealed in the browser with the chat key (AES-256-GCM, club and uploader as associated data) and uploaded as ciphertext to its own row (`chatf-` + a hash of club and file id); the message that points to it carries the file's id, name, type and size inside the sealed message. The server sees that a member uploaded a file of about so many bytes, and when; not what it is or what it's called.
+- Same session check as messages: only a member's chat session can upload or read, and a file id opens only within its own club (the row name includes the club). A file from another club or uploader doesn't open (tested).
+- The type comes from the file's first bytes, checked when it is sealed and again when it is opened; SVG and HTML are refused. Pictures show in an `<img>` from a blob address; a PDF is saved to the device, not opened in a tab.
+- Abuse: a member can fill the club's space; each club keeps 40 files and 40 MB of ciphertext, oldest emptied first, so older attachments can disappear ("removed to make room").
+
 ## Not analysed
 - Rings circuit soundness and audit status (out of scope; Helius-audited per their docs).
 - Squads v4 program security (audited upstream).

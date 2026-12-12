@@ -98,7 +98,7 @@ export function ChatPanel({
         </div>
       </header>
       {chat.token !== undefined && me !== undefined ? <NameEditor current={myName ?? shortAddr(me)} hasName={myName !== undefined} onSave={chat.setName} /> : null}
-      <RoomList items={items} active={visible} empty={empty} actions={{ multisig: club.multisig, nameOf, onShowVote, onRetry: chat.retry, onDiscard: chat.discard }} />
+      <RoomList items={items} active={visible} empty={empty} actions={{ multisig: club.multisig, loadFile: chat.loadFile, nameOf, onShowVote, onRetry: chat.retry, onDiscard: chat.discard }} />
       {chat.notice === undefined ? null : <p className="room-notice">{chat.notice}</p>}
       {share === undefined ? null : (
         <div className="share-draft">
@@ -133,7 +133,7 @@ export function ChatPanel({
           <span className="muted">One signature shows you&apos;re a member. It moves no money.</span>
         </div>
       ) : (
-        <Composer onSend={chat.send} onFocus={() => setTimeout(align, 300)} />
+        <Composer onSend={chat.send} onFile={chat.sendFile} onFocus={() => setTimeout(align, 300)} />
       )}
     </section>
   );

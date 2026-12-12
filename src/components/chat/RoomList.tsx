@@ -1,6 +1,7 @@
 "use client";
 // The chat room's scrolling list. It opens at the newest message and follows new ones while
 // you're at the bottom; scrolled up, a "New messages ↓" pill appears instead of moving you.
+import type { FileRef } from "@/lib/club/chatFile";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { RoomItem } from "@/lib/club/chatView";
 import { RoomRow } from "./RoomRow";
@@ -10,6 +11,7 @@ const NEAR_BOTTOM = 48;
 
 export interface RoomActions {
   readonly multisig: string;
+  readonly loadFile: (ref: FileRef) => Promise<Uint8Array | undefined>;
   readonly nameOf: (address: string) => string;
   readonly onShowVote: (index: bigint) => void;
   readonly onRetry: (localId: string) => void;

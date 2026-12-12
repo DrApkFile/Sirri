@@ -129,3 +129,11 @@ Rejected: a password (another secret to lose, and typed passwords are weak); sto
 Consequence: a phishing page that gets the wallet to sign the same unlock text could open a stolen copy; the text says to sign it only on Sirri. Two signatures per backup or restore. CLAUDE.md's first invariant now names this exception.
 Where: `src/lib/club/backup.ts`, `backupWire.ts`, `backupClient.ts`, `src/lib/backup/`, `src/app/api/backup/route.ts`, `src/components/club/KeyBackup.tsx`; tests `tests/adversarial/backup.test.ts`.
 
+## D19: Chat attachments, sealed like messages (12 Dec)
+Context: the owner asked for attachments in club chat. The chat row holds 300 small messages, so files can't live there.
+Decision: pictures and PDFs up to 2 MB, sealed in the browser with the same chat key, each stored in its own server row; the chat message (sealed) points to it by a random id the server assigns. Type read from the bytes. Each club keeps 40 files / 40 MB.
+Why: same promise as the chat (D11): the server holds ciphertext only. Own rows keep the chat row small and reads fast.
+Rejected: a file store like Vercel Blob (a new service and package, and public URLs by default); larger files (Vercel's 4.5 MB request limit, and Neon rows); opening PDFs in a tab (a saved file avoids rendering untrusted content on Sirri's origin).
+Consequence: old attachments drop off once a club passes its cap; the message stays and says the file was removed.
+Where: `src/lib/club/chatFile.ts`, `src/lib/chat/fileStore.ts`, `src/app/api/chat/file/`, `src/components/chat/ChatAttachment.tsx`, `Composer.tsx`; tests `tests/adversarial/chat-file*.test.ts`.
+

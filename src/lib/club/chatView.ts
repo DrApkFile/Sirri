@@ -1,6 +1,7 @@
 // The chat room's layout, pure: messages, messages still being sent, club events and name
 // changes in time order, with day separators ("Today", "Yesterday", a date), consecutive
 // messages from one member grouped, and an unread divider before the first unseen message.
+import type { FileRef } from "./chatFile";
 import type { OpenedMessage, TokenCardData } from "./chat";
 import type { ClubEvent } from "./clubEvents";
 
@@ -9,6 +10,7 @@ export interface PendingMessage {
   readonly localId: string;
   readonly text: string;
   readonly card?: TokenCardData;
+  readonly file?: FileRef;
   readonly atSec: number;
   readonly state: "sending" | "failed";
 }
@@ -28,6 +30,8 @@ export type RoomItem =
       readonly text: string | undefined;
       /** A token card shared from Research. */
       readonly card: TokenCardData | undefined;
+      /** A picture or PDF sealed with the chat key. */
+      readonly file: FileRef | undefined;
       readonly state: "sent" | "sending" | "failed";
       readonly localId: string | undefined;
       /** First of a run from one member: shows the avatar and name. */
@@ -86,7 +90,7 @@ export function buildRoom(input: RoomInput): RoomItem[] {
       order: i,
       id: m.id,
       unreadable: m.kind === "unreadable",
-      item: { kind: "msg", key: `m${m.id}`, sender: m.sender, mine: m.sender === input.me, atSec: m.atSec, text: m.kind === "text" ? m.text : undefined, card: m.kind === "text" ? m.card : undefined, state: "sent", localId: undefined },
+      item: { kind: "msg", key: `m${m.id}`, sender: m.sender, mine: m.sender === input.me, atSec: m.atSec, text: m.kind === "text" ? m.text : undefined, card: m.kind === "text" ? m.card : undefined, file: m.kind === "text" ? m.file : undefined, state: "sent", localId: undefined },
     });
   });
   // Events merge into the message order by time (a message keeps its place; an event goes before the first later message).
@@ -102,7 +106,7 @@ export function buildRoom(input: RoomInput): RoomItem[] {
   }
   for (; e < events.length; e++) merged.push({ at: events[e]!.atSec, order: -1, id: undefined, item: { kind: "event", key: `e:${events[e]!.key}`, event: events[e]! } });
   for (const p of input.pending) {
-    merged.push({ at: p.atSec, order: Number.MAX_SAFE_INTEGER, id: undefined, unreadable: false, item: { kind: "msg", key: `p${p.localId}`, sender: input.me ?? "", mine: true, atSec: p.atSec, text: p.text, card: p.card, state: p.state, localId: p.localId } });
+    merged.push({ at: p.atSec, order: Number.MAX_SAFE_INTEGER, id: undefined, unreadable: false, item: { kind: "msg", key: `p${p.localId}`, sender: input.me ?? "", mine: true, atSec: p.atSec, text: p.text, card: p.card, file: p.file, state: p.state, localId: p.localId } });
   }
 
   const out: RoomItem[] = [];

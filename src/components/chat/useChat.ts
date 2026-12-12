@@ -4,7 +4,8 @@
 // and checks as before: everything is sealed in this browser with the club key.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { chatKey, openMessage, sealMessage, sealName, type MessageExtras, type OpenedMessage, type SealedMessage } from "@/lib/club/chat";
-import { forgetSession, openChatSession, readChat, savedSession, sendChat } from "@/lib/club/chatClient";
+import { forgetSession, openChatSession, readChat, readChatFile, savedSession, sendChat, uploadChatFile } from "@/lib/club/chatClient";
+import { checkFile, cleanFileName, openFile, sealFile, type FileRef } from "@/lib/club/chatFile";
 import type { PendingMessage } from "@/lib/club/chatView";
 import { REFUSAL_TEXT } from "@/components/refusalText";
 import { REFUSAL_CODES, type RefusalCode } from "@/core/errors";
@@ -116,13 +117,13 @@ export function useChat(multisig: string, seed: Uint8Array, me: string | undefin
 
   function send(text: string, extras: MessageExtras = {}) {
     const localId = crypto.randomUUID();
-    setPending((p) => [...p, { localId, text, ...(extras.card === undefined ? {} : { card: extras.card }), atSec: Math.floor(Date.now() / 1000), state: "sending" }]);
+    setPending((p) => [...p, { localId, text, ...(extras.card === undefined ? {} : { card: extras.card }), ...(extras.file === undefined ? {} : { file: extras.file }), atSec: Math.floor(Date.now() / 1000), state: "sending" }]);
     void sendText(localId, text, extras);
   }
 
   function retry(localId: string) {
     const p = pending.find((x) => x.localId === localId);
-    if (p !== undefined) void sendText(localId, p.text, p.card === undefined ? {} : { card: p.card });
+    if (p !== undefined) void sendText(localId, p.text, { ...(p.card === undefined ? {} : { card: p.card }), ...(p.file === undefined ? {} : { file: p.file }) });
   }
 
   const discard = (localId: string) => setPending((p) => p.filter((x) => x.localId !== localId));
@@ -139,5 +140,37 @@ export function useChat(multisig: string, seed: Uint8Array, me: string | undefin
     }
   }
 
-  return { token, messages, pending, notice, opening, open, send, retry, discard, setName };
+  /** Seals a picture or PDF here, uploads the ciphertext, then sends a message pointing to it. Undefined on success, else why not. */
+  async function sendFile(file: File, caption: string): Promise<string | undefined> {
+    if (token === undefined || me === undefined) return "Open the chat first.";
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const checked = checkFile(bytes);
+    if (!checked.ok) return checked.why === "too-big" ? "That file is over 2 MB." : checked.why === "empty" ? "That file is empty." : "Only pictures (PNG, JPEG, GIF, WebP) and PDFs can be sent.";
+    try {
+      const up = await uploadChatFile(token, await sealFile(await key(), multisig, me, bytes), seed);
+      if (!up.ok) {
+        if (up.status === 401 || up.code === "CHAT_NOT_MEMBER") lostSession();
+        return say(up.code, "Not sent. Check your connection and try again.", up.status);
+      }
+      const name = cleanFileName(file.name);
+      const ref: FileRef = { t: "file", id: up.value.id, name, kind: checked.kind, size: bytes.length };
+      send(caption.trim() === "" ? `Sent ${checked.kind === "application/pdf" ? "a PDF" : "a picture"}: ${name}` : caption.trim(), { file: ref });
+      return undefined;
+    } catch {
+      return "Not sent. Check your connection and try again.";
+    }
+  }
+
+  /** An attachment's bytes, opened here; undefined if it can't be read or doesn't open. */
+  const loadFile = useCallback(
+    async (ref: FileRef): Promise<Uint8Array | undefined> => {
+      if (token === undefined) return undefined;
+      const r = await readChatFile(token, ref.id, seed);
+      if (!r.ok) return undefined;
+      return openFile(await key(), multisig, r.value.sender, { iv: r.value.iv, ct: r.value.ct }, ref.kind);
+    },
+    [token, seed, key, multisig],
+  );
+
+  return { token, messages, pending, notice, opening, open, send, sendFile, loadFile, retry, discard, setName };
 }

@@ -82,3 +82,14 @@ export function lastSeen(multisig: string): number {
 export function markSeen(multisig: string, id: number): void {
   if (id > lastSeen(multisig)) localStorage.setItem(seenKey(multisig), String(id));
 }
+
+const FileReply = z.object({ sender: z.string(), atSec: z.number().int(), iv: z.string(), ct: z.string() });
+
+/** Uploads one sealed attachment (D19); its new id. */
+export function uploadChatFile(token: string, sealed: { iv: string; ct: string }, seed: Uint8Array): Promise<ChatCall<{ id: string }>> {
+  return call("/api/chat/file/upload", { token, ...sealed }, seed, z.object({ id: z.string() }));
+}
+
+export function readChatFile(token: string, id: string, seed: Uint8Array): Promise<ChatCall<z.infer<typeof FileReply>>> {
+  return call("/api/chat/file/read", { token, id }, seed, FileReply);
+}
