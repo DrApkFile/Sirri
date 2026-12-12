@@ -19,10 +19,11 @@ The demo video is a screen walkthrough of the live app with the presenter in a c
 | 0:40–0:53 | Club Home: club value, my share, holdings | Inside, members see what the club owns and each person's share, valued with CoinGecko prices. The money sits in a private balance through Helius Privacy Rings, so outsiders can't see what it holds or how much. |
 | 0:53–1:02 | Add money | I add money privately through Gloam, estimated at CoinGecko's SOL price. My share goes into an encrypted ledger only members can read. |
 | 1:02–1:22 | Buy sheet: pick a token, get a price, the pre-vote check | Now a buy. Sirri's trading partner quotes a price, and right beside it is CoinGecko's price and my own browser's read of it. Below is a pre-vote check from CoinGecko's on-chain data: liquidity, trades, holders, and how much the developer holds. A token that fails Sirri's bar can't be bought. |
-| 1:22–1:39 | Votes tab: my friend approves, then Complete the buy | My friend approves, and completing the buy sends one transaction. The club's private payment and the delivery land together, or nothing moves. On devnet the club gets a test copy, priced from the real token. |
-| 1:39–1:49 | Club chat | We talk it over in the club chat, which is end-to-end encrypted. Outsiders can see the club exists and who's in it, but not what it holds or how much. |
-| 1:49–2:03 | Research: switch the window, flip cards, Sirri's bar, then a token's trail | To find tokens, the Research tab scores what's trending on Solana right now: half CoinGecko's GT Score, half Sirri's own buy bar. I can share one to my club, or open its trail. |
-| 2:03–2:13 | Community: Discover, then the theme board | To find people, public communities show clubs by theme and activity, never holdings or returns, and open clubs take join requests. |
+| 1:22–1:36 | Votes tab: my friend approves, then Complete the buy | My friend approves, and completing the buy sends one transaction: the club's private payment and the delivery land together, or nothing moves. On devnet, it's a test copy priced from the real token. |
+| 1:36–1:46 | Club chat | We talk it over in the club chat, which is end-to-end encrypted. Outsiders can see the club exists and who's in it, but not what it holds or how much. |
+| 1:46–1:56 | Research: switch the window, flip cards, open Sirri's bar | To find tokens, the Research tab scores what's trending on Solana right now: half CoinGecko's GT Score, half Sirri's own buy bar. |
+| 1:56–2:05 | Trail a token: paste a token address, read its trail | Or paste any token's address to see its trail from CoinGecko's data: what happened, and whether a club could buy it. |
+| 2:05–2:13 | Community: Discover, then the theme board | To find people, public communities show clubs by theme and activity, never holdings, and open clubs take join requests. |
 | 2:13–2:20 | Back to the landing hero | Sirri: an investment club for friends, where only the members can see what you own. |
 
 ## Teleprompter text
@@ -41,13 +42,15 @@ I add money privately through Gloam, estimated at CoinGecko's SOL price. My shar
 
 Now a buy. Sirri's trading partner quotes a price, and right beside it is CoinGecko's price and my own browser's read of it. Below is a pre-vote check from CoinGecko's on-chain data: liquidity, trades, holders, and how much the developer holds. A token that fails Sirri's bar can't be bought.
 
-My friend approves, and completing the buy sends one transaction. The club's private payment and the delivery land together, or nothing moves. On devnet the club gets a test copy, priced from the real token.
+My friend approves, and completing the buy sends one transaction: the club's private payment and the delivery land together, or nothing moves. On devnet, it's a test copy priced from the real token.
 
 We talk it over in the club chat, which is end-to-end encrypted. Outsiders can see the club exists and who's in it, but not what it holds or how much.
 
-To find tokens, the Research tab scores what's trending on Solana right now: half CoinGecko's GT Score, half Sirri's own buy bar. I can share one to my club, or open its trail.
+To find tokens, the Research tab scores what's trending on Solana right now: half CoinGecko's GT Score, half Sirri's own buy bar.
 
-To find people, public communities show clubs by theme and activity, never holdings or returns, and open clubs take join requests.
+Or paste any token's address to see its trail from CoinGecko's data: what happened, and whether a club could buy it.
+
+To find people, public communities show clubs by theme and activity, never holdings, and open clubs take join requests.
 
 Sirri: an investment club for friends, where only the members can see what you own.
 
