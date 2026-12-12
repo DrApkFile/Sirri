@@ -62,6 +62,14 @@
 - The type comes from the file's first bytes, checked when it is sealed and again when it is opened; SVG and HTML are refused. Pictures show in an `<img>` from a blob address; a PDF is saved to the device, not opened in a tab.
 - Abuse: a member can fill the club's space; each club keeps 40 files and 40 MB of ciphertext, oldest emptied first, so older attachments can disappear ("removed to make room").
 
+## Joining an open club (task 24, D20)
+- The server stores, per club, each joiner's wallet, X25519 box public key, the SHA-256 of a private ticket, and the wallet's signature over those; later, the sealed box. It never holds the club key or the box private key, which stays in the joiner's browser.
+- A dishonest server can't swap in its own box key (the joiner's signature covers it, and members' browsers re-check it before proposing or sealing), and can't hand the joiner a key of its own making (the joiner's browser opens a box only if a current member on chain signed that exact box, and only once its own wallet is a member). Both are tested.
+- Members' browsers seal the key only to a wallet that is a member on chain, so a request alone never gets a key; the club's own Squads vote decides.
+- What a request reveals: that a wallet asked to join a listed club. The list is shown only to members' chat sessions; the ticket lets only the joining browser read or withdraw its request.
+- Side effect: running an add-member vote makes Squads close every vote still waiting for approvals; the UI says so before anyone proposes or runs it.
+- Abuse: anyone can sign requests from fresh wallets; each club keeps 50 waiting for 14 days, and members simply ignore ones they don't know.
+
 ## Not analysed
 - Rings circuit soundness and audit status (out of scope; Helius-audited per their docs).
 - Squads v4 program security (audited upstream).

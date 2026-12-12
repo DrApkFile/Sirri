@@ -73,6 +73,15 @@ export const REFUSAL_CODES = [
   "BACKUP_STALE",
   "BACKUP_UNSIGNED",
   "BACKUP_NOT_FOUND",
+  "JOIN_INVALID",
+  "JOIN_STALE",
+  "JOIN_UNSIGNED",
+  "JOIN_CLOSED",
+  "JOIN_ALREADY_MEMBER",
+  "JOIN_FULL",
+  "JOIN_NOT_FOUND",
+  "JOIN_NOT_MEMBER",
+  "JOIN_UNSUPPORTED",
 ] as const;
 
 export type RefusalCode = (typeof REFUSAL_CODES)[number];

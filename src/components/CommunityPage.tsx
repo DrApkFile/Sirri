@@ -11,7 +11,7 @@ import { CATEGORIES_PATH, DEFAULT_THEMES, trendingCategories, type Category } fr
 import { EXAMPLE_SUBHEADING } from "@/lib/demo/operator";
 import { ACTIVE_LINE, type ActiveRow, type ActivityItem, type ClubRow, type LiveCounts } from "@/lib/community/listing";
 import { TEST_MIRRORS } from "@/lib/dealer/inventory";
-import { CLUB_CATEGORIES } from "@/lib/community/categories";
+import { CLUB_CATEGORIES, filterClubs, type CategoryId, type JoinFilter } from "@/lib/community/categories";
 import { themeBoard } from "@/lib/coingecko/themeBoard";
 import { ClubCards } from "@/components/community/ClubCards";
 
@@ -53,6 +53,7 @@ export function CommunityPage() {
   const [listing, setListing] = useState<Loaded<Listing>>("loading");
   const [categories, setCategories] = useState<Loaded<{ json: unknown; trending: Category[] }>>("loading");
   const [readAt, setReadAt] = useState<number | undefined>(undefined);
+  const [filter, setFilter] = useState<{ category: CategoryId | "all"; join: JoinFilter }>({ category: "all", join: "all" });
 
   useEffect(() => {
     let cancelled = false;
@@ -163,8 +164,30 @@ export function CommunityPage() {
         {typeof listing === "object" && listing.clubs.length === 0 ? <p className="muted">{NO_CLUBS_LISTED}</p> : null}
         {typeof listing === "object" && listing.clubs.length > 0 ? (
           <>
-            <p className="muted">Follow a club to see its public activity in your Activity tab. Only this browser knows whom you follow.</p>
-            <ClubCards rows={listing.clubs} themeName={themeName} />
+            <p className="muted">Follow a club to see its public activity in your Activity tab. Only this browser knows whom you follow. Open clubs take join requests and vote on each one.</p>
+            <div className="club-filters">
+              <label>
+                Category
+                <select value={filter.category} onChange={(e) => setFilter({ ...filter, category: e.target.value as CategoryId | "all" })}>
+                  <option value="all">All categories</option>
+                  {CLUB_CATEGORIES.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                  <option value="other">Other</option>
+                </select>
+              </label>
+              <label>
+                Joining
+                <select value={filter.join} onChange={(e) => setFilter({ ...filter, join: e.target.value as JoinFilter })}>
+                  <option value="all">Open and invite only</option>
+                  <option value="open">Open to join</option>
+                  <option value="invite">Invite only</option>
+                </select>
+              </label>
+            </div>
+            {filterClubs(listing.clubs, filter).length === 0 ? <p className="muted">No listed club matches these filters.</p> : <ClubCards rows={filterClubs(listing.clubs, filter)} themeName={themeName} />}
           </>
         ) : null}
       </section>

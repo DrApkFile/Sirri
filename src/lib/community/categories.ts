@@ -17,3 +17,10 @@ export function categoryOf(theme: string): CategoryId {
   const id = theme === "xstocks" ? "xstocks-ecosystem" : theme;
   return CLUB_CATEGORIES.find((c) => c.id === id)?.id ?? "other";
 }
+
+export type JoinFilter = "all" | "open" | "invite";
+
+/** The /community filters: a category (or all) and Open to join / Invite only (or both). */
+export function filterClubs<T extends { theme: string; open: boolean }>(rows: readonly T[], f: { category: CategoryId | "all"; join: JoinFilter }): T[] {
+  return rows.filter((r) => (f.category === "all" || categoryOf(r.theme) === f.category) && (f.join === "all" || (f.join === "open") === r.open));
+}

@@ -7,6 +7,7 @@ import type { ClubSnapshot } from "@/lib/club/snapshot";
 import type { StoredClub } from "@/lib/club/store";
 import { Shares } from "@/components/Shares";
 import { CommunityListing } from "@/components/CommunityListing";
+import { JoinRequests } from "./JoinRequests";
 import { PrivacyPanel } from "@/components/PrivacyPanel";
 import { useToast } from "@/components/ui/Toast";
 
@@ -32,6 +33,7 @@ export function MembersTab({ club, seed, snap, ledger, nav, onChange }: { club: 
         </button>
       </section>
       <CommunityListing club={club} seed={seed} />
+      <JoinRequests club={club} seed={seed} />
       <PrivacyPanel vault={club.vault} multisig={club.multisig} />
     </>
   );

@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import type { ClubRow } from "@/lib/community/listing";
 import { loadFollows, saveFollows, toggleFollow, type Follow } from "@/lib/community/follows";
+import { JoinButton } from "./JoinButton";
 
 export function ClubCards({ rows, themeName }: { rows: readonly ClubRow[]; themeName: (id: string) => string }) {
   const [follows, setFollows] = useState<Follow[]>([]);
@@ -58,7 +59,10 @@ export function ClubCards({ rows, themeName }: { rows: readonly ClubRow[]; theme
                 <dd>{c.holdings}</dd>
               </div>
             </dl>
-            <p className="muted listed-card-when">{c.lastActive === "—" ? "Last active —" : c.lastActive}</p>
+            <p className="muted listed-card-when">
+              <span className="join-tag">{c.open ? "Open to join" : "Invite only"}</span> {c.lastActive === "—" ? "Last active —" : c.lastActive}
+            </p>
+            {c.open ? <JoinButton multisig={c.multisig} /> : null}
           </li>
         );
       })}

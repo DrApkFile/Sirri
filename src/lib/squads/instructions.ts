@@ -4,6 +4,7 @@
 import { Buffer } from "buffer";
 import * as multisig from "@sqds/multisig";
 import {
+  type AccountInfo,
   ComputeBudgetProgram,
   Connection,
   Keypair,
@@ -83,6 +84,55 @@ export async function buildVaultProposal(
       multisig.instructions.proposalCreate({ multisigPda, creator, transactionIndex }),
     ],
   };
+}
+
+/**
+ * A vote to add `newMember` to the club with full permissions (D20): a Squads config transaction,
+ * its proposal and the creator's own approval, in one transaction. Squads makes every vote still
+ * open stale when a config change runs, so the UI says so before anyone proposes.
+ */
+export async function buildAddMemberProposal(
+  connection: Connection,
+  multisigPda: PublicKey,
+  creator: PublicKey,
+  newMember: PublicKey,
+): Promise<{ transactionIndex: bigint; instructions: TransactionInstruction[] }> {
+  const ms = await multisig.accounts.Multisig.fromAccountAddress(connection, multisigPda);
+  if (ms.members.some((m) => m.key.equals(newMember))) throw new RangeError("that wallet is already a member");
+  const transactionIndex = BigInt(ms.transactionIndex.toString()) + 1n;
+  return {
+    transactionIndex,
+    instructions: [
+      multisig.instructions.configTransactionCreate({
+        multisigPda,
+        transactionIndex,
+        creator,
+        actions: [{ __kind: "AddMember", newMember: { key: newMember, permissions: multisig.types.Permissions.all() } }],
+      }),
+      multisig.instructions.proposalCreate({ multisigPda, creator, transactionIndex }),
+      multisig.instructions.proposalApprove({ multisigPda, transactionIndex, member: creator }),
+    ],
+  };
+}
+
+/** Runs an approved add-member vote. Anyone in the club can send it once it has enough approvals. */
+export function buildConfigExecute(multisigPda: PublicKey, transactionIndex: bigint, member: PublicKey): TransactionInstruction {
+  return multisig.instructions.configTransactionExecute({ multisigPda, transactionIndex, member, rentPayer: member });
+}
+
+/** The wallets an add-member vote would add, or undefined when the vote is not a config change. */
+export function addedMembers(info: AccountInfo<Buffer>): string[] | undefined {
+  try {
+    const [ctx] = multisig.accounts.ConfigTransaction.fromAccountInfo(info);
+    const added: string[] = [];
+    for (const a of ctx.actions) {
+      if (a.__kind !== "AddMember") return undefined; // some other settings change: not ours to describe
+      added.push(a.newMember.key.toBase58());
+    }
+    return added.length === 0 ? undefined : added;
+  } catch {
+    return undefined; // a vault transaction (a buy or cash-out), or unreadable
+  }
 }
 
 export function buildApprove(multisigPda: PublicKey, transactionIndex: bigint, member: PublicKey): TransactionInstruction {

@@ -564,6 +564,14 @@ td.num.down { color: var(--bad); }
 .badge-row { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .activity-badge { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 9999px; background: rgba(91, 75, 219, 0.1); color: #4a3cc0; }
 .join-tag { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 9999px; background: rgba(0, 0, 0, 0.06); }
+.join-line { margin: 10px 0 0; }
+.join-line p { margin: 0 0 8px; }
+.club-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; }
+.club-filters label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); min-width: 0; flex: 1 1 140px; }
+.check-row { display: flex; gap: 8px; align-items: flex-start; margin: 12px 0 4px; }
+.check-row input { width: auto; margin-top: 3px; }
+.join-requests { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.join-requests li { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 420px) { .listed-card-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* ---- Chat attachments ---- */

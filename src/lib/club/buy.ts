@@ -13,7 +13,7 @@ import { checkSettlementTransaction } from "@/lib/dealer/settleCheck";
 import { allMirrors } from "@/lib/dealer/inventory";
 import { deliveredToVault } from "@/lib/club/delivery";
 import { buildVaultTransfer, SOL_MINT, type VaultView } from "@/lib/rings/vault";
-import { buildApprove, buildVaultProposal, instructionsOf, proposalStatus, type ProposalStatus } from "@/lib/squads/instructions";
+import { addedMembers, buildApprove, buildVaultProposal, instructionsOf, proposalStatus, type ProposalStatus } from "@/lib/squads/instructions";
 import { SETUP_INDEX } from "@/lib/club/setup";
 
 const Digits = z.string().regex(/^(0|[1-9]\d*)$/);
@@ -124,6 +124,8 @@ export interface OpenProposal {
   readonly threshold: number;
   /** Members who can vote. */
   readonly voters: number;
+  /** Set when this vote adds members (a settings change, D20), not a buy or cash-out. */
+  readonly addsMembers?: readonly string[];
 }
 
 /** Proposals after setup that are still open for votes or approved and waiting, newest first. */
@@ -131,13 +133,21 @@ export async function openProposals(connection: Connection, multisigPda: PublicK
   const ms = await multisig.accounts.Multisig.fromAccountAddress(connection, multisigPda);
   const last = BigInt(ms.transactionIndex.toString());
   const voters = ms.members.filter((m) => (m.permissions.mask & VOTE_PERMISSION) !== 0).length;
+  // When a settings change runs, Squads makes every vote at or below this index stale: an open vote
+  // there can no longer be approved, and a settings vote can no longer run. An approved buy still can.
+  const stale = BigInt(ms.staleTransactionIndex.toString());
   const out: OpenProposal[] = [];
   for (let i = last; i > SETUP_INDEX && i > last - newest; i--) {
     const status = await proposalStatus(connection, multisigPda, i);
     if (status !== "active" && status !== "approved") continue;
     const [pda] = multisig.getProposalPda({ multisigPda, transactionIndex: i });
     const proposal = await multisig.accounts.Proposal.fromAccountAddress(connection, pda);
+    const [txPda] = multisig.getTransactionPda({ multisigPda, index: i });
+    const txInfo = await connection.getAccountInfo(txPda, "confirmed");
+    const addsMembers = txInfo === null ? undefined : addedMembers(txInfo);
+    if (i <= stale && (status === "active" || addsMembers !== undefined)) continue;
     out.push({
+      ...(addsMembers === undefined ? {} : { addsMembers }),
       index: i,
       status,
       approvedBy: proposal.approved.map((k) => k.toBase58()),

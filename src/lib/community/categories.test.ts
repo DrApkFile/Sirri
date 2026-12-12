@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { categoryOf } from "./categories";
+import { categoryOf, filterClubs } from "./categories";
 import { themeBoard } from "@/lib/coingecko/themeBoard";
 
 const reply = [
@@ -23,5 +23,19 @@ describe("club categories and the theme board", () => {
   });
   it("an unreadable reply leaves every figure empty, never made up", () => {
     expect(themeBoard({ nope: 1 }, []).every((r) => r.change24hPct === null && r.marketCapUsd === null)).toBe(true);
+  });
+
+  it("filters clubs by category and by open or invite only", () => {
+    const rows = [
+      { name: "a", theme: "xstocks", open: true },
+      { name: "b", theme: "artificial-intelligence", open: false },
+      { name: "c", theme: "meme-token", open: true },
+    ];
+    expect(filterClubs(rows, { category: "all", join: "all" }).map((r) => r.name)).toEqual(["a", "b", "c"]);
+    expect(filterClubs(rows, { category: "xstocks-ecosystem", join: "all" }).map((r) => r.name)).toEqual(["a"]);
+    expect(filterClubs(rows, { category: "other", join: "all" }).map((r) => r.name)).toEqual(["c"]);
+    expect(filterClubs(rows, { category: "all", join: "open" }).map((r) => r.name)).toEqual(["a", "c"]);
+    expect(filterClubs(rows, { category: "all", join: "invite" }).map((r) => r.name)).toEqual(["b"]);
+    expect(filterClubs(rows, { category: "artificial-intelligence", join: "open" })).toEqual([]);
   });
 });

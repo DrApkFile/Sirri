@@ -17,13 +17,14 @@ export function CommunityListing({ club, seed }: { club: StoredClub; seed: Uint8
   const { publicKey, signMessage } = useWallet();
   const [state, setState] = useState<{ busy: boolean; message?: string }>({ busy: false });
   const [about, setAbout] = useState("");
+  const [open, setOpen] = useState(false);
   const toast = useToast();
 
   async function send(action: ListingAction) {
     if (publicKey === null || signMessage === undefined) return setState({ busy: false, message: "Connect your member wallet first." });
     setState({ busy: true, message: "Sign the message in your wallet…" });
     try {
-      const res = await sendListing(club, publicKey.toBase58(), signMessage, action, seed, { about });
+      const res = await sendListing(club, publicKey.toBase58(), signMessage, action, seed, { about, open });
       if (res.ok) {
         toast(action === "list" ? "Listed on /community" : "Taken off /community");
         return setState({ busy: false, message: action === "list" ? "Listed. Anyone can now see its name, theme and public facts; never what it owns." : "Taken off the community page." });
@@ -50,6 +51,10 @@ export function CommunityListing({ club, seed }: { club: StoredClub; seed: Uint8
       <p className="muted">
         {about.length}/{ABOUT_MAX}. Listing again replaces it. Leave out names and amounts.
       </p>
+      <label className="check-row" htmlFor={`open-${club.multisig}`}>
+        <input id={`open-${club.multisig}`} type="checkbox" checked={open} onChange={(e) => setOpen(e.target.checked)} /> Open to join: anyone can ask, and the club votes on each request
+      </label>
+      <p className="muted">Without this the club shows as invite only. A member sends the club key to each wallet the club votes in, sealed so only that wallet&apos;s browser can open it.</p>
       <p>
         <button className="btn" type="button" disabled={state.busy} onClick={() => void send("list")}>
           List this club

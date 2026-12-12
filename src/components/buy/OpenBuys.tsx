@@ -9,7 +9,7 @@ import { fetchAttached, openProposals, requestCheckedSettlement, type AttachedBu
 import type { ClubSnapshot } from "@/lib/club/snapshot";
 import type { StoredClub } from "@/lib/club/store";
 import { browserConnection, sendSigned, signAndSend, signPresigned, type SendOutcome } from "@/lib/solana/browser";
-import { buildApprove, buildCancel, buildReject } from "@/lib/squads/instructions";
+import { buildApprove, buildCancel, buildConfigExecute, buildReject } from "@/lib/squads/instructions";
 import { cancelOption } from "@/lib/club/cancel";
 import { SETTLE_WINDOW_SEC } from "@/lib/dealer/guard";
 import { Refused } from "@/components/Refused";
@@ -74,6 +74,7 @@ export function OpenBuys({
       const proposals = await openProposals(connection, new PublicKey(club.multisig));
       const rows = await Promise.all(
         proposals.map(async (proposal): Promise<Row> => {
+          if (proposal.addsMembers !== undefined) return { proposal, attached: undefined, cashOut: undefined };
           const entry = entries?.find((e): e is RedemptionEntry => isRedemption(e) && e.transactionIndex === proposal.index);
           if (entry !== undefined) {
             const check = await checkCashOutVote(connection, snap.client, snap.view, club.multisig, entry);
@@ -167,6 +168,30 @@ export function OpenBuys({
     }
   }
 
+  /** Runs an approved add-member vote (D20). After it lands, a member sends the key from the Members tab. */
+  async function addMember(index: bigint) {
+    if (publicKey === null || signTransaction === undefined) return setAction({ index, text: "Connect a member wallet first.", busy: false });
+    try {
+      setAction({ index, text: "Confirm adding the member in your wallet…", busy: true });
+      const connection = browserConnection(window.location.origin);
+      const sent = await signAndSend(connection, publicKey, [buildConfigExecute(new PublicKey(club.multisig), index, publicKey)], signTransaction);
+      const text =
+        sent.kind === "landed"
+          ? "Added. Now send them the club key from the Members tab, under Join requests."
+          : sent.kind === "failed"
+            ? `It didn't go through: ${sent.error}. Nothing changed.`
+            : "We couldn't confirm it. Check Solscan.";
+      setAction({ index, text, busy: false });
+      toast(sent.kind === "landed" ? "Member added" : text, sent.kind === "landed" ? "ok" : "error");
+      await load();
+      if (sent.kind === "landed") onChange();
+    } catch (e) {
+      const text = rejectedText(e, "You cancelled in your wallet. Nothing was sent.");
+      toast(text, "error");
+      setAction({ index, text, busy: false });
+    }
+  }
+
   async function complete(row: Row) {
     const { index } = row.proposal;
     if (publicKey === null || signTransaction === undefined || row.attached === undefined) return setAction({ index, text: "Connect a member wallet first.", busy: false });
@@ -218,6 +243,43 @@ export function OpenBuys({
         const mine = me !== undefined && proposal.approvedBy.includes(me);
         const busy = action?.busy === true;
         const cashOut = row.cashOut;
+        const adds = proposal.addsMembers;
+        if (adds !== undefined) {
+          return (
+            <div key={proposal.index.toString()} id={`vote-${proposal.index.toString()}`} className="card">
+              <h3>
+                Add a member #{proposal.index.toString()}
+                <ProposedBy creator={creatorOf(proposal.index)} nameOf={nameOf} />
+              </h3>
+              <p>
+                Adds {adds.map((w) => nameOf(w)).join(" and ")} to the club with a full vote. They asked to join from the Community page.
+              </p>
+              <p className="muted">When this runs, any other vote still waiting for approvals closes and has to be proposed again. Approved buys can still be completed.</p>
+              <p>
+                <Approvals proposal={proposal} nameOf={nameOf} />{" "}
+                {proposal.status === "active" && !mine ? (
+                  <button className="btn" type="button" disabled={busy} onClick={() => void approve(proposal.index)}>
+                    Approve adding them
+                  </button>
+                ) : null}
+                {proposal.status === "active" && mine ? <span className="muted">You approved. Waiting for the others.</span> : null}
+                {proposal.status === "approved" ? (
+                  <button className="btn" type="button" disabled={busy} onClick={() => void addMember(proposal.index)}>
+                    Add them now
+                  </button>
+                ) : null}
+              </p>
+              {proposal.status === "active" && !proposal.rejectedBy.includes(me ?? "") ? (
+                <p>
+                  <button className="btn secondary" type="button" disabled={busy} onClick={() => void cancel(proposal.index, "reject")}>
+                    Vote no
+                  </button>
+                </p>
+              ) : null}
+              {action !== null && action.index === proposal.index && action.text !== "" ? <p className="muted">{action.text}</p> : null}
+            </div>
+          );
+        }
         if (cashOut !== undefined) {
           return (
             <CashOutVote
