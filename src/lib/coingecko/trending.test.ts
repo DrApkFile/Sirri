@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NOT_A_CARD, parseTrending, trendingPath } from "./trending";
+import { isTrendingWindow, NOT_A_CARD, parseTrending, trendingPath } from "./trending";
 
 const SOL = "So11111111111111111111111111111111111111112";
 const WIF = "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm";
@@ -33,7 +33,11 @@ const reply = {
 
 describe("trending pools", () => {
   it("asks for both tokens over 24 hours", () => {
-    expect(trendingPath(3)).toBe("/onchain/networks/solana/trending_pools?include=base_token,quote_token&duration=24h&page=3");
+    expect(trendingPath(3)).toBe("/onchain/networks/solana/trending_pools?include=base_token,quote_token&duration=1h&page=3");
+    expect(trendingPath(2, "24h")).toBe("/onchain/networks/solana/trending_pools?include=base_token,quote_token&duration=24h&page=2");
+    expect(["5m", "1h", "6h", "24h"].every(isTrendingWindow)).toBe(true);
+    expect(isTrendingWindow("12h")).toBe(false);
+    expect(isTrendingWindow("1h&page=99")).toBe(false);
   });
   it("gives one card per token, in CoinGecko's order, never SOL or a stablecoin", () => {
     const cards = parseTrending(reply)!;

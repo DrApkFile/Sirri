@@ -491,6 +491,12 @@ header.top .token-search.compact button { padding: 8px 16px; font-size: 14px; ba
 .research-main { padding-bottom: 0; }
 .research-head h1 { margin: 8px 0 2px; }
 .research-head p { margin: 0 0 12px; }
+.research-windows { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 12px; }
+.research-windows .muted { font-size: 13px; margin-right: 2px; }
+.window-chip { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; font-size: 14px; cursor: pointer; }
+.window-chip.on { background: var(--text); color: var(--bg, #fff); border-color: var(--text); }
+.window-chip:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.tc-label { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--muted, inherit); }
 .research-feed { height: calc(100dvh - var(--header-h) - 150px); min-height: 460px; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; border-radius: var(--radius); scrollbar-width: none; }
 .research-feed::-webkit-scrollbar { display: none; }
 .research-wrap { position: relative; }
@@ -542,6 +548,8 @@ header.top .token-search.compact button { padding: 8px 16px; font-size: 14px; ba
 /* A token card shared into a club's chat */
 .chat-card { display: flex; flex-direction: column; gap: 6px; padding: 12px; border-radius: 14px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); min-width: 220px; max-width: 320px; color: var(--text); }
 .room-msg.mine .chat-card { background: #fff; }
+.chat-card-open { display: flex; flex-direction: column; gap: 6px; color: inherit; text-decoration: none; }
+.chat-card-open:hover strong { text-decoration: underline; }
 .chat-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .chat-card-top strong { font-size: 17px; }
 .chat-card-price { font-family: var(--font-mono); display: flex; gap: 10px; flex-wrap: wrap; }

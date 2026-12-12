@@ -8,7 +8,13 @@
 import { z } from "zod";
 
 export const TRENDING_PAGES = 10;
-export const trendingPath = (page: number) => `/onchain/networks/solana/trending_pools?include=base_token,quote_token&duration=24h&page=${page}`;
+/** The windows CoinGecko ranks trending pools over; the member picks one at the top of Research. */
+export const TRENDING_WINDOWS = ["5m", "1h", "6h", "24h"] as const;
+export type TrendingWindow = (typeof TRENDING_WINDOWS)[number];
+export const DEFAULT_WINDOW: TrendingWindow = "1h";
+export const isTrendingWindow = (w: unknown): w is TrendingWindow => typeof w === "string" && (TRENDING_WINDOWS as readonly string[]).includes(w);
+export const trendingPath = (page: number, window: TrendingWindow = DEFAULT_WINDOW) =>
+  `/onchain/networks/solana/trending_pools?include=base_token,quote_token&duration=${window}&page=${page}`;
 
 /** Wrapped SOL, USDC, USDT: the money side of a pool, not something to research. */
 export const NOT_A_CARD: ReadonlySet<string> = new Set([

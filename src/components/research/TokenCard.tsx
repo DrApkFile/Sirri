@@ -19,8 +19,11 @@ export function TokenCard({
   onNear,
   onShare,
   onPropose,
+  label,
 }: {
   card: ResearchCard;
+  /** A tag over the card, such as "Shared in chat · No longer trending". */
+  label?: string;
   index: number;
   total: number;
   onNear: (index: number) => void;
@@ -66,6 +69,7 @@ export function TokenCard({
 
   return (
     <article className="research-slide token-card" ref={ref} aria-label={`${card.name} (${card.symbol}), ${index + 1} of ${total}`}>
+      {label === undefined ? null : <p className="tc-label">{label}</p>}
       <div className="tc-top">
         {card.imageUrl === null ? <span className="tc-logo tc-logo-empty" aria-hidden="true">{card.symbol.slice(0, 1)}</span> : <img className="tc-logo" src={card.imageUrl} alt="" width={48} height={48} />}
         <div className="tc-name">

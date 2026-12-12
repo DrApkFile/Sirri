@@ -111,7 +111,8 @@ Decision: the feed starts from CoinGecko's Trending Pools by Network for Solana 
 Why: CoinGecko's own quality signal carries half the weight, and Sirri's bar is what decides whether a club can actually buy it, so the score and the "Propose to club" button agree. Half and half is a judgement, not a CoinGecko figure.
 Rejected: filtering the feed with the megafilter's `good_gt_score` (the owner asked to start from trending; low scores stay visible, marked "Red flags"); a score from price moves (it would reward pumps).
 Consequence: "Propose to club" is enabled only when the bar passes, and opens the club's Buy sheet for the token, so the normal quote and vote follow (the dealer makes the devnet test copy on the first buy, D13). "Share to club" sends the card's figures, sealed with the chat key, into the club's chat; the card says when the figures were read.
-Where: `src/core/researchScore.ts`, `src/lib/coingecko/trending.ts`, `src/lib/research/`, `src/app/api/research/feed/route.ts`, `src/components/research/`, `src/components/chat/ChatTokenCard.tsx`.
+Update (12 Dec): the owner asked for the window to be the member's choice, saved and remembered in another browser. The feed now takes 5m, 1h, 6h or 24h (default 1h; 24h barely changes through a day), kept as a synced preference, and a card shared in chat opens that token on Research even when it no longer trends, labelled so.
+Where: `src/core/researchScore.ts`, `src/lib/coingecko/trending.ts`, `src/lib/research/`, `src/app/api/research/feed/route.ts`, `src/app/api/research/token/route.ts`, `src/components/research/`, `src/components/chat/ChatTokenCard.tsx`.
 
 ## D17: Profiles, badges and follows stay public-only (12 Dec)
 Context: the owner approved club profiles, activity badges and following a club.

@@ -5,6 +5,7 @@
 import { TokenCardData as CardSchema, type TokenCardData } from "@/lib/club/chat";
 import { apiFetch } from "@/lib/club/apiFetch";
 import { ohlcvPath, parseOhlcvCloses, type ChartPoint } from "@/lib/coingecko/charts";
+import { DEFAULT_WINDOW, isTrendingWindow, type TrendingWindow } from "@/lib/coingecko/trending";
 import type { FeedPage, ResearchCard } from "./feedServer";
 import { weekMove } from "./week";
 
@@ -13,9 +14,9 @@ export { weekMove };
 
 export type FeedRead = { ok: true; page: FeedPage } | { ok: false; status: number; detail: string };
 
-export async function readFeed(page: number): Promise<FeedRead> {
+export async function readFeed(page: number, window: TrendingWindow = DEFAULT_WINDOW): Promise<FeedRead> {
   try {
-    const res = await apiFetch(`/api/research/feed?page=${page}`, { method: "GET" }, []);
+    const res = await apiFetch(`/api/research/feed?page=${page}&window=${window}`, { method: "GET" }, []);
     const body = (await res.json()) as unknown;
     if (!res.ok) {
       const detail = (body as { detail?: unknown }).detail;
@@ -26,6 +27,28 @@ export async function readFeed(page: number): Promise<FeedRead> {
     return { ok: false, status: 0, detail: e instanceof Error ? e.message : String(e) };
   }
 }
+
+export const MINT = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
+export type TokenRead = { ok: true; card: ResearchCard; trending: boolean | null; readAtSec: number } | { ok: false; status: number; detail: string };
+
+/** One token's card, for a card shared in a club's chat (/app/research?token=<mint>). */
+export async function readToken(mint: string, window: TrendingWindow = DEFAULT_WINDOW): Promise<TokenRead> {
+  if (!MINT.test(mint)) return { ok: false, status: 400, detail: "not a Solana mint address" };
+  try {
+    const res = await apiFetch(`/api/research/token?mint=${mint}&window=${window}`, { method: "GET" }, []);
+    const body = (await res.json()) as { card?: ResearchCard; trending?: unknown; readAtSec?: number; detail?: unknown };
+    if (!res.ok || body.card === undefined || typeof body.readAtSec !== "number") {
+      return { ok: false, status: res.status, detail: typeof body.detail === "string" ? body.detail : `HTTP ${res.status}` };
+    }
+    return { ok: true, card: body.card, trending: typeof body.trending === "boolean" ? body.trending : null, readAtSec: body.readAtSec };
+  } catch (e) {
+    return { ok: false, status: 0, detail: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+/** The Research address that opens on one token's card. */
+export const researchLink = (mint: string) => `/app/research?token=${mint}`;
 
 /** 30 days of daily closes for the card's chart; undefined if CoinGecko has none. */
 export async function readCloses(mint: string): Promise<ChartPoint[] | undefined> {
@@ -81,5 +104,25 @@ export function clearShare(mint: string): void {
     sessionStorage.setItem(shareKey(mint), "null");
   } catch {
     // storage blocked: nothing was kept
+  }
+}
+
+/** The member's trending window. A plain preference under sirri., so it syncs with the wallet (D21) like the currency. */
+export const WINDOW_KEY = "sirri.research.window.v1";
+
+export function loadWindow(): TrendingWindow {
+  try {
+    const v = localStorage.getItem(WINDOW_KEY);
+    return isTrendingWindow(v) ? v : DEFAULT_WINDOW;
+  } catch {
+    return DEFAULT_WINDOW; // storage blocked: the default
+  }
+}
+
+export function saveWindow(w: TrendingWindow): void {
+  try {
+    localStorage.setItem(WINDOW_KEY, w);
+  } catch {
+    // storage blocked: the pick lasts this visit only
   }
 }
