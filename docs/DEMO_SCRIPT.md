@@ -14,7 +14,7 @@ One idea: a private investment club for friends, with CoinGecko as the public re
 > "This is my Solana wallet as a stranger sees it, straight from CoinGecko's wallet data: every token I hold, every trade, my profit and loss. Now imagine investing with friends. One shared wallet puts the whole group on show."
 
 **0:25–0:40 · The pitch** (screen: landing page)
-> "Sirri is an investment club for friends where only the members can see what you own. Private trades that settle together or not at all."
+> "Sirri is a social investing app where friends form private clubs and trade together on Solana, using CoinGecko data as the referee. You find tokens in Research and find people in public communities."
 
 **0:40–1:00 · The club** (screen: club Home, A)
 > "Here's our club. It's a Squads multisig: every spend is a vote. Its vault holds a private balance through Helius Privacy Rings, so only members, with the key from the invite link, can see this value and our shares. Every price here is CoinGecko's, with the time it was read."

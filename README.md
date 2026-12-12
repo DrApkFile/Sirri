@@ -1,5 +1,7 @@
 # Sirri
 
+Sirri is a social investing app where friends form private clubs and trade together on Solana, using CoinGecko data as the referee. You find tokens in Research and find people in public communities.
+
 **An investment club for friends where only the members can see what you own.**
 
 Private trades that settle together or not at all. Privacy hides your trades from the world, so Sirri uses CoinGecko as the trusted public referee that keeps them fair.

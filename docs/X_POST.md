@@ -3,11 +3,9 @@
 Post from your own account after the video is uploaded. The event asks for a post tagging @coingecko_api and @superteam. Attach the demo video (3 min or less) to the first post. Each post below is under 280 characters.
 
 ## Post 1 (with the video)
-Sirri: an investment club for friends where only the members can see what you own.
+Sirri is a social investing app where friends form private clubs and trade together on Solana, using CoinGecko data as the referee. You find tokens in Research and find people in public communities.
 
-Private trades that settle together or not at all, with @coingecko_api as the public referee that keeps them fair.
-
-Built on Solana for Long Tail by @superteam
+Built for Long Tail by @coingecko_api × @superteam
 https://sirri-ivory.vercel.app
 
 ## Post 2 (reply)
