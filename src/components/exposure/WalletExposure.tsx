@@ -17,7 +17,8 @@ const isCode = (c: unknown): c is RefusalCode => typeof c === "string" && (REFUS
 
 type State = { kind: "idle" } | { kind: "busy"; step: string } | { kind: "shown"; wallet: string; exposure: Exposure } | { kind: "failed"; message: string };
 
-export function WalletExposure() {
+/** `embedded`: shown as a tab of /community, under that page's own heading. */
+export function WalletExposure({ embedded = false }: { embedded?: boolean } = {}) {
   const { publicKey, signMessage } = useWallet();
   const [state, setState] = useState<State>({ kind: "idle" });
   const wallet = publicKey?.toBase58();
@@ -42,7 +43,7 @@ export function WalletExposure() {
   return (
     <>
       <section className="card">
-        <h1>What strangers can see about your wallet</h1>
+        {embedded ? <h2>What strangers can see about your wallet</h2> : <h1>What strangers can see about your wallet</h1>}
         <p className="lede">
           A Solana wallet is public. Anyone with its address can see what it holds, what it traded and whether it made money. Here is what CoinGecko&apos;s public data shows about yours.
         </p>

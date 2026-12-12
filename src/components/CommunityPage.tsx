@@ -1,9 +1,10 @@
 "use client";
-// /community: what the public can see. First, what a normal token exposes (its biggest
-// holders and what they hold, from CoinGecko); then the clubs that chose to be listed, where
-// holdings are always "Private". Missing data shows "—".
-import Link from "next/link";
-import { useEffect, useState } from "react";
+// /community: what the public can see, in four tabs (the tab is in the URL, ?tab=…).
+// Discover: the clubs that chose to be listed (filters, most active, examples), where holdings are
+// always "Private". Themes: the theme board from CoinGecko. Following: the clubs this browser
+// follows and their latest public activity. Exposure: what a normal token and your own wallet show
+// everyone. Missing data shows "—".
+import { useCallback, useEffect, useState } from "react";
 import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { apiFetch } from "@/lib/club/apiFetch";
 import { holdersPath, parseHolders, type Holder } from "@/lib/coingecko/market";
@@ -14,6 +15,12 @@ import { TEST_MIRRORS } from "@/lib/dealer/inventory";
 import { CLUB_CATEGORIES, filterClubs, type CategoryId, type JoinFilter } from "@/lib/community/categories";
 import { themeBoard } from "@/lib/coingecko/themeBoard";
 import { ClubCards } from "@/components/community/ClubCards";
+import { WalletExposure } from "@/components/exposure/WalletExposure";
+import { loadFollows, type Follow } from "@/lib/community/follows";
+import { COMMUNITY_TABS, communityTabQuery, parseCommunityTab, type CommunityTab } from "@/lib/community/tabs";
+import { SYNCED_EVENT } from "@/lib/sync/client";
+
+const TAB_LABEL: Record<CommunityTab, string> = { discover: "Discover", themes: "Themes", following: "Following", exposure: "Exposure" };
 
 interface Listing {
   readonly clubs: ClubRow[];
@@ -54,6 +61,31 @@ export function CommunityPage() {
   const [categories, setCategories] = useState<Loaded<{ json: unknown; trending: Category[] }>>("loading");
   const [readAt, setReadAt] = useState<number | undefined>(undefined);
   const [filter, setFilter] = useState<{ category: CategoryId | "all"; join: JoinFilter }>({ category: "all", join: "all" });
+  const [tab, setTab] = useState<CommunityTab>("discover");
+  const [follows, setFollows] = useState<Follow[]>([]);
+
+  useEffect(() => {
+    const read = () => setTab(parseCommunityTab(new URLSearchParams(window.location.search).get("tab")));
+    read();
+    window.addEventListener("popstate", read);
+    const onSynced = () => setFollows(loadFollows());
+    window.addEventListener(SYNCED_EVENT, onSynced);
+    return () => {
+      window.removeEventListener("popstate", read);
+      window.removeEventListener(SYNCED_EVENT, onSynced);
+    };
+  }, []);
+
+  // Following is read again each time its tab opens, so a Follow tapped on Discover shows up.
+  useEffect(() => {
+    if (tab === "following") setFollows(loadFollows());
+  }, [tab]);
+
+  const go = useCallback((next: CommunityTab) => {
+    const qs = communityTabQuery(window.location.search, next);
+    window.history.pushState(null, "", qs === "" ? window.location.pathname : `${window.location.pathname}?${qs}`);
+    setTab(next);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -80,45 +112,22 @@ export function CommunityPage() {
     <>
       <div className="page-head">
         <h1>Community</h1>
-        <Link className="btn secondary" href="/exposure">
-          Your wallet&apos;s exposure
-        </Link>
       </div>
       <p className="lede">On a normal blockchain anyone can see who holds what. Sirri clubs show that they exist, never what they own.</p>
-      <LiveCountsStrip counts={typeof listing === "object" ? listing.counts : undefined} />
+      <div className="seg-wrap">
+        <div className="seg" role="tablist" aria-label="Community">
+          {COMMUNITY_TABS.map((t) => (
+            <button key={t} type="button" role="tab" id={`ctab-${t}`} aria-controls={`cpanel-${t}`} aria-selected={tab === t} className={tab === t ? "seg-btn active" : "seg-btn"} onClick={() => go(t)}>
+              {TAB_LABEL[t]}
+            </button>
+          ))}
+        </div>
+      </div>
 
-      {EXAMPLE === undefined ? null : (
-        <section className="card">
-          <h2>What a normal token shows everyone</h2>
-          <p className="muted">The biggest holders of {EXAMPLE.symbol.replace(/^t/, "")} on Solana right now. Anyone can look these up.</p>
-          <p className="muted">
-            Curious what anyone can see about your own wallet? <Link href="/exposure">Check it with your wallet</Link>.
-          </p>
-          {holders === "loading" ? <p className="muted">Asking CoinGecko…</p> : null}
-          {holders === "failed" ? <p className="muted">Holders: —</p> : null}
-          {Array.isArray(holders) ? (
-            <table>
-              <thead>
-                <tr>
-                  <th>Wallet</th>
-                  <th className="num">Share</th>
-                  <th className="num">Worth</th>
-                </tr>
-              </thead>
-              <tbody>
-                {holders.map((h) => (
-                  <tr key={h.rank}>
-                    <td className="mono">{short(h.address)}</td>
-                    <td className="num">{Number(h.percentage).toFixed(2)}%</td>
-                    <td className="num">{money(h.valueUsd)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : null}
-          <CoinGeckoAttribution {...(readAt === undefined ? {} : { pricedAtSec: readAt })} />
-        </section>
-      )}
+      <div role="tabpanel" id={`cpanel-${tab}`} aria-labelledby={`ctab-${tab}`}>
+      {tab !== "discover" ? null : (
+        <>
+      <LiveCountsStrip counts={typeof listing === "object" ? listing.counts : undefined} />
 
       <section className="card">
         <h2>Most active clubs</h2>
@@ -219,6 +228,12 @@ export function CommunityPage() {
         </section>
       ) : null}
 
+        </>
+      )}
+
+      {tab !== "following" ? null : <FollowingTab follows={follows} listing={listing} themeName={themeName} />}
+
+      {tab !== "themes" ? null : (
       <section className="card">
         <h2>Theme board</h2>
         <p className="muted">How each club category moved on CoinGecko in the last 24 hours, and how many listed clubs chose it.</p>
@@ -258,6 +273,90 @@ export function CommunityPage() {
           </table>
         ) : null}
         <CoinGeckoAttribution />
+      </section>
+      )}
+
+      {tab !== "exposure" ? null : (
+        <>
+          <WalletExposure embedded />
+          {EXAMPLE === undefined ? null : (
+        <section className="card">
+          <h2>What a normal token shows everyone</h2>
+          <p className="muted">The biggest holders of {EXAMPLE.symbol.replace(/^t/, "")} on Solana right now. Anyone can look these up.</p>
+          {holders === "loading" ? <p className="muted">Asking CoinGecko…</p> : null}
+          {holders === "failed" ? <p className="muted">Holders: —</p> : null}
+          {Array.isArray(holders) ? (
+            <table>
+              <thead>
+                <tr>
+                  <th>Wallet</th>
+                  <th className="num">Share</th>
+                  <th className="num">Worth</th>
+                </tr>
+              </thead>
+              <tbody>
+                {holders.map((h) => (
+                  <tr key={h.rank}>
+                    <td className="mono">{short(h.address)}</td>
+                    <td className="num">{Number(h.percentage).toFixed(2)}%</td>
+                    <td className="num">{money(h.valueUsd)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : null}
+          <CoinGeckoAttribution {...(readAt === undefined ? {} : { pricedAtSec: readAt })} />
+        </section>
+          )}
+        </>
+      )}
+      </div>
+    </>
+  );
+}
+
+/** Clubs this browser follows: their public card and when each last did something on Solana. */
+function FollowingTab({ follows, listing, themeName }: { follows: Follow[]; listing: Loaded<Listing>; themeName: (id: string) => string }) {
+  if (follows.length === 0) {
+    return (
+      <section className="card">
+        <h2>Clubs you follow</h2>
+        <p className="muted">You don&apos;t follow any club yet. Tap Follow on a club in Discover to see its public activity here. Only you know whom you follow.</p>
+      </section>
+    );
+  }
+  const followed = new Set(follows.map((f) => f.multisig));
+  const rows = typeof listing === "object" ? [...listing.clubs, ...listing.examples].filter((c) => followed.has(c.multisig)) : [];
+  const gone = typeof listing === "object" ? follows.filter((f) => !rows.some((r) => r.multisig === f.multisig)) : [];
+  const activity = typeof listing === "object" ? listing.activity.filter((a) => followed.has(a.multisig)) : [];
+  return (
+    <>
+      <section className="card">
+        <h2>Latest from clubs you follow</h2>
+        <p className="muted">When each club last did something on Solana. What it did, and with how much, stays private.</p>
+        {listing === "loading" ? <p className="muted">Loading…</p> : null}
+        {listing === "failed" ? <p className="muted">Activity isn&apos;t available right now: —</p> : null}
+        {typeof listing === "object" && activity.length === 0 ? <p className="muted">No activity from these clubs yet: —</p> : null}
+        {activity.length > 0 ? (
+          <ul className="feed">
+            {activity.map((a) => (
+              <li key={a.multisig} className="feed-item">
+                <span className="feed-dot" aria-hidden="true" />
+                <span className="feed-text">
+                  {a.name}
+                  {a.example ? <span className="muted"> · example</span> : null}
+                </span>
+                <span className="muted feed-when">{a.text}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
+      <section className="card">
+        <h2>Clubs you follow</h2>
+        <p className="muted">Only you can see this list. It is never public.</p>
+        {rows.length > 0 ? <ClubCards rows={rows} themeName={themeName} /> : null}
+        {gone.length > 0 ? <p className="muted">No longer listed: {gone.map((g) => g.name || `${g.multisig.slice(0, 4)}…`).join(", ")}.</p> : null}
       </section>
     </>
   );
