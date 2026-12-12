@@ -78,7 +78,15 @@ export async function readSetup(connection: Connection, client: SprClient, view:
   const ms = await multisig.accounts.Multisig.fromAccountAddress(connection, multisigPda);
   if (BigInt(ms.transactionIndex.toString()) < SETUP_INDEX) return { kind: "not_proposed", inner };
   const [txPda] = multisig.getTransactionPda({ multisigPda, index: SETUP_INDEX });
-  const vtx = await multisig.accounts.VaultTransaction.fromAccountAddress(connection, txPda);
+  const info = await connection.getAccountInfo(txPda, "confirmed");
+  let vtx: multisig.accounts.VaultTransaction;
+  try {
+    if (info === null) throw new Error("missing");
+    [vtx] = multisig.accounts.VaultTransaction.fromAccountInfo(info);
+  } catch {
+    // Vote #1 was used for something else (a member vote, say): fail closed with words, not a decode error.
+    return { kind: "foreign", detail: "The club's first vote isn't the setup of its private account, so this club can't be set up to take private payments. Start a new club and finish its setup before adding members." };
+  }
   const keys = vtx.message.accountKeys.map((k) => k.toBase58());
   const stored = vtx.message.instructions.map((ix) => ({
     program: keys[ix.programIdIndex] ?? "",

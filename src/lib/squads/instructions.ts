@@ -99,6 +99,9 @@ export async function buildAddMemberProposal(
 ): Promise<{ transactionIndex: bigint; instructions: TransactionInstruction[] }> {
   const ms = await multisig.accounts.Multisig.fromAccountAddress(connection, multisigPda);
   if (ms.members.some((m) => m.key.equals(newMember))) throw new RangeError("that wallet is already a member");
+  // The club's setup is always vote #1 (src/lib/club/setup.ts SETUP_INDEX). A member vote before it
+  // runs would take #1 or make the open setup vote stale, and the club could never be paid privately.
+  if (!(await setupRan(connection, multisigPda))) throw new RangeError("Finish setting up the club first (the Home tab). Adding a member before that would block the setup vote.");
   const transactionIndex = BigInt(ms.transactionIndex.toString()) + 1n;
   return {
     transactionIndex,
@@ -113,6 +116,13 @@ export async function buildAddMemberProposal(
       multisig.instructions.proposalApprove({ multisigPda, transactionIndex, member: creator }),
     ],
   };
+}
+
+/** Whether the club's vote #1, its setup, has run. */
+export async function setupRan(connection: Connection, multisigPda: PublicKey): Promise<boolean> {
+  const [pda] = multisig.getProposalPda({ multisigPda, transactionIndex: 1n });
+  const info = await connection.getAccountInfo(pda, "confirmed");
+  return info !== null && multisig.accounts.Proposal.fromAccountInfo(info)[0].status.__kind === "Executed";
 }
 
 /** Runs an approved add-member vote. Anyone in the club can send it once it has enough approvals. */

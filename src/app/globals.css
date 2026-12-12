@@ -326,6 +326,7 @@ fieldset.choices { border: 0; padding: 0; margin: 8px 0; min-width: 0; }
 .change-up { color: var(--good); }
 .change-down { color: var(--bad); }
 .holding-chart { display: flex; align-items: center; gap: 12px; }
+.holding-chart > span { white-space: nowrap; }
 .contrast h2 { color: #fff; }
 .contrast a.btn:not(.secondary), .contrast a.btn:not(.secondary):hover { background: #fff; color: var(--brand); }
 
