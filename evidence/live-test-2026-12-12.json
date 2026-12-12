@@ -1,0 +1,395 @@
+{
+  "test": "live-test-2026-12-12",
+  "class": "real (devnet, deployed site)",
+  "network": "devnet",
+  "site": "https://sirri-ivory.vercel.app",
+  "verdict": "PASS (one bug found, fixed in a3be684 and passed on retest)",
+  "commitsTested": {
+    "features": [
+      "4608925",
+      "2328df0",
+      "22e3385",
+      "217a45d"
+    ],
+    "fix": "a3be68472a31ea6ab8f709bf8ef43bea44c5a64a"
+  },
+  "recordedAt": "2026-12-12T03:35:56.950Z",
+  "method": "Node scripts calling the deployed site's API routes and devnet RPC directly, with throwaway keypairs made for this test (not the owner's wallets). The browser code paths (sealing, signing, chat crypto) ran from the repo's own modules. Screens at 390 px, a desktop browser and a real wallet app were not exercised.",
+  "wallets": {
+    "note": "Public addresses only. Throwaway devnet keypairs, kept outside the repo.",
+    "A": "9HHCVhFLfwVbfYWjABJ9eRfqkmPHjWHc7bCjp9z123Qe",
+    "B": "9hfMZcptLZdJ7HhNAPNfh86rQix29F5odcaWdFZGDWTR",
+    "C": "Bp9fdShrU9vbuYnkD8Jk4q8iUjW1km1PC3cEamdqPhvr",
+    "D": "B7neBcbMiygfNsv7jrf2JLvnr6U8XTbzkXu2AEbUEMh6",
+    "outsider": "a fresh keypair with no SOL, used only to be refused",
+    "funding": "The owner sent devnet SOL to A and B; C showed 0, so A sent C 0.2 SOL (fund-C below). D held no SOL."
+  },
+  "club": {
+    "multisig": "GY5NTFnbYzmopudDpcHkGQXUGEwau3JzWDjWPmFNcFma",
+    "vault": "4NYYH9LqTXgQinfZ14KQ5doJoR9KPqCcVmup4LewjSSF",
+    "name": "Live test club",
+    "endState": "unlisted from /community"
+  },
+  "transactions": [
+    {
+      "step": "fund-C",
+      "by": "A",
+      "signature": "3XoN5qXmweEFwjTv9ovy79HaCqTMCdkJsJDpV7RzDneNcjBKgAdzMF15em2Q1YgHzzDsh1ni2M4EXPUQfrxEvq7n",
+      "chain": {
+        "kind": "landed",
+        "slot": 532121582,
+        "blockTime": 1797044553
+      },
+      "solscan": "https://solscan.io/tx/3XoN5qXmweEFwjTv9ovy79HaCqTMCdkJsJDpV7RzDneNcjBKgAdzMF15em2Q1YgHzzDsh1ni2M4EXPUQfrxEvq7n?cluster=devnet"
+    },
+    {
+      "step": "club-create",
+      "by": "A",
+      "signature": "5qunptcYp3sZN1Jh4WHTAWVZcXLhp7UyWcaKibDBUTgbwFxvKazXdnBbRKJ8aaANabzci1xyAmPPkygTkcKzwfAg",
+      "chain": {
+        "kind": "landed",
+        "slot": 532121806,
+        "blockTime": 1797044607
+      },
+      "solscan": "https://solscan.io/tx/5qunptcYp3sZN1Jh4WHTAWVZcXLhp7UyWcaKibDBUTgbwFxvKazXdnBbRKJ8aaANabzci1xyAmPPkygTkcKzwfAg?cluster=devnet"
+    },
+    {
+      "step": "vote1-add-B: propose and approve",
+      "by": "A",
+      "signature": "3jV75wKEycy1TLpPsPoZjxcFYPpjpBRRsuU7Lx6NKYfKEretyS5tNxay2R9KgPkcQsLFckJiq5FmktoaX7Sx2y2v",
+      "chain": {
+        "kind": "landed",
+        "slot": 532121824,
+        "blockTime": 1797044611
+      },
+      "solscan": "https://solscan.io/tx/3jV75wKEycy1TLpPsPoZjxcFYPpjpBRRsuU7Lx6NKYfKEretyS5tNxay2R9KgPkcQsLFckJiq5FmktoaX7Sx2y2v?cluster=devnet"
+    },
+    {
+      "step": "vote1-add-B: approve",
+      "by": "C",
+      "signature": "4FaTrj2jmPxGs7zboCRvhf5MwVGwiQ2qT6KxVeALEtGLEdCuNqDxLkqSW8ZKKT4HV7nryY7jgbbxPfbdhQkXtBAc",
+      "chain": {
+        "kind": "landed",
+        "slot": 532121831,
+        "blockTime": 1797044613
+      },
+      "solscan": "https://solscan.io/tx/4FaTrj2jmPxGs7zboCRvhf5MwVGwiQ2qT6KxVeALEtGLEdCuNqDxLkqSW8ZKKT4HV7nryY7jgbbxPfbdhQkXtBAc?cluster=devnet"
+    },
+    {
+      "step": "vote1-add-B: execute",
+      "by": "A",
+      "signature": "5ty8cuahoaLLdtMBYrjFQEUQ3pV4YM9p3kb22sRjNDabzs7DF9cVzotUTjwmr95QKBhUgknT96MkEYtg4hctSGZv",
+      "chain": {
+        "kind": "landed",
+        "slot": 532121836,
+        "blockTime": 1797044614
+      },
+      "solscan": "https://solscan.io/tx/5ty8cuahoaLLdtMBYrjFQEUQ3pV4YM9p3kb22sRjNDabzs7DF9cVzotUTjwmr95QKBhUgknT96MkEYtg4hctSGZv?cluster=devnet"
+    },
+    {
+      "step": "vote2-add-D: propose and approve",
+      "by": "A",
+      "signature": "3Q8jugVwhvJsQwJ5Y79AgRLYTbRszghR3EGsyh2fL2hEkW7sxSH5y3Rum551UxJiE6Y1sjYRaatETsmNfHAeVTTt",
+      "chain": {
+        "kind": "landed",
+        "slot": 532123542,
+        "blockTime": 1797045023
+      },
+      "solscan": "https://solscan.io/tx/3Q8jugVwhvJsQwJ5Y79AgRLYTbRszghR3EGsyh2fL2hEkW7sxSH5y3Rum551UxJiE6Y1sjYRaatETsmNfHAeVTTt?cluster=devnet"
+    },
+    {
+      "step": "vote2-add-D: approve",
+      "by": "C",
+      "signature": "3LCiGFLv3L7VPwVf5KYPKHbPqC613MwkmA9tCNj9uhmNVgeDGFxwhzefenhdDV42jwnNMNBu7ALAn6N8gupfnQRG",
+      "chain": {
+        "kind": "landed",
+        "slot": 532123549,
+        "blockTime": 1797045025
+      },
+      "solscan": "https://solscan.io/tx/3LCiGFLv3L7VPwVf5KYPKHbPqC613MwkmA9tCNj9uhmNVgeDGFxwhzefenhdDV42jwnNMNBu7ALAn6N8gupfnQRG?cluster=devnet"
+    },
+    {
+      "step": "vote2-add-D: execute",
+      "by": "A",
+      "signature": "2cxYoCHgbbxdxnswjkkQXnE6NzQvsPJ6nVhLQDvZz6Pc4XsmhCgip5xVomNdHGb3AUTGZNw8WmYps6seXa4EouRo",
+      "chain": {
+        "kind": "landed",
+        "slot": 532123556,
+        "blockTime": 1797045027
+      },
+      "solscan": "https://solscan.io/tx/2cxYoCHgbbxdxnswjkkQXnE6NzQvsPJ6nVhLQDvZz6Pc4XsmhCgip5xVomNdHGb3AUTGZNw8WmYps6seXa4EouRo?cluster=devnet"
+    }
+  ],
+  "sections": [
+    {
+      "name": "Research timeframe filter and shared token links",
+      "checks": [
+        {
+          "check": "feed window=5m returns its own cards",
+          "pass": true,
+          "note": "20 cards"
+        },
+        {
+          "check": "feed window=1h returns its own cards",
+          "pass": true,
+          "note": "18 cards"
+        },
+        {
+          "check": "feed window=6h returns its own cards",
+          "pass": true,
+          "note": "20 cards"
+        },
+        {
+          "check": "feed window=24h returns its own cards",
+          "pass": true,
+          "note": "19 cards"
+        },
+        {
+          "check": "feed window=bad is refused",
+          "pass": true,
+          "note": "400 CG_PATH_NOT_ALLOWED"
+        },
+        {
+          "check": "token route: a non-trending token (JUP) opens with trending=false",
+          "pass": true,
+          "note": "price present, market cap null, score 86, bar not passed"
+        },
+        {
+          "check": "token route: a trending token opens with trending=true",
+          "pass": true,
+          "note": "market cap present"
+        },
+        {
+          "check": "/app/research?token=<JUP mint> page loads",
+          "pass": true,
+          "note": "HTTP 200"
+        },
+        {
+          "check": "token route: a malformed mint is refused",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "name": "Trail share image",
+      "checks": [
+        {
+          "check": "trail OG image renders for JUP",
+          "pass": true,
+          "note": "1200x630 PNG: name, price, score, bar verdict"
+        }
+      ]
+    },
+    {
+      "name": "Sealed sync (D21)",
+      "checks": [
+        {
+          "check": "sync: device 1 turns sync on and saves",
+          "pass": true
+        },
+        {
+          "check": "sync: server holds only sealed text",
+          "pass": true
+        },
+        {
+          "check": "sync: fresh device restores the window pick",
+          "pass": true
+        },
+        {
+          "check": "sync: fresh device restores the follows",
+          "pass": true
+        },
+        {
+          "check": "sync: device 2 saves a change",
+          "pass": true
+        },
+        {
+          "check": "sync: device 1 receives device 2's change",
+          "pass": true
+        },
+        {
+          "check": "sync: another wallet's key can't open the copy",
+          "pass": true
+        },
+        {
+          "check": "sync: a tampered pass is refused",
+          "pass": true
+        },
+        {
+          "check": "sync: delete the synced copy",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "name": "Joinable club, first run (vote 1 adds B)",
+      "checks": [
+        {
+          "check": "chain: A creates the club",
+          "pass": true,
+          "note": "club-create"
+        },
+        {
+          "check": "listing: A lists the club open to join",
+          "pass": true
+        },
+        {
+          "check": "listing: /community shows it open, with its description",
+          "pass": true
+        },
+        {
+          "check": "listing: holdings stay Private",
+          "pass": true
+        },
+        {
+          "check": "join: B asks to join",
+          "pass": true
+        },
+        {
+          "check": "join: B's request shows as waiting",
+          "pass": true
+        },
+        {
+          "check": "chat: A opens a chat pass",
+          "pass": true
+        },
+        {
+          "check": "join: A sees B's signed request",
+          "pass": true
+        },
+        {
+          "check": "join: the key is refused before the vote",
+          "pass": true,
+          "note": "JOIN_NOT_MEMBER"
+        },
+        {
+          "check": "chain: B is a member after the vote",
+          "pass": true,
+          "note": "3 members"
+        },
+        {
+          "check": "join: A seals and sends the key to B",
+          "pass": true
+        },
+        {
+          "check": "join: B opens the club",
+          "pass": true
+        },
+        {
+          "check": "join: B holds the same club key as A",
+          "pass": true
+        },
+        {
+          "check": "chat: B, the new member, opens a chat pass",
+          "pass": false,
+          "note": "CHAT_NOT_MEMBER right after the vote: the 60 s members cache still held the old list. Bug, fixed in a3be684."
+        }
+      ]
+    },
+    {
+      "name": "Chat and sealed attachment (rerun after more than 60 s)",
+      "checks": [
+        {
+          "check": "chat: A opens a chat pass",
+          "pass": true
+        },
+        {
+          "check": "chat: B, the new member, opens a chat pass",
+          "pass": true
+        },
+        {
+          "check": "chat: B uploads a sealed picture",
+          "pass": true
+        },
+        {
+          "check": "chat: B sends the message with the picture",
+          "pass": true
+        },
+        {
+          "check": "chat: A reads B's message and its file reference",
+          "pass": true
+        },
+        {
+          "check": "chat: A opens the picture, byte for byte",
+          "pass": true
+        },
+        {
+          "check": "chat: the server holds the picture sealed",
+          "pass": true
+        },
+        {
+          "check": "chat: a wallet outside the club gets no chat pass",
+          "pass": true
+        },
+        {
+          "check": "cleanup: A takes the club off /community",
+          "pass": true
+        }
+      ]
+    },
+    {
+      "name": "Retest on the deployed fix (vote 2 adds D)",
+      "checks": [
+        {
+          "check": "retest: A lists the club again, open",
+          "pass": true
+        },
+        {
+          "check": "retest: wallet D asks to join",
+          "pass": true
+        },
+        {
+          "check": "retest: A opens a chat pass (fills the cache before the vote)",
+          "pass": true
+        },
+        {
+          "check": "retest: A sees D's request",
+          "pass": true
+        },
+        {
+          "check": "chain: A proposes adding D (vote #2) and approves",
+          "pass": true
+        },
+        {
+          "check": "chain: C approves adding D",
+          "pass": true
+        },
+        {
+          "check": "chain: A runs the vote: D is added",
+          "pass": true
+        },
+        {
+          "check": "retest: A sends the key to D",
+          "pass": true
+        },
+        {
+          "check": "retest: D opens the club",
+          "pass": true
+        },
+        {
+          "check": "retest: D opens the chat right away, within the cache minute",
+          "pass": true
+        },
+        {
+          "check": "retest: A takes the club off /community again",
+          "pass": true
+        }
+      ]
+    }
+  ],
+  "bug": {
+    "found": "A member just voted in got CHAT_NOT_MEMBER for up to a minute, because cachedMembers kept a club's member list for 60 s.",
+    "fix": "a3be684: when the wallet asking isn't in the cached list, re-read the chain (at most every 5 s per club). Gate: 593 tests in 79 files and the build passed.",
+    "confirmedLive": "Retest: D opened the chat 0 s after the vote that added it."
+  },
+  "notCovered": [
+    "screens at 390 px",
+    "a desktop browser",
+    "signing in a real wallet app"
+  ],
+  "counts": {
+    "checks": 53,
+    "passed": 52,
+    "failed": 1
+  }
+}
