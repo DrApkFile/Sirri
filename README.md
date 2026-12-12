@@ -24,9 +24,9 @@ Private trades that settle together or not at all. Privacy hides your trades fro
 - **What strangers can see about your wallet:** https://sirri-ivory.vercel.app/exposure
 - Built for Long Tail (CoinGecko API × Superteam Earn), Consumer Apps track.
 
-| Landing | Club home | Buy, with the CoinGecko check | Your wallet in public |
-|---|---|---|---|
-| ![Landing page](docs/img/landing.png) | ![Club home](docs/img/club-home.png) | ![Buy sheet](docs/img/buy-check.png) | ![Wallet exposure](docs/img/exposure.png) |
+| Landing | Buy, with the CoinGecko check | A token's trail |
+|---|---|---|
+| ![Landing page](docs/img/landing.png) | ![Buy sheet](docs/img/buy-check.png) | ![Token trail](docs/img/exposure.png) |
 
 ## The problem
 
