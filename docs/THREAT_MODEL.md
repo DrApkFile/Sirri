@@ -49,6 +49,13 @@
 - The routes don't ask who is calling: anyone can make the server check a token's bar (three CoinGecko calls) or start a mirror within the limits above. The per-IP CoinGecko rate limit doesn't cover them; the hour/day limit and the bar bound the cost.
 - A token's data can change: the bar is checked when the mirror is made and shown again before each vote (pre-vote check), never cached as "approved".
 
+## Club-key backup (task 24, D18)
+- What the server holds: per wallet (row named from a hash of the address), one AES-256-GCM blob and when it was saved. The blob holds this browser's club list (addresses, names, themes, invite links and club keys); the server has no key for it. Tested: the ciphertext contains neither a club key nor a club address.
+- The sealing key is HKDF-SHA256 over the wallet's Ed25519 signature of a fixed text ("Sirri: unlock my club-key backup…"), with the wallet address as associated data. Ed25519 signatures are deterministic, so the same wallet recreates the key on another device. That signature never goes to the server; save, read and delete each need a second, timestamped signature (10-minute window), and a save's signature covers the blob's SHA-256, so a captured request can't store a different blob.
+- Risk: anyone who gets the wallet to sign the unlock text (a phishing site copying it word for word) can open a stolen copy of the blob. The text says to sign it only on Sirri. A captured read request within its 10 minutes lets someone fetch the ciphertext only.
+- Losing the wallet loses the backup; the invite links still work. A wallet whose signatures aren't deterministic can't reopen its backup (the restore says so; nothing is overwritten).
+- Abuse: any wallet can store one blob of up to 64,000 characters; there is no limit on the number of wallets. Acceptable on devnet; a per-IP limit would be needed on mainnet.
+
 ## Not analysed
 - Rings circuit soundness and audit status (out of scope; Helius-audited per their docs).
 - Squads v4 program security (audited upstream).

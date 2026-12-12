@@ -5,7 +5,7 @@ import { z } from "zod";
 
 const KEY = "sirri.clubs.v1";
 
-const StoredClub = z.strictObject({
+export const StoredClubSchema = z.strictObject({
   multisig: z.string(),
   vault: z.string(),
   seedB64u: z.string().length(43),
@@ -13,9 +13,9 @@ const StoredClub = z.strictObject({
   theme: z.string(),
   inviteUrl: z.string(),
 });
-export type StoredClub = z.infer<typeof StoredClub>;
+export type StoredClub = z.infer<typeof StoredClubSchema>;
 
-const Stored = z.array(StoredClub);
+const Stored = z.array(StoredClubSchema);
 
 export function loadClubs(): StoredClub[] {
   let raw: string | null;
@@ -42,6 +42,20 @@ export function saveClub(club: StoredClub): boolean {
     return true;
   } catch {
     return false; // caller tells the user to keep the invite link
+  }
+}
+
+/** Add clubs from a backup that this browser doesn't have yet; never overwrites one it has. Returns how many were added. */
+export function mergeClubs(clubs: readonly StoredClub[]): number {
+  const have = loadClubs();
+  const known = new Set(have.map((c) => c.multisig));
+  const add = clubs.filter((c) => !known.has(c.multisig));
+  if (add.length === 0) return 0;
+  try {
+    window.localStorage.setItem(KEY, JSON.stringify([...have, ...add]));
+    return add.length;
+  } catch {
+    return 0;
   }
 }
 

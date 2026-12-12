@@ -121,3 +121,11 @@ Rejected: follows stored in Neon (would reveal interest and need sign-in); badge
 Consequence: follows don't carry over to another browser or device. Signed listings without a description sign exactly the old text, so older clients keep working.
 Where: `src/lib/community/listing.ts` (`listingMessage`, `badgesFor`), `src/lib/community/follows.ts`, `src/components/community/ClubCards.tsx`, `src/components/shell/ActivityFeed.tsx`.
 
+## D18: Club-key backup sealed with the member's wallet (12 Dec)
+Context: club keys live only in the browser, so a cleared browser or a new phone loses them unless the invite link was kept. The owner asked for a backup in Neon that the server can't read.
+Decision: the Clubs tab's "Back up your club keys" seals this browser's club list with AES-256-GCM under a key made by HKDF-SHA256 from the wallet's signature of a fixed unlock text (Ed25519 is deterministic, so the same wallet recreates it anywhere), bound to the wallet address. The server stores the ciphertext in one row per wallet; save, read and delete each need a fresh, separate signature (a save's covers the blob's hash). Restore adds only clubs the browser doesn't have.
+Why: wallets can sign but not encrypt, and a signature over fixed text is the only secret a wallet can reproduce; keeping that signature in the browser means the server never has the key.
+Rejected: a password (another secret to lose, and typed passwords are weak); storing the keys unsealed or sealed with a server key (breaks the promise that only members can read a club).
+Consequence: a phishing page that gets the wallet to sign the same unlock text could open a stolen copy; the text says to sign it only on Sirri. Two signatures per backup or restore. CLAUDE.md's first invariant now names this exception.
+Where: `src/lib/club/backup.ts`, `backupWire.ts`, `backupClient.ts`, `src/lib/backup/`, `src/app/api/backup/route.ts`, `src/components/club/KeyBackup.tsx`; tests `tests/adversarial/backup.test.ts`.
+

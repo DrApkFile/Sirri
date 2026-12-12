@@ -12,6 +12,7 @@ import { readLedger } from "@/lib/club/ledgerClient";
 import { base64UrlToBytes, loadSnapshot, SOL_KEY } from "@/lib/club/snapshot";
 import { loadClubs, type StoredClub } from "@/lib/club/store";
 import { DEFAULT_THEMES } from "@/lib/coingecko/themes";
+import { KeyBackup } from "@/components/club/KeyBackup";
 
 interface Summary {
   /** Club value for members (an open cash-out left out), or null when a holding has no fresh price. */
@@ -114,6 +115,7 @@ export function ClubsHome() {
           <CoinGeckoAttribution {...(pricedAt.length === 0 ? {} : { pricedAtSec: Math.max(...pricedAt) })} />
         </>
       )}
+      <KeyBackup onRestored={() => window.location.reload()} />
     </>
   );
 }
