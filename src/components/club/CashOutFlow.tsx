@@ -18,6 +18,7 @@ import { REFUSAL_TEXT } from "@/components/refusalText";
 import { Steps } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
 import { rejectedText } from "./walletText";
+import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 
 const PERCENTS = [25, 50, 100] as const;
 const STEPS = ["How much", "Propose", "Vote"] as const;
@@ -130,6 +131,7 @@ export function CashOutFlow({
           {preview === undefined ? "—" : preview.ok ? `${formatAmount(preview.value.amountBase, PAY_ASSET.decimals)} SOL (${formatUsd(preview.value.payoutMicroUsd)})` : <Refused code={preview.code} detail={preview.detail} />}
         </strong>
       </p>
+      <CoinGeckoAttribution {...(sol?.kind === "priced" ? { pricedAtSec: sol.pricedAtSec } : {})} />
       {state.kind === "form" && state.message !== undefined ? <p className="error">{state.message}</p> : null}
       <p className="sheet-actions">
         <button className="btn" type="button" disabled={working || preview === undefined || !preview.ok} onClick={() => void go()}>

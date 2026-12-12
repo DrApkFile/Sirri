@@ -27,6 +27,7 @@ import { SettleResult } from "./SettleResult";
 import { voteKey } from "@/lib/club/badges";
 import { REFUSAL_TEXT } from "@/components/refusalText";
 import { useToast } from "@/components/ui/Toast";
+import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 import { rejectedText } from "@/components/club/walletText";
 
 interface Row {
@@ -378,6 +379,7 @@ function CashOutVote({
       <p>
         {nameOf(entry.member)} cash{entry.member === me ? "" : "es"} out {formatAmount(entry.amountBase, entry.decimals)} SOL ({formatUsd(entry.payoutMicroUsd)} at the club&apos;s value when proposed), paid privately to {entry.member === me ? "your" : "their"} private account.
       </p>
+      <CoinGeckoAttribution />
       {check.ok ? (
         <p className="muted">
           Checked in this browser with the club key: the club&apos;s account pays exactly this amount, only to that account. Pay out before {new Date(check.value.expiresAtSec * 1000).toLocaleString()}.

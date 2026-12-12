@@ -15,6 +15,7 @@ import { REFUSAL_TEXT } from "@/components/refusalText";
 import { Steps } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
 import { rejectedText } from "@/components/club/walletText";
+import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 
 const STEPS = ["Amount", "Pay privately", "Done"] as const;
 
@@ -117,6 +118,7 @@ export function AddMoney({ club, seed, snap, cashOutOpen, onDone, onBusy, onClos
       <label htmlFor="add-amount">Amount (SOL)</label>
       <input id="add-amount" inputMode="decimal" disabled={phase.kind === "working"} value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0.05" required />
       <p className="muted">About {estimate} at CoinGecko&apos;s SOL price.</p>
+      <CoinGeckoAttribution {...(solPrice?.kind === "priced" ? { pricedAtSec: solPrice.pricedAtSec } : {})} />
       {paused ? <p className="notice">{REFUSAL_TEXT.NAV_INCOMPLETE}</p> : null}
       {waiting ? <p className="notice">{REFUSAL_TEXT.REDEMPTION_OPEN}</p> : null}
       {phase.kind === "form" && phase.error !== undefined ? <p className="error">{phase.error}</p> : null}

@@ -8,6 +8,7 @@ import type { TokenCardData } from "@/lib/club/chat";
 import { pctText, priceText } from "@/lib/research/format";
 import { researchLink } from "@/lib/research/client";
 import { ScoreBadge, bandFor } from "@/components/research/ScoreBadge";
+import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 
 export function ChatTokenCard({ card, multisig }: { card: TokenCardData; multisig: string }) {
   const when = new Date(card.readAtSec * 1000).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
@@ -30,6 +31,7 @@ export function ChatTokenCard({ card, multisig }: { card: TokenCardData; multisi
         <Link href={`/trail/${card.mint}`}>See its trail</Link>
         {card.buyable ? <Link href={`/club/${multisig}?buy=${card.mint}`}>Propose a buy</Link> : <span className="muted">Didn&apos;t pass Sirri&apos;s bar when shared</span>}
       </div>
+      <CoinGeckoAttribution />
     </div>
   );
 }

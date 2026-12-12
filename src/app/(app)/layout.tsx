@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { LogoIcon } from "@/components/brand/Logo";
+import { CoinGeckoLink } from "@/components/CoinGeckoAttribution";
 import { ConnectButton } from "@/components/ConnectButton";
 import { AppMenu } from "@/components/shell/AppMenu";
 import { AppTabs } from "@/components/shell/AppTabs";
@@ -31,10 +32,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       {children}
       <footer>
         <NetworkNote />
-        Private balances by Helius Privacy Rings · private payments via Gloam&apos;s open-source relay · club votes by Squads · prices by{" "}
-        <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
-          CoinGecko
-        </a>
+        Private balances by Helius Privacy Rings · private payments via Gloam&apos;s open-source relay · club votes by Squads · <CoinGeckoLink />
       </footer>
       <AppTabs placement="bottom" />
       <AutoSync />

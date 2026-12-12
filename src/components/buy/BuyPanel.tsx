@@ -24,6 +24,7 @@ import { TokenSearch } from "@/components/trail/TokenSearch";
 import { Steps } from "@/components/ui/Sheet";
 import { useToast } from "@/components/ui/Toast";
 import { rejectedText } from "@/components/club/walletText";
+import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 
 const STEPS = ["Choose", "Check the price", "Propose", "Vote"] as const;
 
@@ -279,6 +280,7 @@ export function BuyPanel({ pastedMint, club, seed, snap, cashOutOpen, onProposed
               </li>
             ))}
           </ul>
+          <CoinGeckoAttribution />
         </details>
       )}
       <label htmlFor="buy-usd">How much (US dollars)</label>
@@ -327,6 +329,7 @@ function PastedNote({ pasted, mint }: { pasted: { kind: "loading" } | { kind: "r
         ))}
       </ul>
       {mint === undefined ? null : <a href={`/trail/${mint}`}>See its trail</a>}
+      <CoinGeckoAttribution />
     </div>
   );
 }

@@ -18,6 +18,7 @@ import type { StoredClub } from "@/lib/club/store";
 import { Refused } from "@/components/Refused";
 import { LocalAmount } from "@/components/LocalCurrency";
 import { useToast } from "@/components/ui/Toast";
+import { CoinGeckoAttribution } from "@/components/CoinGeckoAttribution";
 
 const percent = (bps: bigint) => `${bps / 100n}.${(bps % 100n).toString().padStart(2, "0")}%`;
 
@@ -130,6 +131,7 @@ function ShareTable({ ledger, nav, me }: { ledger: LedgerView; nav: Nav; me: str
           </tbody>
         </table>
       )}
+      {shares.length === 0 ? null : <CoinGeckoAttribution />}
       <p className="muted">
         Every payment behind these shares was checked against the club&apos;s private balance in this browser.
         {ledger.durable ? null : " The share records are kept in this server's memory for now: a server restart loses them (the money stays safe)."}

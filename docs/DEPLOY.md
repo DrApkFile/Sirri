@@ -57,7 +57,7 @@ Rules:
 2. Read-only checks on the deployed URL:
    - `/api/status` answers.
    - `/dev/wallet-signing` is a 404 (dev only).
-   - Open a club page from an invite link in a fresh browser: the private balance loads through `/api/solana/*`, prices show "Prices by CoinGecko".
+   - Open a club page from an invite link in a fresh browser: the private balance loads through `/api/solana/*`, prices show "Powered by CoinGecko API".
    - **Get a price** on the buy card returns a quote with the dealer's address (dealer key and quote secret are read).
    - The Shares card loads (Neon is read).
 3. Then a short live run on the deployed URL: Add money from one member, then LIVE_RUN §8 (cash-out) or a buy. Note the time **Complete the buy** takes (§5).
@@ -86,7 +86,7 @@ About 10 minutes, after every deploy that changes the server, env vars or `NEXT_
 3. `/` loads with no console errors; `/community` loads (top holders from CoinGecko, or "—" if CoinGecko is down; never a zero).
 4. A club URL opened **without** its invite (private window: `/club/<multisig>`): "Open your invite link to see inside this club." No balance, no error. Both `/club/<multisig>` and `/join/<multisig>` answer **200** (`curl -s -o /dev/null -w '%{http_code}'`); before 8 Dec's fix they were 500 on Vercel.
 5. The demo link (`/demo`): "Demo: read-only" banner, club value, holdings, shares (once `demo:snapshot` is recorded), the CoinGecko cards, Solscan links; no button signs, votes or pays.
-6. A member's invite link in a fresh browser: the private balance loads through `/api/solana/*` (devnet can take up to a minute), "Prices by CoinGecko" with a time, the Shares card loads (Neon read). Network tab: no request carries the `#fragment` (A10).
+6. A member's invite link in a fresh browser: the private balance loads through `/api/solana/*` (devnet can take up to a minute), "Powered by CoinGecko API" with a time, the Shares card loads (Neon read). Network tab: no request carries the `#fragment` (A10).
 7. **Get a price** on the buy card: a quote with the dealer's address (dealer key and quote secret are read). Don't propose.
 8. Live (optional, costs devnet SOL): Add money from one member, or a cash-out (LIVE_RUN §8). Keep member B's page open and visible while A acts: B's votes list must change within ~15 s and the club value/shares once the vault read finishes, with no reload.
 9. Vercel → Logs: no 5xx from `/api/*` during the above; note any `/api/dealer/settle` duration.

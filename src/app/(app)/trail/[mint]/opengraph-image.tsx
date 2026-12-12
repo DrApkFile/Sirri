@@ -40,7 +40,7 @@ export default async function Image({ params }: { params: Promise<{ mint: string
           <div style={{ display: "flex", padding: "14px 28px", borderRadius: 9999, background: "#fff", color: BAND_COLOUR[card.band], fontWeight: 700, fontSize: 36 }}>{card.score}</div>
           <div style={{ display: "flex", fontSize: 30, color: "#333" }}>{card.bar}</div>
         </div>
-        <div style={{ display: "flex", fontSize: 22, color: "#777" }}>Data from CoinGecko. Score: half CoinGecko&apos;s GT Score, half Sirri&apos;s buy bar.</div>
+        <div style={{ display: "flex", fontSize: 22, color: "#777" }}>Powered by CoinGecko API. Score: half CoinGecko&apos;s GT Score, half Sirri&apos;s buy bar.</div>
       </div>
     ),
     { ...size },

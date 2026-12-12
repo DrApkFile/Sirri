@@ -2,6 +2,7 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { LogoIcon } from "@/components/brand/Logo";
+import { CoinGeckoLink } from "@/components/CoinGeckoAttribution";
 import { ArrowRight } from "@/components/landing/ArrowRight";
 import { BuiltWithMarquee } from "@/components/landing/BuiltWith";
 import { LoopVideo } from "@/components/landing/LoopVideo";
@@ -164,10 +165,7 @@ export default function Landing() {
           <p>
             <NetworkNote />
             Private balances by Helius Privacy Rings · private payments via Gloam&apos;s
-            open-source relay · club votes by Squads · prices by{" "}
-            <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
-              CoinGecko
-            </a>
+            open-source relay · club votes by Squads · <CoinGeckoLink />
           </p>
         </div>
       </footer>

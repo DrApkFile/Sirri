@@ -4,6 +4,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { apiFetch } from "@/lib/club/apiFetch";
 import { FX_PATH, formatLocal, parseFx, toLocalMicro, type Currency, type FxTable } from "@/lib/coingecko/fx";
+import { CoinGeckoLink } from "@/components/CoinGeckoAttribution";
 
 const KEY = "sirri.currency";
 
@@ -84,7 +85,12 @@ export function CurrencyPicker() {
           ))}
       </select>
       {fx === undefined ? " (exchange rates unavailable right now)" : null}
-      {currency !== undefined && readAtSec !== undefined ? ` · exchange rate by CoinGecko, read ${new Date(readAtSec * 1000).toLocaleTimeString()}` : null}
+      {currency !== undefined && readAtSec !== undefined ? (
+        <>
+          {" "}
+          · exchange rate <CoinGeckoLink />, read {new Date(readAtSec * 1000).toLocaleTimeString()}
+        </>
+      ) : null}
     </p>
   );
 }
