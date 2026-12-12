@@ -15,9 +15,19 @@ export async function sendListing(
   signMessage: (message: Uint8Array) => Promise<Uint8Array>,
   action: ListingAction,
   seed: Uint8Array,
+  profile: { readonly about?: string; readonly open?: boolean } = {},
 ): Promise<ListingReply> {
   const theme = themeCategory(club.theme) ?? "";
-  const fields = { action, multisig: club.multisig, name: action === "list" ? club.name.trim().slice(0, 40) : "", theme: action === "list" ? theme : "", issuedAtSec: Math.floor(Date.now() / 1000) };
+  const listing = action === "list";
+  const fields = {
+    action,
+    multisig: club.multisig,
+    name: listing ? club.name.trim().slice(0, 40) : "",
+    theme: listing ? theme : "",
+    about: listing ? (profile.about ?? "").replace(/\s+/g, " ").trim().slice(0, 140) : "",
+    open: listing ? profile.open === true : false,
+    issuedAtSec: Math.floor(Date.now() / 1000),
+  };
   const signature = await signMessage(new TextEncoder().encode(listingMessage(fields)));
   const res = await apiFetch("/api/community/list", { method: "POST", json: { ...fields, member, signature: btoa(String.fromCharCode(...signature)) } }, [seed]);
   if (res.ok) return { ok: true };

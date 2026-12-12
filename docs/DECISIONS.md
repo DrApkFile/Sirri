@@ -113,3 +113,11 @@ Rejected: filtering the feed with the megafilter's `good_gt_score` (the owner as
 Consequence: "Propose to club" is enabled only when the bar passes, and opens the club's Buy sheet for the token, so the normal quote and vote follow (the dealer makes the devnet test copy on the first buy, D13). "Share to club" sends the card's figures, sealed with the chat key, into the club's chat; the card says when the figures were read.
 Where: `src/core/researchScore.ts`, `src/lib/coingecko/trending.ts`, `src/lib/research/`, `src/app/api/research/feed/route.ts`, `src/components/research/`, `src/components/chat/ChatTokenCard.tsx`.
 
+## D17: Profiles, badges and follows stay public-only (12 Dec)
+Context: the owner approved club profiles, activity badges and following a club.
+Decision: a club's description is part of the signed listing message, so only a member's wallet can set it. Badges are computed from the same public chain facts and Sirri's count of completed buys that the community page already shows, never from holdings, value or returns. Following is kept in the follower's browser only; the server never learns who follows whom, and a followed club's facts come from the same public `/api/community` reply everyone reads.
+Why: the privacy promise is that a club shows that it exists, never what it owns; a server-side follow list would be a new record of who is interested in which club.
+Rejected: follows stored in Neon (would reveal interest and need sign-in); badges for "best performer" (needs returns, which are private).
+Consequence: follows don't carry over to another browser or device. Signed listings without a description sign exactly the old text, so older clients keep working.
+Where: `src/lib/community/listing.ts` (`listingMessage`, `badgesFor`), `src/lib/community/follows.ts`, `src/components/community/ClubCards.tsx`, `src/components/shell/ActivityFeed.tsx`.
+

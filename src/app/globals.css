@@ -544,3 +544,24 @@ header.top .token-search.compact button { padding: 8px 16px; font-size: 14px; ba
 .share-draft .sheet-actions { margin: 0; }
 .tc-bar .bar-checks li { grid-template-columns: 18px minmax(0, 1fr); }
 .bubble.bubble-card { background: transparent; padding: 0; box-shadow: none; }
+
+/* ---- Community: club cards, activity badges, theme board ---- */
+.btn.small { padding: 6px 14px; font-size: 14px; margin: 0; }
+td.num.up { color: var(--good); }
+td.num.down { color: var(--bad); }
+.club-cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.club-card { border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; min-width: 0; }
+.club-card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.club-card-head > div { min-width: 0; display: flex; flex-direction: column; }
+.club-card-head strong { overflow-wrap: anywhere; }
+.club-card-theme { font-size: 14px; }
+.club-card-about { margin: 8px 0 0; overflow-wrap: anywhere; }
+.club-card-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 12px 0 0; }
+.club-card-facts div { min-width: 0; }
+.club-card-facts dt { color: var(--muted); font-size: 12px; }
+.club-card-facts dd { margin: 0; font-family: var(--font-mono); font-size: 14px; }
+.club-card-when { margin: 8px 0 0; font-size: 13px; }
+.badge-row { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.activity-badge { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 9999px; background: rgba(91, 75, 219, 0.1); color: #4a3cc0; }
+.join-tag { font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 9999px; background: rgba(0, 0, 0, 0.06); }
+@media (max-width: 420px) { .club-card-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

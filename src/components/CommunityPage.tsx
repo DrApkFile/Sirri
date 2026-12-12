@@ -11,6 +11,9 @@ import { CATEGORIES_PATH, DEFAULT_THEMES, trendingCategories, type Category } fr
 import { EXAMPLE_SUBHEADING } from "@/lib/demo/operator";
 import { ACTIVE_LINE, type ActiveRow, type ActivityItem, type ClubRow, type LiveCounts } from "@/lib/community/listing";
 import { TEST_MIRRORS } from "@/lib/dealer/inventory";
+import { CLUB_CATEGORIES } from "@/lib/community/categories";
+import { themeBoard } from "@/lib/coingecko/themeBoard";
+import { ClubCards } from "@/components/community/ClubCards";
 
 interface Listing {
   readonly clubs: ClubRow[];
@@ -30,13 +33,14 @@ async function getJson(path: string): Promise<unknown> {
 }
 
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
-const themeName = (id: string) => DEFAULT_THEMES.find((t) => t.id === id)?.name ?? id.replace(/-/g, " ");
+const themeName = (id: string) => CLUB_CATEGORIES.find((t) => t.id === id)?.name ?? DEFAULT_THEMES.find((t) => t.id === id)?.name ?? id.replace(/-/g, " ");
 const money = (text: string | null) => {
   if (text === null) return "—";
   const n = Number(text);
   if (!Number.isFinite(n)) return "—";
   return n >= 1_000_000 ? `$${(n / 1_000_000).toFixed(2)} million` : `$${Math.round(n).toLocaleString("en-US")}`;
 };
+const bigMoney = (n: number | null) => (n === null ? "—" : n >= 1e9 ? `$${(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `$${(n / 1e6).toFixed(1)}M` : `$${Math.round(n).toLocaleString("en-US")}`);
 const pct = (n: number | null) => (n === null ? "—" : `${n > 0 ? "+" : ""}${n.toFixed(2)}%`);
 
 const EXAMPLE = TEST_MIRRORS[0];
@@ -47,7 +51,7 @@ export const NO_CLUBS_LISTED = "No clubs listed yet: list yours from your club's
 export function CommunityPage() {
   const [holders, setHolders] = useState<Loaded<Holder[]>>("loading");
   const [listing, setListing] = useState<Loaded<Listing>>("loading");
-  const [trending, setTrending] = useState<Loaded<Category[]>>("loading");
+  const [categories, setCategories] = useState<Loaded<{ json: unknown; trending: Category[] }>>("loading");
   const [readAt, setReadAt] = useState<number | undefined>(undefined);
 
   useEffect(() => {
@@ -63,7 +67,7 @@ export function CommunityPage() {
       );
     }
     if (EXAMPLE !== undefined) settle(setHolders, getJson(`/api/cg${holdersPath(EXAMPLE.pricedBy.mainnetMint)}`).then((j) => parseHolders(j, 8)));
-    settle(setTrending, getJson(`/api/cg${CATEGORIES_PATH}`).then((j) => trendingCategories(j, 5, 100_000_000)));
+    settle(setCategories, getJson(`/api/cg${CATEGORIES_PATH}`).then((j) => { const trending = trendingCategories(j, 5, 100_000_000); return trending === undefined ? undefined : { json: j, trending }; }));
     settle(setListing, getJson("/api/community").then((j) => j as Listing));
     setReadAt(Math.floor(Date.now() / 1000));
     return () => {
@@ -157,14 +161,19 @@ export function CommunityPage() {
         {listing === "loading" ? <p className="muted">Loading…</p> : null}
         {listing === "failed" ? <p className="muted">The list isn&apos;t available right now: —</p> : null}
         {typeof listing === "object" && listing.clubs.length === 0 ? <p className="muted">{NO_CLUBS_LISTED}</p> : null}
-        {typeof listing === "object" && listing.clubs.length > 0 ? <ClubTable rows={listing.clubs} /> : null}
+        {typeof listing === "object" && listing.clubs.length > 0 ? (
+          <>
+            <p className="muted">Follow a club to see its public activity in your Activity tab. Only this browser knows whom you follow.</p>
+            <ClubCards rows={listing.clubs} themeName={themeName} />
+          </>
+        ) : null}
       </section>
 
       {typeof listing === "object" && listing.examples.length > 0 ? (
         <section className="card">
           <h2>Example clubs</h2>
           <p className="muted">{EXAMPLE_SUBHEADING}</p>
-          <ClubTable rows={listing.examples} />
+          <ClubCards rows={listing.examples} themeName={themeName} />
         </section>
       ) : null}
 
@@ -188,25 +197,35 @@ export function CommunityPage() {
       ) : null}
 
       <section className="card">
-        <h2>Themes</h2>
-        {typeof listing === "object" && listing.themes.length > 0 ? (
-          <p>
-            Listed clubs invest in:{" "}
-            {listing.themes.map((t, i) => (
-              <span key={t.theme}>
-                {i === 0 ? "" : ", "}
-                {themeName(t.theme)} ({t.clubs})
-              </span>
+        <h2>Theme board</h2>
+        <p className="muted">How each club category moved on CoinGecko in the last 24 hours, and how many listed clubs chose it.</p>
+        {categories === "loading" ? <p className="muted">Loading…</p> : null}
+        <table>
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th className="num">24 h</th>
+              <th className="num">Market cap</th>
+              <th className="num">Clubs</th>
+            </tr>
+          </thead>
+          <tbody>
+            {themeBoard(typeof categories === "object" ? categories.json : undefined, typeof listing === "object" ? listing.themes : []).map((r) => (
+              <tr key={r.id}>
+                <td>{r.name}</td>
+                <td className={r.change24hPct === null ? "num" : r.change24hPct < 0 ? "num down" : "num up"}>{pct(r.change24hPct)}</td>
+                <td className="num">{bigMoney(r.marketCapUsd)}</td>
+                <td className="num">{typeof listing === "object" ? r.clubs : "—"}</td>
+              </tr>
             ))}
-          </p>
-        ) : null}
-        <p className="muted">Moving most in the last 24 hours (CoinGecko categories over $100 million):</p>
-        {trending === "loading" ? <p className="muted">Loading…</p> : null}
-        {trending === "failed" ? <p className="muted">—</p> : null}
-        {Array.isArray(trending) ? (
+          </tbody>
+        </table>
+        <p className="muted">Moving most overall (CoinGecko categories over $100 million):</p>
+        {categories === "failed" ? <p className="muted">—</p> : null}
+        {typeof categories === "object" ? (
           <table>
             <tbody>
-              {trending.map((c) => (
+              {categories.trending.map((c) => (
                 <tr key={c.id}>
                   <td>{c.name}</td>
                   <td className="num">{pct(c.change24hPct)}</td>
@@ -218,38 +237,6 @@ export function CommunityPage() {
         <CoinGeckoAttribution />
       </section>
     </>
-  );
-}
-
-/** Listed clubs, or example clubs: public facts only; holdings are always "Private". */
-function ClubTable({ rows }: { rows: readonly ClubRow[] }) {
-  return (
-    <table>
-      <thead>
-        <tr>
-          <th>Club</th>
-          <th className="num">Members</th>
-          <th className="num">Age</th>
-          <th className="num">Votes</th>
-          <th className="num">Holdings</th>
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((c) => (
-          <tr key={c.multisig}>
-            <td>
-              {c.name}
-              <br />
-              <span className="muted">{themeName(c.theme)}</span>
-            </td>
-            <td className="num">{c.members}</td>
-            <td className="num">{c.age}</td>
-            <td className="num">{c.votes}</td>
-            <td className="num">{c.holdings}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
   );
 }
 

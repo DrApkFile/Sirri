@@ -11,7 +11,8 @@ import { markVotesSeen } from "@/components/shell/useBadges";
 import { apiFetch } from "@/lib/club/apiFetch";
 import { loadClubs } from "@/lib/club/store";
 import { displayName, loadNames, type Names } from "@/lib/club/names";
-import type { ActivityItem } from "@/lib/community/listing";
+import type { ActivityItem, ClubRow } from "@/lib/community/listing";
+import { loadFollows, type Follow } from "@/lib/community/follows";
 import { browserConnection } from "@/lib/solana/browser";
 
 const POLL_MS = 15_000;
@@ -21,6 +22,7 @@ type Loaded<T> = T | "loading" | "failed";
 export function ActivityFeed() {
   const [mine, setMine] = useState<Loaded<{ items: FeedItem[]; unreadable: number; clubs: number }>>("loading");
   const [listed, setListed] = useState<Loaded<ActivityItem[]>>("loading");
+  const [followed, setFollowed] = useState<Loaded<{ follows: Follow[]; rows: Map<string, ClubRow> }>>("loading");
 
   useEffect(() => {
     let cancelled = false;
@@ -39,12 +41,15 @@ export function ActivityFeed() {
         if (!cancelled) setMine({ items: clubFeed(events, Math.floor(Date.now() / 1000), 30, (club, address) => displayName(namesByClub(club), address)), unreadable: reads.filter((r) => r === undefined).length, clubs: clubs.length });
         const res = await apiFetch("/api/community", { method: "GET" }, []);
         if (!res.ok) throw new Error(String(res.status));
-        const body = (await res.json()) as { activity?: ActivityItem[] };
+        const body = (await res.json()) as { activity?: ActivityItem[]; clubs?: ClubRow[]; examples?: ClubRow[] };
         if (!cancelled) setListed(Array.isArray(body.activity) ? body.activity : "failed");
+        const rows = new Map<string, ClubRow>([...(body.clubs ?? []), ...(body.examples ?? [])].map((r) => [r.multisig, r]));
+        if (!cancelled) setFollowed({ follows: loadFollows(), rows });
       } catch (e) {
         // Keep what's on screen; a first failure shows "—". Logged for the console only.
         console.warn("activity read failed", e);
         if (!cancelled) setListed((prev) => (prev === "loading" ? "failed" : prev));
+        if (!cancelled) setFollowed((prev) => (prev === "loading" ? "failed" : prev));
       } finally {
         busy = false;
       }
@@ -90,6 +95,39 @@ export function ActivityFeed() {
           </ul>
         ) : null}
         {mine !== "loading" && mine !== "failed" && mine.unreadable > 0 ? <p className="muted">{mine.unreadable} club(s) couldn&apos;t be read right now: —</p> : null}
+      </section>
+
+      <section className="card">
+        <h2>Clubs you follow</h2>
+        {followed === "loading" ? <p className="muted">Loading…</p> : null}
+        {followed === "failed" ? <p className="muted">—</p> : null}
+        {typeof followed === "object" && followed.follows.length === 0 ? (
+          <p className="muted">
+            You don&apos;t follow any clubs yet. Follow one on <Link href="/community">Community</Link>; only this browser knows.
+          </p>
+        ) : null}
+        {typeof followed === "object" && followed.follows.length > 0 ? (
+          <ul className="feed">
+            {followed.follows.map((f) => {
+              const r = followed.rows.get(f.multisig);
+              return (
+                <li key={f.multisig} className="feed-item">
+                  <span className="feed-dot" aria-hidden="true" />
+                  <span className="feed-text">
+                    {r?.name ?? f.name}
+                    {r === undefined ? null : (
+                      <span className="muted">
+                        {" "}
+                        · {r.members} members · {r.votes} votes{r.badges.length > 0 ? ` · ${r.badges.map((b) => b.label).join(", ")}` : ""}
+                      </span>
+                    )}
+                  </span>
+                  <span className="muted feed-when">{r === undefined ? "No longer listed" : r.lastActive}</span>
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
       </section>
 
       <section className="card">

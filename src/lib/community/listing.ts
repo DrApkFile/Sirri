@@ -11,6 +11,10 @@ export interface ListingRequest {
   readonly multisig: string;
   readonly name: string; // "" when unlisting
   readonly theme: string; // "" when unlisting
+  /** A short public description, "" for none (and when unlisting). */
+  readonly about: string;
+  /** Whether anyone may ask to join (a signed request and a club vote, never automatic). */
+  readonly open: boolean;
   readonly member: string;
   readonly issuedAtSec: number;
   readonly signature: Uint8Array;
@@ -19,13 +23,17 @@ export interface ListingRequest {
 /** A signed listing is good for 10 minutes either side of the server's clock. */
 export const LISTING_WINDOW_SEC = 600;
 export const NAME_MAX = 40;
+export const ABOUT_MAX = 140;
 const THEME = /^[a-z0-9-]{1,80}$/;
 
 /** The exact text a member's wallet signs. Plain words, so the wallet shows what it agrees to. */
 export function listingMessage(r: Omit<ListingRequest, "member" | "signature">): string {
-  return r.action === "list"
-    ? `Sirri: list my club on the community page.\nOnly its name, theme and public facts are shown, never what it owns.\nClub: ${r.multisig}\nName: ${r.name}\nTheme: ${r.theme}\nAt: ${r.issuedAtSec}`
-    : `Sirri: remove my club from the community page.\nClub: ${r.multisig}\nAt: ${r.issuedAtSec}`;
+  if (r.action === "unlist") return `Sirri: remove my club from the community page.\nClub: ${r.multisig}\nAt: ${r.issuedAtSec}`;
+  // The lines for a description and joining appear only when used, so a plain listing signs
+  // the same text as before they existed.
+  const about = r.about === "" ? "" : `\nAbout: ${r.about}`;
+  const open = r.open ? "\nOpen to join: anyone may ask; the club votes on each request" : "";
+  return `Sirri: list my club on the community page.\nOnly its name, theme and public facts are shown, never what it owns.\nClub: ${r.multisig}\nName: ${r.name}\nTheme: ${r.theme}${about}${open}\nAt: ${r.issuedAtSec}`;
 }
 
 export interface ListingChecks {
@@ -41,6 +49,9 @@ export async function checkListing(r: ListingRequest, c: ListingChecks): Promise
     const name = r.name.trim();
     if (name === "" || name.length > NAME_MAX || name !== r.name || /[\u0000-\u001f]/.test(name)) return refuse("LISTING_INVALID", "name must be 1-40 plain characters");
     if (!THEME.test(r.theme)) return refuse("LISTING_INVALID", "theme must be a category id");
+    if (r.about.length > ABOUT_MAX || r.about !== r.about.trim() || /[\u0000-\u001f\u007f]/.test(r.about)) return refuse("LISTING_INVALID", "the description must be up to 140 plain characters on one line");
+  } else if (r.about !== "" || r.open) {
+    return refuse("LISTING_INVALID", "unlisting takes no description");
   }
   if (Math.abs(c.nowSec - r.issuedAtSec) > LISTING_WINDOW_SEC) return refuse("LISTING_STALE", "the signed message is older than 10 minutes");
   const message = new TextEncoder().encode(listingMessage(r));
@@ -58,6 +69,9 @@ export interface Listed {
   readonly name: string;
   readonly theme: string;
   readonly listedAtSec: number;
+  /** "" when the club gave none (and for listings made before descriptions existed). */
+  readonly about: string;
+  readonly open: boolean;
 }
 
 /** Public chain facts about a listed club; each is null when it couldn't be read. */
@@ -82,6 +96,35 @@ export interface ClubRow {
   readonly age: string;
   readonly votes: string;
   readonly holdings: "Private";
+  readonly about: string;
+  readonly open: boolean;
+  /** "Last active 3 h ago", or "—". */
+  readonly lastActive: string;
+  readonly badges: readonly Badge[];
+}
+
+/**
+ * Activity badges: earned from public chain facts and Sirri's own count of completed buys, never
+ * from what a club owns, its value or its returns.
+ */
+export interface Badge {
+  readonly id: "buys-1" | "buys-5" | "buys-10" | "members-5" | "busy-week" | "month-old";
+  readonly label: string;
+  /** Why it was earned, in plain words. */
+  readonly meaning: string;
+}
+
+export function badgesFor(f: ChainFacts | undefined, nowSec: number): Badge[] {
+  if (f === undefined) return [];
+  const out: Badge[] = [];
+  const buys = f.buysCompleted;
+  if (buys !== null && buys >= 10) out.push({ id: "buys-10", label: "10 buys", meaning: "Carried out 10 or more buy votes" });
+  else if (buys !== null && buys >= 5) out.push({ id: "buys-5", label: "5 buys", meaning: "Carried out 5 or more buy votes" });
+  else if (buys !== null && buys >= 1) out.push({ id: "buys-1", label: "First buy", meaning: "Carried out its first buy vote" });
+  if (f.members !== null && f.members >= 5) out.push({ id: "members-5", label: "5+ members", meaning: "Has 5 or more members" });
+  if (f.activeDays7 !== null && f.activeDays7 >= 4) out.push({ id: "busy-week", label: "Busy week", meaning: "Active on Solana on 4 or more of the last 7 days" });
+  if (f.createdAtSec !== null && f.createdAtSec <= nowSec && nowSec - f.createdAtSec >= 30 * 86_400) out.push({ id: "month-old", label: "1 month+", meaning: "Started a month or more ago" });
+  return out;
 }
 
 /** One line per listed club: when it last did something on Solana (what it did stays private). */
@@ -123,7 +166,16 @@ function rowOf(l: Listed, f: ChainFacts | undefined, nowSec: number): ClubRow {
     age: age(f?.createdAtSec ?? null, nowSec),
     votes: count(f?.votes ?? null),
     holdings: "Private",
+    about: l.about,
+    open: l.open,
+    lastActive: lastActiveText(f?.lastActiveSec ?? null, nowSec),
+    badges: badgesFor(f, nowSec),
   };
+}
+
+function lastActiveText(at: number | null, nowSec: number): string {
+  const when = ago(at, nowSec);
+  return when === DASH ? DASH : when === "just now" ? "Active just now" : `Last active ${when}`;
 }
 
 const newestListedFirst = (a: Listed, b: Listed) => b.listedAtSec - a.listedAtSec;

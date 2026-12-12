@@ -2,7 +2,7 @@
 // by a wallet that is a member of the club's multisig on chain. Stores only multisig, name, theme.
 import { z } from "zod";
 import type { RefusalCode } from "@/core/errors";
-import { checkListing, NAME_MAX } from "@/lib/community/listing";
+import { ABOUT_MAX, checkListing, NAME_MAX } from "@/lib/community/listing";
 import { communityStore, MAX_LISTED } from "@/lib/community/store";
 import { forgetClubChain, multisigMembers, serverConnection } from "@/lib/community/chain";
 import { verifyWalletSignature } from "@/lib/community/verify";
@@ -18,6 +18,8 @@ const Body = z.strictObject({
   multisig: z.string().regex(ADDRESS),
   name: z.string().max(NAME_MAX),
   theme: z.string().max(80),
+  about: z.string().max(ABOUT_MAX).default(""),
+  open: z.boolean().default(false),
   member: z.string().regex(ADDRESS),
   issuedAtSec: z.number().int(),
   signature: z.base64().refine((s) => Buffer.from(s, "base64").length === 64, "64-byte signature"),
@@ -34,7 +36,7 @@ export async function POST(req: Request): Promise<Response> {
   try {
     if (request.action === "unlist") {
       await communityStore.unlist(request.multisig);
-    } else if (!(await communityStore.list({ multisig: request.multisig, name: request.name, theme: request.theme, listedAtSec: nowSec() }))) {
+    } else if (!(await communityStore.list({ multisig: request.multisig, name: request.name, theme: request.theme, listedAtSec: nowSec(), about: request.about, open: request.open }))) {
       return problem(409, "LISTING_INVALID", `the page already lists ${MAX_LISTED} clubs`);
     }
   } catch (e) {

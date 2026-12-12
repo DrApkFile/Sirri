@@ -19,7 +19,7 @@ function signWith(by: Keypair, message: Uint8Array): Uint8Array {
 }
 
 function signed(by: Keypair, over: Partial<ListingRequest> = {}): ListingRequest {
-  const base = { action: "list" as const, multisig: MULTISIG, name: "Lagos Five", theme: "xstocks-ecosystem", issuedAtSec: NOW, ...over };
+  const base = { action: "list" as const, multisig: MULTISIG, name: "Lagos Five", theme: "xstocks-ecosystem", about: "", open: false, issuedAtSec: NOW, ...over };
   const message = new TextEncoder().encode(listingMessage(base));
   return { ...base, member: by.publicKey.toBase58(), signature: signWith(by, message), ...over };
 }
@@ -61,15 +61,15 @@ describe("/community listing", () => {
 
 describe("/community page rows", () => {
   const listed = [
-    { multisig: "A", name: "Lagos Five", theme: "xstocks-ecosystem", listedAtSec: NOW - 100 },
-    { multisig: "B", name: "Accra Bulls", theme: "solana-ecosystem", listedAtSec: NOW - 10 },
+    { multisig: "A", name: "Lagos Five", theme: "xstocks-ecosystem", listedAtSec: NOW - 100, about: "", open: false },
+    { multisig: "B", name: "Accra Bulls", theme: "solana-ecosystem", listedAtSec: NOW - 10, about: "", open: false },
   ];
   const facts = new Map<string, ChainFacts>([["A", { members: 3, votes: 7, createdAtSec: NOW - 3 * 86_400, lastActiveSec: NOW - 120, activeDays7: 2, buysCompleted: 1, example: false }]]);
 
   it("never carries a holdings figure: holdings are always Private", () => {
     const rows = clubRows(listed, facts, NOW);
     for (const r of rows) {
-      expect(Object.keys(r).sort()).toEqual(["age", "holdings", "members", "multisig", "name", "theme", "votes"]);
+      expect(Object.keys(r).sort()).toEqual(["about", "age", "badges", "holdings", "lastActive", "members", "multisig", "name", "open", "theme", "votes"]);
       expect(r.holdings).toBe("Private");
     }
     expect(JSON.stringify(rows)).not.toMatch(/\$|usd|value|nav|units|amount|return/i);
@@ -95,7 +95,7 @@ describe("/community page rows", () => {
     for (const f of feed) expect(f.text).toBe("Last active 3 h ago");
   });
   it("never shows a nameless row: a blank name becomes the club's short address, and a club with no readable time is left out", () => {
-    const blank = { multisig: "5KwwxCwdBdPj6UsgidCwVZTTUApZ2qpDNDqb9yNyG6up", name: "  ", theme: "t", listedAtSec: NOW };
+    const blank = { multisig: "5KwwxCwdBdPj6UsgidCwVZTTUApZ2qpDNDqb9yNyG6up", name: "  ", theme: "t", listedAtSec: NOW, about: "", open: false };
     const feed = activityFeed([blank, ...listed], new Map([[blank.multisig, at(NOW - 60)], ["A", at(null)]]), NOW);
     expect(feed).toEqual([{ multisig: blank.multisig, name: "Club 5Kww…G6up", text: "Last active 1 min ago", example: false }]);
     for (const f of feed) {
@@ -125,7 +125,7 @@ describe("/community page rows", () => {
 
 describe("task 15: most active clubs", () => {
   const DAY = 86_400;
-  const club = (multisig: string, name: string) => ({ multisig, name, theme: "solana-ecosystem", listedAtSec: NOW });
+  const club = (multisig: string, name: string) => ({ multisig, name, theme: "solana-ecosystem", listedAtSec: NOW, about: "", open: false });
   const fact = (members: number | null, buysCompleted: number | null, activeDays7: number | null, ageDays: number | null): ChainFacts => ({
     members,
     votes: 4,
@@ -183,7 +183,7 @@ describe("task 16: live counts, honestly", () => {
   const DAY = 86_400;
   const midnight = Math.floor(NOW / DAY) * DAY;
   const f = (members: number | null, createdAtSec: number | null): ChainFacts => ({ members, votes: 1, createdAtSec, lastActiveSec: null, activeDays7: null, buysCompleted: null, example: false });
-  const listed = [{ multisig: "A", name: "A", theme: "t", listedAtSec: 0 }];
+  const listed = [{ multisig: "A", name: "A", theme: "t", listedAtSec: 0, about: "", open: false }];
   const priced = [
     { multisig: "B", transactionIndex: 2n, boundAtSec: midnight + 10 }, // today, executed
     { multisig: "B", transactionIndex: 3n, boundAtSec: midnight + 20 }, // today, not executed
