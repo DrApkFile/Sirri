@@ -22,6 +22,29 @@ export function ResearchFeed() {
   const [clubs, setClubs] = useState<StoredClub[]>([]);
   const [pick, setPick] = useState<Pick>(undefined);
   const busy = useRef(false);
+  const feed = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState(0);
+
+  /** One card up or down (the buttons and arrow keys on a laptop; phones swipe). */
+  const step = useCallback((dir: 1 | -1) => {
+    const el = feed.current;
+    if (el === null) return;
+    el.scrollBy({ top: dir * el.clientHeight, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, []);
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      const t = e.target as HTMLElement | null;
+      if (t !== null && (t.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName))) return;
+      if (e.altKey || e.ctrlKey || e.metaKey || document.querySelector("[role=dialog]") !== null) return;
+      const dir = e.key === "ArrowDown" || e.key === "PageDown" || e.key === "j" ? 1 : e.key === "ArrowUp" || e.key === "PageUp" || e.key === "k" ? -1 : 0;
+      if (dir === 0) return;
+      e.preventDefault();
+      step(dir);
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [step]);
 
   const more = useCallback(async () => {
     if (busy.current || !hasMore) return;
@@ -67,9 +90,14 @@ export function ResearchFeed() {
     <section className="research" aria-label="Research">
       <header className="research-head">
         <h1>Research</h1>
-        <p className="muted">Trending on Solana now, from CoinGecko. Scroll for the next token.</p>
+        <p className="muted">Trending on Solana now, from CoinGecko. Swipe, scroll or use the arrow keys for the next token.</p>
       </header>
-      <div className="research-feed">
+      <div className="research-wrap">
+      <div
+        className="research-feed"
+        ref={feed}
+        onScroll={(e) => setAt(Math.round(e.currentTarget.scrollTop / Math.max(1, e.currentTarget.clientHeight)))}
+      >
         {cards.map((c, i) => (
           <TokenCard key={c.mint} card={c} index={i} total={cards.length} onNear={onNear} onShare={() => setPick({ kind: "share", card: c })} onPropose={() => setPick({ kind: "propose", card: c })} />
         ))}
@@ -84,6 +112,17 @@ export function ResearchFeed() {
         )}
         {!hasMore && !loading && cards.length > 0 ? <div className="research-slide research-note"><p className="muted">That&apos;s every trending token CoinGecko lists right now. Check back later.</p></div> : null}
         {!loading && error === undefined && cards.length === 0 && !hasMore ? <div className="research-slide research-note"><p className="muted">CoinGecko lists no trending Solana tokens right now.</p></div> : null}
+      </div>
+      {cards.length > 0 ? (
+        <div className="research-nav" aria-label="Move between tokens">
+          <button className="btn secondary" type="button" aria-label="Previous token" disabled={at <= 0} onClick={() => step(-1)}>
+            ↑
+          </button>
+          <button className="btn secondary" type="button" aria-label="Next token" disabled={at >= cards.length - 1 && !hasMore} onClick={() => step(1)}>
+            ↓
+          </button>
+        </div>
+      ) : null}
       </div>
       <CoinGeckoAttribution pricedAtSec={readAt} />
       <Sheet title={pick?.kind === "propose" ? `Propose ${pick.card.symbol} to a club` : `Share ${pick?.card.symbol ?? ""} to a club`} open={pick !== undefined} onClose={() => setPick(undefined)}>

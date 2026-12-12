@@ -493,6 +493,13 @@ header.top .token-search.compact button { padding: 8px 16px; font-size: 14px; ba
 .research-head p { margin: 0 0 12px; }
 .research-feed { height: calc(100dvh - var(--header-h) - 150px); min-height: 460px; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; border-radius: var(--radius); scrollbar-width: none; }
 .research-feed::-webkit-scrollbar { display: none; }
+.research-wrap { position: relative; }
+.research-nav { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .research-nav { display: flex; flex-direction: column; gap: 8px; position: absolute; right: -60px; top: 50%; transform: translateY(-50%); }
+  .research-nav .btn { width: 44px; height: 44px; padding: 0; border-radius: 9999px; font-size: 18px; background: var(--panel); }
+}
+@media (hover: hover) and (pointer: fine) and (max-width: 900px) { .research-nav { right: 8px; } }
 .research-slide { scroll-snap-align: start; scroll-snap-stop: always; height: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; padding: 20px; margin-bottom: 12px; background: var(--panel); border-radius: var(--radius); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); overflow: hidden; }
 .research-note { align-items: center; justify-content: center; text-align: center; }
 .tc-top { display: flex; align-items: center; gap: 12px; }
