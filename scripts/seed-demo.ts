@@ -5,6 +5,10 @@
 // checked on chain and recorded if it landed; repeatable), --origin <url> (default the deployed site), --days <1-7> (spread over days; rerun each
 // day), --gap-min <minutes between steps> (default 3), --wallets <dir> (default ~/.sirri-demo-wallets).
 // Devnet only. Resumable: a rerun continues from the state file and never repeats a sent step.
+// A buy runs as one unit (propose and attach at once, then its approvals and completion), so its
+// price is attached within the quote's 5 minutes and settled within the dealer's 30. A buy whose
+// price ran out anyway (an older run, a long pause) is ended with the members' votes and proposed
+// again with a new price on the next run; the funder first sends its proposer that extra proposal's cost.
 // Writes evidence/seed-demo.json with every signature. Never writes rows to the database directly.
 import { execSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -179,7 +183,8 @@ const evidence = () =>
       const s = state.clubs[c.id]!;
       return { id: c.id, name: c.name, theme: c.theme, multisig: s.multisig, vault: s.vault, members: c.members.map((m) => wallets[m].address), solscan: solscanAccount(s.multisig) };
     }),
-    funding: Object.entries(state.funded).flatMap(([w, f]) => f.transfers.map((t) => ({ wallet: wallets[w as WalletName].address, lamports: t.lamports, signature: t.signature, solscan: solscan(t.signature) }))),
+    // Keys are a wallet name, or `<wallet>:topup:<buy>` for a top-up before a buy proposed again.
+    funding: Object.entries(state.funded).flatMap(([w, f]) => f.transfers.map((t) => ({ wallet: wallets[w.split(":")[0] as WalletName].address, lamports: t.lamports, signature: t.signature, solscan: solscan(t.signature) }))),
     steps: steps
       .filter((s) => state.done[s.id] !== undefined)
       .map((s) => {
@@ -187,6 +192,7 @@ const evidence = () =>
         return { id: s.id, club: s.club, kind: s.kind, actor: wallets[s.actor].address, at: new Date(d.at * 1000).toISOString(), signatures: d.signatures, solscan: d.signatures.map(solscan) };
       })
       .sort((a, b) => a.at.localeCompare(b.at)),
+    repriced: Object.entries(state.repriced ?? {}).map(([id, r]) => ({ id, at: new Date(r.at * 1000).toISOString(), replacedVote: r.replaced, newVote: r.index, signatures: r.signatures, solscan: r.signatures.map(solscan) })),
   });
 
 // A transfer an earlier run sent without recording it (--funding-sent): recorded if the chain shows it landed.
@@ -204,13 +210,12 @@ for (const signature of args.flatMap((a, i) => (args[i - 1] === "--funding-sent"
   console.log(`--funding-sent ${signature}: landed, ${sol(t.lamports)} to ${t.wallet}; recorded`);
 }
 
-for (const w of WALLETS) {
-  const rec = (state.funded[w] ??= emptyFunding());
+const fundingDeps = (w: WalletName) => {
   const to = wallets[w].keypair.publicKey;
-  await fundWallet(rec, estimate.perWallet[w], {
+  return {
     rpc: connection,
     balance: async () => BigInt(await connection.getBalance(to, "confirmed")),
-    sign: async (lamports) => {
+    sign: async (lamports: bigint) => {
       const { blockhash, lastValidBlockHeight } = await connection.getLatestBlockhash("confirmed");
       const message = new TransactionMessage({ payerKey: funder.publicKey, recentBlockhash: blockhash, instructions: [SystemProgram.transfer({ fromPubkey: funder.publicKey, toPubkey: to, lamports })] }).compileToV0Message();
       const tx = new VersionedTransaction(message);
@@ -219,14 +224,33 @@ for (const w of WALLETS) {
       return { signature, lastValidBlockHeight, send: () => connection.sendRawTransaction(tx.serialize(), { skipPreflight: false, preflightCommitment: "confirmed", maxRetries: 5 }) };
     },
     save,
-    log: (l) => console.log(`   ${w}: ${l}`),
-  });
+    log: (l: string) => console.log(`   ${w}: ${l}`),
+  };
+};
+// A buy proposed again costs its proposer one more proposal; the funder sends exactly that first,
+// so the wallet's planned budget for the rest stays whole. The target is kept, so a rerun never sends twice.
+const topUp = async (w: WalletName, lamports: bigint, key: string): Promise<void> => {
+  const id = `${w}:topup:${key}`;
+  const rec = (state.funded[id] ??= emptyFunding());
+  const target = (state.notes[`topup:${id}`] ??= {});
+  if (target.need === undefined) {
+    target.need = (BigInt(await connection.getBalance(wallets[w].keypair.publicKey, "confirmed")) + lamports).toString();
+    save();
+  }
+  await fundWallet(rec, BigInt(target.need), fundingDeps(w));
+  const sent = rec.transfers.map((t) => `${sol(BigInt(t.lamports))} ${solscan(t.signature)}`);
+  console.log(`   topped up ${w}${sent.length === 0 ? ": already held enough" : `: ${sent.join(", ")}`}`);
+};
+
+for (const w of WALLETS) {
+  const rec = (state.funded[w] ??= emptyFunding());
+  await fundWallet(rec, estimate.perWallet[w], fundingDeps(w));
   const sent = rec.transfers.map((t) => `${sol(BigInt(t.lamports))} ${solscan(t.signature)}`);
   console.log(`funded ${w}${sent.length === 0 ? ": already held enough" : `: ${sent.join(", ")}`}`);
 }
 evidence();
 
-const { runStep, NeedsHuman } = await import("./lib/seedDemo/run");
+const { runStep, NeedsHuman, Redo } = await import("./lib/seedDemo/run");
 const byId = new Map(DEMO_CLUBS.map((c) => [c.id, c]));
 for (;;) {
   const today = seedDay(state.startedAtSec, Math.floor(Date.now() / 1000));
@@ -242,7 +266,7 @@ for (;;) {
   const plan = byId.get(next.club)!;
   console.log(`\n[${new Date().toISOString()}] ${next.id} (${next.actor}, ${plan.name})`);
   try {
-    const signatures = await runStep({ origin, state, save, wallets, log: (l) => console.log(`   ${l}`) }, plan, next);
+    const signatures = await runStep({ origin, state, save, wallets, topUp, log: (l) => console.log(`   ${l}`) }, plan, next);
     state.done[next.id] = { at: Math.floor(Date.now() / 1000), signatures };
     save();
     evidence();
@@ -250,6 +274,10 @@ for (;;) {
   } catch (e) {
     save();
     evidence();
+    if (e instanceof Redo) {
+      console.log(`   ${e.message}`);
+      continue;
+    }
     console.error(`   stopped: ${e instanceof Error ? e.message : String(e)}`);
     process.exit(e instanceof NeedsHuman ? 3 : 1);
   }

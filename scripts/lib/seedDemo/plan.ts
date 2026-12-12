@@ -173,19 +173,29 @@ function interleave(steps: readonly Step[]): Step[] {
   const queues = new Map<string, Step[]>();
   for (const s of steps) queues.set(s.club, [...(queues.get(s.club) ?? []), s]);
   const out: Step[] = [];
-  // A club's whole setup runs together (later steps need it); after that one step per club in turn.
+  // A club's whole setup runs together (later steps need it); after that one unit per club in turn.
+  // A buy (propose, attach, approvals, complete) and a cash-out are one unit each: a buy's price
+  // must be attached within the quote's life and settled within the dealer's window, so other
+  // clubs' steps never run in between.
   for (const q of queues.values()) while (q[0] !== undefined && isSetup(q[0].kind)) out.push(q.shift()!);
   for (let more = true; more; ) {
     more = false;
     for (const q of queues.values()) {
-      const next = q.shift();
-      if (next !== undefined) {
-        out.push(next);
-        more = true;
-      }
+      const first = q.shift();
+      if (first === undefined) continue;
+      out.push(first);
+      more = true;
+      while (q[0] !== undefined && unitOf(q[0]) !== undefined && unitOf(q[0]) === unitOf(first)) out.push(q.shift()!);
     }
   }
   return out;
+}
+
+/** The unit a step belongs to: one buy (by number) or the cash-out; undefined for a step on its own. */
+export function unitOf(s: Step): string | undefined {
+  if (s.kind.startsWith("buy-")) return `buy:${String(s.n)}`;
+  if (s.kind.startsWith("cashout-")) return "cashout";
+  return undefined;
 }
 
 const isSetup = (k: StepKind): boolean => k === "create" || k.startsWith("setup-");
@@ -297,3 +307,34 @@ export function checkClubFunds(c: ClubPlan, solMicroUsd: bigint, spreadBps: bigi
   }
   return { ok: true };
 }
+
+// ---- a buy whose price ran out (pure; run.ts acts on these) ----
+
+/** How long the dealer holds an attached price while members approve (SETTLE_WINDOW_SEC in src/lib/dealer/guard.ts). */
+export type PriceVerdict = { readonly kind: "ok" } | { readonly kind: "attach" } | { readonly kind: "stale"; readonly why: string };
+
+/**
+ * Whether a buy can still settle: attached with at least `minLeftSec` of the window left (ok), not
+ * attached but its kept quote still fresh enough to attach (attach), or neither (stale).
+ */
+export function priceVerdict(p: { readonly boundAtSec: number | undefined; readonly quoteExpiresAtSec: number | undefined; readonly nowSec: number; readonly windowSec: number; readonly minLeftSec: number; readonly quoteMinLeftSec: number }): PriceVerdict {
+  if (p.boundAtSec !== undefined) {
+    if (p.boundAtSec + p.windowSec - p.nowSec >= p.minLeftSec) return { kind: "ok" };
+    return { kind: "stale", why: `its price was attached ${Math.floor((p.nowSec - p.boundAtSec) / 60)} min ago and holds ${p.windowSec / 60} min` };
+  }
+  if (p.quoteExpiresAtSec !== undefined && p.quoteExpiresAtSec - p.nowSec >= p.quoteMinLeftSec) return { kind: "attach" };
+  return { kind: "stale", why: "its price expired before it was attached" };
+}
+
+/**
+ * Which members end a vote, as the Votes tab's Cancel does: an open vote is rejected (Squads ends
+ * it once approval can't reach the threshold: members − threshold + 1 rejections), an approved one
+ * cancelled (threshold votes). Rejections come only from members who haven't approved, so no
+ * approval is withdrawn. Undefined when those members can't reach the count.
+ */
+export function votersToEnd(p: { readonly members: readonly { readonly name: WalletName; readonly address: string }[]; readonly approved: ReadonlySet<string>; readonly voted: ReadonlySet<string>; readonly threshold: number; readonly reject: boolean }): WalletName[] | undefined {
+  const need = Math.max(0, (p.reject ? p.members.length - p.threshold + 1 : p.threshold) - p.voted.size);
+  const can = p.members.filter((m) => !p.voted.has(m.address) && (!p.reject || !p.approved.has(m.address))).map((m) => m.name);
+  return can.length < need ? undefined : can.slice(0, need);
+}
+

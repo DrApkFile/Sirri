@@ -7,7 +7,7 @@ import { inviteUrl, toBase64Url } from "@/lib/club/invite";
 import { base64UrlToBytes, loadSnapshot } from "@/lib/club/snapshot";
 import type { StoredClub } from "@/lib/club/store";
 import { browserConnection, sendSigned, signAndSend, signPresigned, type SendOutcome } from "@/lib/solana/browser";
-import { buildApprove, buildCreateClub, proposalStatus } from "@/lib/squads/instructions";
+import { buildApprove, buildCancel, buildCreateClub, buildReject, proposalStatus, type ProposalStatus } from "@/lib/squads/instructions";
 import { fundVault, readSetup } from "@/lib/club/setup";
 import { clubContext, runSetupStep } from "@/lib/club/setupSteps";
 import { addMoney } from "@/lib/club/contribute";
@@ -21,7 +21,8 @@ import { openChatSession, readChat, sendChat } from "@/lib/club/chatClient";
 import { sendListing } from "@/lib/community/listClient";
 import { TEST_MIRRORS, type MirrorAsset } from "@/lib/dealer/inventory";
 import { NETWORK } from "@/lib/network";
-import { BUY_USD, thresholdOf, type ClubPlan, type Step, type WalletName } from "./plan";
+import { SETTLE_WINDOW_SEC } from "@/lib/dealer/guard";
+import { BUY_USD, COST, priceVerdict, thresholdOf, votersToEnd, type ClubPlan, type Step, type WalletName } from "./plan";
 import type { KeyWallet } from "./browserShim";
 import type { SeedState } from "./state";
 
@@ -33,10 +34,25 @@ export interface RunCtx {
   readonly log: (line: string) => void;
   /** What the club's buys buy; the demo seed leaves it out and buys the first mirror (tSPYx). */
   readonly buyAsset?: MirrorAsset;
+  /** Sends `lamports` more to a wallet before a step costs more than planned (a buy proposed again). */
+  readonly topUp?: (wallet: WalletName, lamports: bigint, key: string) => Promise<void>;
 }
 
 /** Stops the run: a human must look before anything else is sent (an unknown private payment, say). */
 export class NeedsHuman extends Error {}
+
+/**
+ * The step's buy was proposed again (its price ran out), so the steps after the proposal start
+ * over: the caller marks nothing done and goes on with the first step not done.
+ */
+export class Redo extends Error {}
+
+/** A buy's price must still hold this long before an approval (the approvals and completion follow within minutes). */
+export const APPROVE_MIN_LEFT_SEC = 15 * 60;
+/** ...and this long before completing it. */
+export const COMPLETE_MIN_LEFT_SEC = 2 * 60;
+/** A kept quote closer than this to expiring isn't attached; the buy is proposed again. */
+const QUOTE_MIN_LEFT_SEC = 20;
 
 const BUY_ASSET = TEST_MIRRORS[0];
 
@@ -89,6 +105,7 @@ export async function runStep(ctx: RunCtx, plan: ClubPlan, step: Step): Promise<
     case "buy-attach":
       return buyAttach(ctx, plan, step);
     case "buy-approve":
+      if (await freshBuy(ctx, plan, step, APPROVE_MIN_LEFT_SEC)) throw new Redo(`${plan.name}: buy ${String(step.n)} was proposed again; its approvals start over`);
       return voteApprove(ctx, storedClub(ctx, plan), buyIndex(ctx, plan, step), w);
     case "buy-complete":
       return buyComplete(ctx, plan, step, w);
@@ -197,11 +214,20 @@ function buyIndex(ctx: RunCtx, plan: ClubPlan, step: Step): bigint {
 async function buyPropose(ctx: RunCtx, plan: ClubPlan, step: Step, w: KeyWallet): Promise<string[]> {
   const n = note(ctx, `${plan.id}:buy:${step.n}`);
   const club = storedClub(ctx, plan);
+  if (n.index !== undefined && (await proposalStatus(conn(ctx), msPda(club), BigInt(n.index))) !== "missing") return [];
+  return proposeAndAttach(ctx, plan, step.n ?? 0, w);
+}
+
+/**
+ * As on the Buy screen: the club is read, the price fetched, the vote built and sent, and the
+ * price attached at once, while the quote is fresh (it lives QUOTE_TTL_SEC, 5 minutes).
+ */
+async function proposeAndAttach(ctx: RunCtx, plan: ClubPlan, buy: number, w: KeyWallet): Promise<string[]> {
+  const n = note(ctx, `${plan.id}:buy:${buy}`);
+  const club = storedClub(ctx, plan);
   const connection = conn(ctx);
-  if (n.index !== undefined && (await proposalStatus(connection, msPda(club), BigInt(n.index))) !== "missing") return [];
   const asset = ctx.buyAsset ?? BUY_ASSET;
   if (asset === undefined) throw new Error("the dealer sells nothing");
-  // As on the Buy screen: the club is read first, then the price, then the vote is built and sent.
   const snap = await loadSnapshot(club, club.seed, ctx.log);
   const offer = await requestQuote(club.multisig, asset.devnetMint, BUY_USD, [club.seed]);
   if (!offer.ok) throw new Error(`${plan.name}: no price (${offer.code}: ${offer.detail})`);
@@ -211,18 +237,94 @@ async function buyPropose(ctx: RunCtx, plan: ClubPlan, step: Step, w: KeyWallet)
   ctx.save();
   const sigs: string[] = [];
   for (const batch of built.batches) sigs.push(...landedOrThrow(await signAndSend(connection, w.keypair.publicKey, batch, w.signTransaction), "proposing the buy"));
+  const attached = await attachQuote(offer.value, club.multisig, built.transactionIndex, [club.seed]);
+  if (!attached.ok) throw new Error(`${plan.name}: buy #${built.transactionIndex} was proposed but its price wasn't attached (${attached.code}: ${attached.detail}). Rerun: the buy is proposed again if its price ran out.`);
   return sigs;
 }
 
 async function buyAttach(ctx: RunCtx, plan: ClubPlan, step: Step): Promise<string[]> {
+  await freshBuy(ctx, plan, step, QUOTE_MIN_LEFT_SEC);
+  return [];
+}
+
+/** Why a buy can't settle any more, or undefined when it still can (attaching a kept, still-fresh price if needed). */
+async function staleBuy(ctx: RunCtx, plan: ClubPlan, club: StoredClub & { seed: Uint8Array }, index: bigint, status: ProposalStatus, buy: number, minLeftSec: number): Promise<string | undefined> {
+  if (status === "rejected" || status === "cancelled") return `vote #${index} is ${status}`;
+  if (status !== "active" && status !== "approved") throw new NeedsHuman(`${plan.name}: vote #${index} is ${status}`);
+  const attached = await fetchAttached(club.multisig, index, [club.seed]);
+  if (!attached.ok && attached.code !== "QUOTE_NOT_ATTACHED") throw new Error(`${plan.name}: couldn't read buy #${index}'s price (${attached.code}: ${attached.detail})`);
+  const offer = JSON.parse(ctx.state.notes[`${plan.id}:buy:${buy}`]?.offer ?? "null") as QuoteOffer | null;
+  const verdict = priceVerdict({
+    boundAtSec: attached.ok ? attached.value.boundAtSec : undefined,
+    quoteExpiresAtSec: offer?.quote.expiresAtSec,
+    nowSec: Math.floor(Date.now() / 1000),
+    windowSec: SETTLE_WINDOW_SEC,
+    minLeftSec,
+    quoteMinLeftSec: QUOTE_MIN_LEFT_SEC,
+  });
+  if (verdict.kind === "ok") return undefined;
+  if (verdict.kind === "stale" || offer === null) return verdict.kind === "stale" ? verdict.why : "its price wasn't kept";
+  const done = await attachQuote(offer, club.multisig, index, [club.seed]);
+  if (done.ok) return undefined; // attached just now: its window starts now
+  if (done.code === "QUOTE_EXPIRED") return "its price expired before it was attached";
+  throw new NeedsHuman(`${plan.name}: buy #${index} has no price attached (${done.code}: ${done.detail}).`);
+}
+
+/**
+ * Makes sure the step's buy can still settle: its price attached and holding at least `minLeftSec`.
+ * If not (the price expired before it was attached, or its window ran out), ends that vote with
+ * the members who haven't approved it (reject; cancel if already approved) and proposes the buy
+ * again with a new price, attached at once. Returns true when it proposed again.
+ */
+async function freshBuy(ctx: RunCtx, plan: ClubPlan, step: Step, minLeftSec: number): Promise<boolean> {
+  const buy = step.n ?? 0;
   const club = storedClub(ctx, plan);
   const index = buyIndex(ctx, plan, step);
-  if ((await fetchAttached(club.multisig, index, [club.seed])).ok) return [];
-  const offer = JSON.parse(ctx.state.notes[`${plan.id}:buy:${step.n}`]?.offer ?? "null") as QuoteOffer | null;
-  if (offer === null) throw new Error("the buy's price wasn't kept");
-  const attached = await attachQuote(offer, club.multisig, index, [club.seed]);
-  if (!attached.ok) throw new NeedsHuman(`${plan.name}: buy #${index} has no price attached (${attached.code}: ${attached.detail}). Cancel it from the club's Votes tab.`);
-  return [];
+  const connection = conn(ctx);
+  const status = await proposalStatus(connection, msPda(club), index);
+  if (status === "executed") return false;
+  const why = await staleBuy(ctx, plan, club, index, status, buy, minLeftSec);
+  if (why === undefined) return false;
+  const proposer = plan.buys[buy - 1]?.by;
+  if (proposer === undefined) throw new Error(`${plan.id} has no buy ${buy}`);
+  ctx.log(`buy #${index} can't settle: ${why}. Ending that vote and proposing the buy again with a new price.`);
+  const n = (ctx.state.repriced ??= {});
+  const k = Object.keys(n).filter((id) => id.startsWith(`${plan.id}:buy:${buy}:`)).length;
+  const id = `${plan.id}:buy:${buy}:${k}`;
+  const sigs = await endVote(ctx, plan, club, index, status);
+  await ctx.topUp?.(proposer, COST.proposeFee + COST.proposalRent, id);
+  sigs.push(...(await proposeAndAttach(ctx, plan, buy, ctx.wallets[proposer])));
+  n[id] = { at: Math.floor(Date.now() / 1000), replaced: index.toString(), index: note(ctx, `${plan.id}:buy:${buy}`).index ?? "", signatures: sigs };
+  // The new vote needs its approvals again: those steps (and completing it) are no longer done.
+  for (const d of Object.keys(ctx.state.done)) if (d.startsWith(`${plan.id}:buy-approve:${buy}:`) || d === `${plan.id}:buy-complete:${buy}`) delete ctx.state.done[d];
+  ctx.save();
+  return true;
+}
+
+/** Ends an open (reject) or approved (cancel) vote with members' votes, as the Votes tab's Cancel does. */
+async function endVote(ctx: RunCtx, plan: ClubPlan, club: StoredClub, index: bigint, status: ProposalStatus): Promise<string[]> {
+  if (status === "rejected" || status === "cancelled") return [];
+  const [pda] = multisig.getProposalPda({ multisigPda: msPda(club), transactionIndex: index });
+  const p = await multisig.accounts.Proposal.fromAccountAddress(conn(ctx), pda);
+  const approved = new Set(p.approved.map((x) => x.toBase58()));
+  const reject = status === "active";
+  const voters = votersToEnd({
+    members: plan.members.map((m) => ({ name: m, address: ctx.wallets[m].address })),
+    approved,
+    voted: new Set((reject ? p.rejected : p.cancelled).map((x) => x.toBase58())),
+    threshold: thresholdOf(plan.members.length),
+    reject,
+  });
+  if (voters === undefined) throw new NeedsHuman(`${plan.name}: vote #${index} can't be ended by the members who haven't approved it. Cancel it from the club's Votes tab.`);
+  const sigs: string[] = [];
+  for (const m of voters) {
+    const w = ctx.wallets[m];
+    const ix = reject ? buildReject(msPda(club), index, w.keypair.publicKey) : buildCancel(msPda(club), index, w.keypair.publicKey);
+    sigs.push(...landedOrThrow(await signAndSend(conn(ctx), w.keypair.publicKey, [ix], w.signTransaction), `${reject ? "rejecting" : "cancelling"} vote #${index}`));
+  }
+  const after = await proposalStatus(conn(ctx), msPda(club), index);
+  if (after !== "rejected" && after !== "cancelled") throw new Error(`${plan.name}: vote #${index} is still ${after} after ${sigs.length} vote(s) to end it`);
+  return sigs;
 }
 
 async function voteApprove(ctx: RunCtx, club: StoredClub, index: bigint, w: KeyWallet): Promise<string[]> {
@@ -237,6 +339,7 @@ async function buyComplete(ctx: RunCtx, plan: ClubPlan, step: Step, w: KeyWallet
   const index = buyIndex(ctx, plan, step);
   const connection = conn(ctx);
   if ((await proposalStatus(connection, msPda(club), index)) === "executed") return [];
+  if (await freshBuy(ctx, plan, step, COMPLETE_MIN_LEFT_SEC)) throw new Redo(`${plan.name}: buy ${String(step.n)} was proposed again; its approvals start over`);
   const attached = await fetchAttached(club.multisig, index, [club.seed]);
   if (!attached.ok) throw new NeedsHuman(`${plan.name}: buy #${index} has no attached price (${attached.code})`);
   const snap = await loadSnapshot(club, club.seed, ctx.log);

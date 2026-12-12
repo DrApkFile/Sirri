@@ -164,7 +164,7 @@ for (const n of NAMES) {
 }
 evidence();
 
-const { runStep, NeedsHuman } = await import("./lib/seedDemo/run");
+const { runStep, NeedsHuman, Redo } = await import("./lib/seedDemo/run");
 for (;;) {
   const next = nextStep(steps, new Set(Object.keys(state.done)), 0);
   if (next === "finished" || next === "wait") break;
@@ -178,6 +178,10 @@ for (;;) {
   } catch (e) {
     save();
     evidence();
+    if (e instanceof Redo) {
+      console.log(`   ${e.message}`);
+      continue;
+    }
     console.error(`   stopped: ${e instanceof Error ? e.message : String(e)}`);
     process.exit(e instanceof NeedsHuman ? 3 : 1);
   }

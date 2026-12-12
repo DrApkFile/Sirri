@@ -35,6 +35,11 @@ export const SeedState = z.strictObject({
   notes: z.record(z.string(), z.record(z.string(), z.string())),
   /** Per wallet: the funder's transfers, one maybe in flight, and whether funding is complete. */
   funded: z.record(z.string(), FundingRecord),
+  /**
+   * Buys proposed again because their price ran out, keyed `<club>:buy:<n>:<k>`: the vote that was
+   * ended, the new vote, and every signature sent for it (votes to end the old one, the new proposal).
+   */
+  repriced: z.record(z.string(), z.strictObject({ at: z.number().int(), replaced: z.string(), index: z.string(), signatures: z.array(z.string()) })).optional(),
 });
 export type SeedState = z.infer<typeof SeedState>;
 
@@ -80,6 +85,8 @@ export interface Evidence {
   readonly clubs: readonly { id: string; name: string; theme: string; multisig: string; vault: string; members: readonly string[]; solscan: string }[];
   readonly funding: readonly { wallet: string; lamports: string; signature: string; solscan: string }[];
   readonly steps: readonly EvidenceStep[];
+  /** Buys proposed again because their price ran out: the vote ended, the new vote, the signatures. */
+  readonly repriced?: readonly { id: string; at: string; replacedVote: string; newVote: string; signatures: readonly string[]; solscan: readonly string[] }[];
 }
 
 export const solscan = (sig: string): string => `https://solscan.io/tx/${sig}?cluster=devnet`;

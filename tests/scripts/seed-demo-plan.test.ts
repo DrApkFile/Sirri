@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BUY_USD, checkClubFunds, DEMO_CLUBS, estimateCost, nextStep, planSteps, seedDay, thresholdOf, WALLETS, type ClubPlan } from "../../scripts/lib/seedDemo/plan";
+import { BUY_USD, checkClubFunds, DEMO_CLUBS, estimateCost, nextStep, planSteps, priceVerdict, seedDay, thresholdOf, votersToEnd, WALLETS, type ClubPlan, type WalletName } from "../../scripts/lib/seedDemo/plan";
 
 const SOL_59 = 59_000_000n; // micro-USD per SOL
 const rent = (members: number) => 2_000_000n + BigInt(members) * 300_000n;
@@ -50,6 +50,21 @@ describe("seed:demo plan", () => {
         expect(at(`${c.id}:buy-propose:${n}`)).toBeLessThan(at(`${c.id}:buy-attach:${n}`));
         expect(at(`${c.id}:buy-attach:${n}`)).toBeLessThan(at(`${c.id}:buy-complete:${n}`));
       });
+    }
+  });
+
+  it("runs a buy and a cash-out as one unit: no other club's step comes between their first and last step", () => {
+    for (const days of [1, 3]) {
+      const steps = planSteps(DEMO_CLUBS, days);
+      for (const c of DEMO_CLUBS) {
+        const units = [...c.buys.map((_, i) => [`${c.id}:buy-propose:${i + 1}`, `${c.id}:buy-complete:${i + 1}`]), ...(c.cashOut ? [[`${c.id}:cashout-propose`, `${c.id}:cashout-pay`]] : [])];
+        for (const [from, to] of units) {
+          const a = steps.findIndex((s) => s.id === from);
+          const b = steps.findIndex((s) => s.id === to);
+          expect(a).toBeGreaterThanOrEqual(0);
+          expect(steps.slice(a, b + 1).every((s) => s.club === c.id)).toBe(true);
+        }
+      }
     }
   });
 
@@ -109,5 +124,45 @@ describe("seed:demo plan", () => {
     const poor: ClubPlan = { ...DEMO_CLUBS[0]!, contributions: { operator: 10_000_000n, ana: 10_000_000n }, buys: [{ by: "ana", completeBy: "operator" }, { by: "ana", completeBy: "operator" }] };
     expect(checkClubFunds(poor, SOL_59, 50n).ok).toBe(false);
     expect(BUY_USD).toBe("1");
+  });
+
+  it("12 Dec day 2 resumes: after all five proposals and two attaches, the next step is club 1's approval, and each buy then runs to completion", () => {
+    const steps = planSteps(DEMO_CLUBS, 3);
+    const day0 = steps.filter((s) => s.day === 0).map((s) => s.id);
+    const done = new Set([...day0, ...DEMO_CLUBS.map((c) => `${c.id}:buy-propose:1`), "c1:buy-attach:1", "c2:buy-attach:1"]);
+    const next = nextStep(steps, done, 1);
+    expect(next !== "wait" && next !== "finished" && next.id.startsWith("c1:buy-approve:1:")).toBe(true);
+    const open = steps.filter((s) => s.day === 1 && !done.has(s.id)).map((s) => s.id);
+    expect(open.indexOf("c1:buy-complete:1")).toBeLessThan(open.indexOf("c2:buy-approve:1:chidi") === -1 ? open.findIndex((id) => id.startsWith("c2:")) : open.indexOf("c2:buy-approve:1:chidi"));
+    expect(open.indexOf("c3:buy-attach:1")).toBeGreaterThan(open.indexOf("c2:buy-complete:1"));
+  });
+
+  it("judges a buy's price: attached with enough window left, a kept quote still fresh to attach, or stale", () => {
+    const base = { windowSec: 1800, minLeftSec: 900, quoteMinLeftSec: 20 };
+    expect(priceVerdict({ ...base, boundAtSec: 1000, quoteExpiresAtSec: undefined, nowSec: 1000 + 600 })).toEqual({ kind: "ok" });
+    expect(priceVerdict({ ...base, boundAtSec: 1000, quoteExpiresAtSec: undefined, nowSec: 1000 + 901 }).kind).toBe("stale");
+    // 12 Dec: c1 attached at 03:33, approval reached at 04:10, 37 minutes later.
+    expect(priceVerdict({ ...base, boundAtSec: 0, quoteExpiresAtSec: undefined, nowSec: 37 * 60 })).toEqual({ kind: "stale", why: "its price was attached 37 min ago and holds 30 min" });
+    expect(priceVerdict({ ...base, boundAtSec: undefined, quoteExpiresAtSec: 300, nowSec: 100 })).toEqual({ kind: "attach" });
+    // 12 Dec: c3's quote, 6.5 minutes old (it lives 5).
+    expect(priceVerdict({ ...base, boundAtSec: undefined, quoteExpiresAtSec: 300, nowSec: 390 })).toEqual({ kind: "stale", why: "its price expired before it was attached" });
+    expect(priceVerdict({ ...base, boundAtSec: undefined, quoteExpiresAtSec: 300, nowSec: 290 }).kind).toBe("stale");
+    expect(priceVerdict({ ...base, boundAtSec: undefined, quoteExpiresAtSec: undefined, nowSec: 0 }).kind).toBe("stale");
+  });
+
+  it("ends a stale vote with members who haven't approved it, as many as Squads needs", () => {
+    const m = (names: WalletName[]) => names.map((name) => ({ name, address: `addr-${name}` }));
+    const none = new Set<string>();
+    // c3: 4 members, threshold 3, dami proposed and approved: 2 rejections, never dami's.
+    expect(votersToEnd({ members: m(["operator", "ana", "chidi", "dami"]), approved: new Set(["addr-dami"]), voted: none, threshold: 3, reject: true })).toEqual(["operator", "ana"]);
+    // c5: 2 members, threshold 2: one rejection.
+    expect(votersToEnd({ members: m(["operator", "dami"]), approved: new Set(["addr-dami"]), voted: none, threshold: 2, reject: true })).toEqual(["operator"]);
+    // Someone already rejected by hand on the Votes tab: only the rest are asked.
+    expect(votersToEnd({ members: m(["operator", "ben", "dami"]), approved: new Set(["addr-ben"]), voted: new Set(["addr-operator"]), threshold: 2, reject: true })).toEqual(["dami"]);
+    expect(votersToEnd({ members: m(["operator", "ben", "dami"]), approved: new Set(["addr-ben"]), voted: new Set(["addr-operator", "addr-dami"]), threshold: 2, reject: true })).toEqual([]);
+    // Not enough members who haven't approved: undefined (a human ends it).
+    expect(votersToEnd({ members: m(["operator", "ben", "dami"]), approved: new Set(["addr-ben", "addr-dami"]), voted: none, threshold: 2, reject: true })).toBeUndefined();
+    // An approved vote is cancelled by threshold members, approvers included.
+    expect(votersToEnd({ members: m(["operator", "ben", "dami"]), approved: new Set(["addr-ben", "addr-dami"]), voted: none, threshold: 2, reject: false })).toEqual(["operator", "ben"]);
   });
 });
