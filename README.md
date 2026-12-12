@@ -2,6 +2,19 @@
 
 Sirri is a social investing app where friends form private clubs and trade together on Solana, using CoinGecko data as the referee. You find tokens in Research and find people in public communities.
 
+**Judges: [JUDGING.md](JUDGING.md)** maps each criterion to a file, a screen or a transaction.
+
+### 60-second judge path (no wallet needed for 1 to 5)
+
+1. **Research:** open [/app/research](https://sirri-ivory.vercel.app/app/research), scroll or use the arrow keys through trending Solana tokens, and switch the window (5 min, 1 hour, 6 hours, 24 hours). Each score is half CoinGecko's GT Score and half Sirri's own buy bar.
+2. **A shared token link:** [WIF in Research](https://sirri-ivory.vercel.app/app/research?token=EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm) opens even when it isn't trending; its [token trail](https://sirri-ivory.vercel.app/trail/EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm) shows its biggest drop in 30 days.
+3. **The credit:** every page carries "Powered by CoinGecko API", linked to CoinGecko's API page.
+4. **A club, read-only:** [/demo](https://sirri-ivory.vercel.app/demo), valued live with CoinGecko prices.
+5. **Example clubs:** [/community](https://sirri-ivory.vercel.app/community), with members and activity shown and holdings shown as "Private".
+6. **Proof on chain:** the atomic settlement [2oEXgrz7…](https://solscan.io/tx/2oEXgrz7pTnfQ1vtgVWZdvT7HZBdyt41HSc4Ltd2b8QNVwU6AEiuLivxBRiTVVQN4irao9JdNKcDMKb1ThrSpcjA?cluster=devnet) on Solscan names no token. More in [Evidence](#evidence).
+
+Needs a devnet wallet (Solflare tested): [/exposure](https://sirri-ivory.vercel.app/exposure), and creating a club, adding money, voting on a buy and cashing out.
+
 **An investment club for friends where only the members can see what you own.**
 
 Private trades that settle together or not at all. Privacy hides your trades from the world, so Sirri uses CoinGecko as the trusted public referee that keeps them fair.
@@ -149,6 +162,7 @@ npm run gate                   # typecheck, tests and production build
 - `src/lib`: CoinGecko client and allow-list, Squads, Rings, dealer, chat, join, sync.
 - `src/lib/solanaRings` and `src/app/api/solana/*`: Gloam's relay, vendored unchanged (MIT).
 - `tests/adversarial`: attack-style tests (dealer guard, proposal shape, price sources, attribution, chat, join, sync).
+- `JUDGING.md`: each judging criterion mapped to evidence, and the 60-second judge path.
 - `docs/`: `PRD.md`, `CLAIMS.md`, `DECISIONS.md`, `THREAT_MODEL.md`, `REALITY_SPIKES.md`, `STATUS.md`, `DEMO_SCRIPT.md`.
 
 ## Credits
