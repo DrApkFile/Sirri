@@ -163,10 +163,11 @@ npm run gate                   # typecheck, tests and production build
 - `src/lib/solanaRings` and `src/app/api/solana/*`: Gloam's relay, vendored unchanged (MIT).
 - `tests/adversarial`: attack-style tests (dealer guard, proposal shape, price sources, attribution, chat, join, sync).
 - `JUDGING.md`: each judging criterion mapped to evidence, and the 60-second judge path.
-- `docs/`: `PRD.md`, `CLAIMS.md`, `DECISIONS.md`, `THREAT_MODEL.md`, `REALITY_SPIKES.md`, `STATUS.md`, `DEMO_SCRIPT.md`.
+- `docs/`: `PRD.md`, `CLAIMS.md`, `DECISIONS.md`, `THREAT_MODEL.md`, `REALITY_SPIKES.md`, `STATUS.md`, `DEMO_SCRIPT.md`, `VIDEO_SCRIPT.md`.
 
 ## Credits
 
 - Market and on-chain data: [Powered by CoinGecko API](https://www.coingecko.com/en/api/?utm_source=sirri&utm_medium=referral).
 - Gloam relay code © Gloam, MIT licence (`src/lib/solanaRings/LICENSE-gloam`).
 - Built on Squads v4, Helius Privacy Rings and the Solana wallet adapter.
+- Demo video music: "Inspired" by Kevin MacLeod ([incompetech.com](https://incompetech.com)), licensed under [Creative Commons: By Attribution 4.0](http://creativecommons.org/licenses/by/4.0/).
