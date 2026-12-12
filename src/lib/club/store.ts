@@ -45,20 +45,6 @@ export function saveClub(club: StoredClub): boolean {
   }
 }
 
-/** Add clubs from a backup that this browser doesn't have yet; never overwrites one it has. Returns how many were added. */
-export function mergeClubs(clubs: readonly StoredClub[]): number {
-  const have = loadClubs();
-  const known = new Set(have.map((c) => c.multisig));
-  const add = clubs.filter((c) => !known.has(c.multisig));
-  if (add.length === 0) return 0;
-  try {
-    window.localStorage.setItem(KEY, JSON.stringify([...have, ...add]));
-    return add.length;
-  } catch {
-    return 0;
-  }
-}
-
 export function findClub(multisig: string): StoredClub | undefined {
   return loadClubs().find((c) => c.multisig === multisig);
 }

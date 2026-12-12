@@ -12,7 +12,8 @@ import { readLedger } from "@/lib/club/ledgerClient";
 import { base64UrlToBytes, loadSnapshot, SOL_KEY } from "@/lib/club/snapshot";
 import { loadClubs, type StoredClub } from "@/lib/club/store";
 import { DEFAULT_THEMES } from "@/lib/coingecko/themes";
-import { KeyBackup } from "@/components/club/KeyBackup";
+import { SyncCard } from "@/components/club/SyncCard";
+import { SYNCED_EVENT } from "@/lib/sync/client";
 
 interface Summary {
   /** Club value for members (an open cash-out left out), or null when a holding has no fresh price. */
@@ -49,7 +50,15 @@ export function ClubsHome() {
   const { publicKey } = useWallet();
   const me = publicKey?.toBase58();
 
-  useEffect(() => setClubs(loadClubs()), []);
+  useEffect(() => {
+    setClubs(loadClubs());
+    // Another device's clubs arrive by sync (D21): show them without a reload.
+    const onSynced = (e: Event) => {
+      if ((e as CustomEvent<string[]>).detail.includes("sirri.clubs.v1")) setClubs(loadClubs());
+    };
+    window.addEventListener(SYNCED_EVENT, onSynced);
+    return () => window.removeEventListener(SYNCED_EVENT, onSynced);
+  }, []);
 
   useEffect(() => {
     if (clubs === null || clubs.length === 0) return;
@@ -115,7 +124,7 @@ export function ClubsHome() {
           <CoinGeckoAttribution {...(pricedAt.length === 0 ? {} : { pricedAtSec: Math.max(...pricedAt) })} />
         </>
       )}
-      <KeyBackup onRestored={() => window.location.reload()} />
+      <SyncCard />
     </>
   );
 }

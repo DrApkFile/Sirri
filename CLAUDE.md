@@ -8,7 +8,7 @@
 Sirri is an investment club for friends where only the members can see what the club owns. It is built for Long Tail (CoinGecko API × Superteam Earn), Consumer Apps track, on Solana devnet. Deadline: **15 Dec 2026 23:59 UTC**.
 
 ## Invariants (never break)
-1. **The club key never leaves the browser.** It lives only in the invite `#fragment` and localStorage. Every browser → API call goes through `apiFetch` (A10). Two owner-approved exceptions, both ciphertext the server can't open: the club-key backup (D18), sealed with the member's wallet; and joining an open club (D20), where a member seals the key to the new wallet's box key, made and kept in that wallet's browser, only after the club has voted the wallet in.
+1. **The club key never leaves the browser.** It lives only in the invite `#fragment` and localStorage. Every browser → API call goes through `apiFetch` (A10). Two owner-approved exceptions, both ciphertext the server can't open: automatic sync to Neon (D21, which replaced the D18 backup), sealed with a key made from the member's wallet signature, which never leaves the browser; and joining an open club (D20), where a member seals the key to the new wallet's box key, made and kept in that wallet's browser, only after the club has voted the wallet in.
 2. **Never fabricate.** A missing or stale price is `unpriced`/`incomplete`, shown as `—`. Never zero, never a placeholder number. No test counts or tx hashes in docs until they exist.
 3. **Fail closed.** The dealer guard refuses unless every check passes. `unknown` never resubmits; only a chain observation moves it.
 4. **Money is BigInt.** Micro-USD and token base units. Floats only at the parse edge (`parseUsdPrice`). Rounding favours the club for units and the dealer for quotes.

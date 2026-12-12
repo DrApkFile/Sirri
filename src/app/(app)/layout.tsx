@@ -6,6 +6,7 @@ import { LogoIcon } from "@/components/brand/Logo";
 import { ConnectButton } from "@/components/ConnectButton";
 import { AppMenu } from "@/components/shell/AppMenu";
 import { AppTabs } from "@/components/shell/AppTabs";
+import { AutoSync } from "@/components/shell/AutoSync";
 import { BadgeProvider } from "@/components/shell/useBadges";
 import { NetworkNote } from "@/components/shell/NetworkNote";
 import { ToastProvider } from "@/components/ui/Toast";
@@ -36,6 +37,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         </a>
       </footer>
       <AppTabs placement="bottom" />
+      <AutoSync />
     </div>
     </ToastProvider>
     </BadgeProvider>
