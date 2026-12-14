@@ -100,7 +100,6 @@ Encryption is symmetric AES-256-GCM. The one public-key step is joining an open 
 - No custody, brokerage or investment advice. No real market maker: the dealer is Sirri-run software.
 - No mainnet trading. On mainnet only the private payment into a club is proven; buys, settlement and cash-out are devnet only.
 - Not "fully private" or "anonymous", and the dealer is not trustless: settlement is atomic, the dealer still sets prices and sees trades.
-- Phantom and other wallets are untested (see below).
 
 ## Evidence
 
@@ -131,7 +130,6 @@ Day-by-day detail: `docs/STATUS.md`. Decisions with reasons: `docs/DECISIONS.md`
 ## Tested wallets
 
 - **Solflare:** the full club run, including the atomic settlement, was signed in Solflare (W1, run 3). Solflare returns the settlement unchanged when another signature is already present, which is why the dealer signs first.
-- **Phantom:** not tested. If a wallet changes the message, the app refuses it before sending (`SETTLEMENT_TX_CHANGED`) and nothing moves.
 
 ## Security
 
